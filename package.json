@@ -1,0 +1,33 @@
+{
+  "name": "pharmalink-erp-pos",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "node test/run-all-tests.js",
+    "test:unit": "node test/unit.test.js",
+    "test:integration": "node test/integration.test.js",
+    "test:e2e": "node test/e2e.test.js",
+    "test:interface": "node test/interface.test.js",
+    "test:cross-browser": "node test/cross-browser.test.js",
+    "test:responsive": "node test/responsive.test.js",
+    "test:visual": "node test/visual-regression.test.js",
+    "test:perf": "node test/performance.test.js",
+    "test:usability": "node test/usability.test.js",
+    "test:a11y": "node test/accessibility.test.js"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.116.0",
+    "lucide-react": "^0.344.0",
+    "react": "^18.2.0",
+    "react-dom": "^18.2.0"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^4.2.1",
+    "jsdom": "^30.0.1",
+    "vite": "^5.1.4"
+  }
+}

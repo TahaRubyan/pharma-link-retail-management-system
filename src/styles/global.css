@@ -1,0 +1,825 @@
+/* MediStore Pro — Global Stylesheet with High-Quality Hover & Active States */
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html, body, #root {
+  height: 100%;
+  width: 100%;
+  font-family: var(--font-sans);
+  background-color: var(--color-surface-bg);
+  color: var(--color-text-main);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+button, input, select, textarea {
+  font-family: inherit;
+  font-size: inherit;
+}
+
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: var(--radius-badge);
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}
+
+/* Layout Containers */
+.app-container {
+  display: flex;
+  height: 100vh;
+  width: 100vw;
+  overflow: hidden;
+  background-color: var(--color-surface-bg);
+}
+
+.main-viewport {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  overflow-y: auto;
+  background-color: var(--color-surface-bg);
+}
+
+.content-area {
+  padding: 1.25rem 1.5rem;
+  flex: 1;
+}
+
+/* Cards & Containers — System-Wide Clean Flat Styling */
+.card {
+  background-color: var(--color-card-bg);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  padding: 1.25rem;
+  box-shadow: var(--shadow-subtle);
+}
+
+/* Key Success Indicators (KSI) & KPI Cards — Exclusively Retain Smooth Hover & Active States */
+.ksi-card,
+.kpi-card,
+.card-kpi {
+  transition: transform 0.22s cubic-bezier(0.4, 0, 0.2, 1), 
+              box-shadow 0.22s cubic-bezier(0.4, 0, 0.2, 1), 
+              border-color 0.22s cubic-bezier(0.4, 0, 0.2, 1),
+              background-color 0.22s cubic-bezier(0.4, 0, 0.2, 1);
+  cursor: pointer;
+  position: relative;
+}
+
+.ksi-card:hover,
+.kpi-card:hover,
+.card-kpi:hover {
+  transform: translateY(-4px) !important;
+  border-color: #0284c7 !important;
+  box-shadow: 0 12px 24px -4px rgba(2, 132, 199, 0.18), 0 4px 8px -2px rgba(15, 23, 42, 0.06) !important;
+}
+
+.ksi-card:active,
+.kpi-card:active,
+.card-kpi:active {
+  transform: translateY(-1px) scale(0.995) !important;
+  box-shadow: 0 4px 10px -2px rgba(2, 132, 199, 0.2) !important;
+  border-color: #0284c7 !important;
+}
+
+/* Sidebar Navigation Interactive & Hover States */
+.sidebar-nav-btn {
+  display: flex;
+  align-items: center;
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1) !important;
+  position: relative;
+  overflow: hidden;
+  cursor: pointer;
+}
+
+.sidebar-nav-btn:hover {
+  transform: translateX(4px) !important;
+  background-color: #f0f9ff !important;
+  color: #0284c7 !important;
+}
+
+.sidebar-nav-btn:hover svg {
+  color: #0284c7 !important;
+  transform: scale(1.12);
+  transition: transform 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.sidebar-nav-btn.active {
+  background-color: #e0f2fe !important;
+  color: #0284c7 !important;
+  font-weight: 800 !important;
+  border-left: 3px solid #0284c7 !important;
+}
+
+.sidebar-nav-btn:active {
+  transform: translateX(2px) scale(0.98) !important;
+}
+
+/* Sidebar Action Buttons Hover */
+.sidebar-action-btn {
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1) !important;
+}
+
+.sidebar-action-btn:hover {
+  background-color: #e0f2fe !important;
+  color: #0284c7 !important;
+  transform: translateY(-1px);
+}
+
+/* Interactive & Clickable Cards across the system (Clean flat pointer) */
+.card-hover,
+.card-interactive,
+.card[onClick],
+.clickable-card {
+  cursor: pointer;
+}
+
+.flex-between {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.flex-align {
+  display: flex;
+  align-items: center;
+}
+
+.grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1.25rem; }
+.grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.25rem; }
+.grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.25rem; }
+
+@media (max-width: 1200px) { .grid-4 { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 768px) { .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; } }
+
+/* Buttons — Clean Flat Styling (Hover & Active Animations Removed) */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  padding: 0.55rem 1.15rem;
+  font-weight: 600;
+  font-size: var(--text-body);
+  border-radius: var(--radius-control);
+  border: 1px solid transparent;
+  cursor: pointer;
+  text-decoration: none;
+  user-select: none;
+}
+
+.btn:focus-visible {
+  outline: 2px solid #111827;
+  outline-offset: 2px;
+}
+
+.btn-primary {
+  background-color: var(--color-primary);
+  color: #ffffff;
+  box-shadow: 0 2px 4px rgba(17, 24, 39, 0.1);
+}
+
+.btn-outline {
+  background-color: #ffffff;
+  border-color: var(--color-border);
+  color: var(--color-text-main);
+}
+
+.btn-danger {
+  background-color: var(--status-danger-text);
+  color: #ffffff;
+  box-shadow: 0 2px 4px rgba(239, 68, 68, 0.15);
+}
+
+/* Sidebar Navigation Items — Exclusively Retain Smooth Active & Hover States */
+.sidebar-item {
+  transition: background-color 0.15s ease, color 0.15s ease;
+  cursor: pointer;
+}
+.sidebar-item:hover {
+  background-color: #f1f5f9 !important;
+  color: #0284c7 !important;
+}
+.sidebar-item.active {
+  background-color: #e0f2fe !important;
+  color: #0284c7 !important;
+}
+
+/* Typography Hierarchy */
+.page-title {
+  font-size: var(--text-page-title);
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  color: var(--color-text-main);
+}
+
+.section-title {
+  font-size: var(--text-section-title);
+  font-weight: 700;
+  color: var(--color-text-main);
+}
+
+.body-text {
+  font-size: var(--text-body);
+  font-weight: 400;
+  color: var(--color-text-secondary);
+}
+
+.subtext {
+  font-size: var(--text-subtext);
+  color: var(--color-text-muted);
+}
+
+/* Badges & Clean Pill Tags */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.2rem 0.6rem;
+  border-radius: var(--radius-badge);
+  font-size: var(--text-badge);
+  font-weight: 700;
+  line-height: 1.2;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.badge-success { background-color: var(--status-success-bg); color: var(--status-success-text); }
+.badge-warning { background-color: var(--status-warning-bg); color: var(--status-warning-text); border: 1px solid var(--status-warning-border); }
+.badge-danger { background-color: var(--status-danger-bg); color: var(--status-danger-text); }
+
+.badge-otc { background-color: var(--badge-otc-bg); color: var(--badge-otc-text); }
+.badge-rx { background-color: var(--status-danger-bg); color: var(--status-danger-text); }
+.badge-narcotic { background-color: var(--badge-narcotic-bg); color: var(--badge-narcotic-text); }
+.badge-supplement { background-color: var(--badge-supplement-bg); color: var(--badge-supplement-text); }
+
+/* Table Utilities — Clean Flat Rows */
+.table-container {
+  width: 100%;
+  overflow-x: auto;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  background-color: var(--color-card-bg);
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: var(--text-body);
+}
+
+.table th {
+  background-color: #f8fafc;
+  color: var(--color-text-secondary);
+  font-weight: 700;
+  padding: 0.75rem 1rem;
+  border-bottom: 1px solid var(--color-border);
+  font-size: var(--text-subtext);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.table td {
+  padding: 0.85rem 1rem;
+  border-bottom: 1px solid var(--color-border);
+  color: var(--color-text-main);
+}
+
+.table tr:last-child td {
+  border-bottom: none;
+}
+
+/* ==========================================================================
+   80MM POS THERMAL RECEIPT PRINT ENGINE (ZERO MULTI-PAGE OVERFLOW GUARANTEE)
+   ========================================================================== */
+
+/* Screen View: Hide the isolated print mounts completely */
+@media screen {
+  #thermal-print-mount,
+  .thermal-print-only,
+  #a4-print-mount,
+  .a4-print-only {
+    display: none !important;
+    visibility: hidden !important;
+    height: 0 !important;
+    width: 0 !important;
+    overflow: hidden !important;
+  }
+}
+
+/* Print View: Enforce strict 80mm roll dimensions when thermal, or full A4 dimensions */
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 8mm 10mm;
+  }
+
+  html, body {
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #ffffff !important;
+    color: #000000 !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  /* -------------------------------------------------------------
+     1. 80MM POS THERMAL RECEIPT MODE
+     ------------------------------------------------------------- */
+  body.printing-thermal #root,
+  body:has(#thermal-print-mount > *) #root {
+    display: none !important;
+    height: 0 !important;
+    max-height: 0 !important;
+    overflow: hidden !important;
+    visibility: hidden !important;
+  }
+
+  body.printing-thermal > *:not(#thermal-print-mount) {
+    display: none !important;
+  }
+
+  /* Render ONLY the isolated 80mm thermal container */
+  #thermal-print-mount,
+  .thermal-print-only {
+    display: block !important;
+    visibility: visible !important;
+    width: 100% !important;
+    max-width: 80mm !important;
+    margin: 0 auto !important;
+    padding: 0 !important;
+    background: #ffffff !important;
+    color: #000000 !important;
+  }
+
+  #thermal-print-mount * {
+    visibility: visible !important;
+    color: #000000 !important;
+    box-sizing: border-box !important;
+  }
+
+  #thermal-print-mount table {
+    width: 100% !important;
+    border-collapse: collapse !important;
+    page-break-inside: auto !important;
+  }
+
+  #thermal-print-mount tr {
+    page-break-inside: avoid !important;
+    break-inside: avoid !important;
+  }
+
+  /* -------------------------------------------------------------
+     2. A4 COMMERCIAL TAX INVOICE & DOCUMENT PRINT ENGINE (FBR / FORM 2A)
+     ------------------------------------------------------------- */
+  /* Isolated A4 Mount (guarantees zero sidebar or web layout bleed when portal is active) */
+  body:has(#a4-print-mount > *) #root,
+  body.printing-a4:has(#a4-print-mount > *) #root {
+    display: none !important;
+    height: 0 !important;
+    max-height: 0 !important;
+    overflow: hidden !important;
+    visibility: hidden !important;
+  }
+
+  body:has(#a4-print-mount > *) > *:not(#a4-print-mount),
+  body.printing-a4:has(#a4-print-mount > *) > *:not(#a4-print-mount) {
+    display: none !important;
+  }
+
+  #a4-print-mount,
+  .a4-print-only {
+    display: block !important;
+    visibility: visible !important;
+    width: 100% !important;
+    max-width: 210mm !important;
+    margin: 0 auto !important;
+    padding: 0 !important;
+    background: #ffffff !important;
+    color: #000000 !important;
+  }
+
+  #a4-print-mount * {
+    visibility: visible !important;
+    box-sizing: border-box !important;
+  }
+
+  body.printing-a4,
+  body:has(#printable-a4-invoice),
+  body:has(#printable-customer-statement),
+  body:has(#printable-controlled-register),
+  body:has(#printable-govt-invoice),
+  body:has(#printable-fbr-report),
+  body:has(#printable-debit-note) {
+    background: #ffffff !important;
+    color: #000000 !important;
+  }
+
+  /* Hide app navigation chrome */
+  body.printing-a4 aside,
+  body.printing-a4 nav,
+  body.printing-a4 header,
+  body:has(#printable-a4-invoice) aside,
+  body:has(#printable-a4-invoice) nav,
+  body:has(#printable-a4-invoice) header {
+    display: none !important;
+  }
+
+  /* Flatten modal overlays, fixed viewports and backdrops */
+  div[style*="position: fixed"],
+  div[style*="position:fixed"],
+  .modal-overlay,
+  .modal-backdrop {
+    position: static !important;
+    inset: auto !important;
+    background: transparent !important;
+    backdrop-filter: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    max-height: none !important;
+    height: auto !important;
+    overflow: visible !important;
+    box-shadow: none !important;
+    width: 100% !important;
+    display: block !important;
+  }
+
+  /* Reset scrollable card wrapper so multi-page invoices don't get clipped */
+  div[style*="overflow-y: auto"],
+  div[style*="overflowY: auto"],
+  div[style*="overflowY: 'auto'"],
+  div[style*="max-height: 94vh"],
+  div[style*="maxHeight: 94vh"],
+  div[style*="max-height: 92vh"],
+  div[style*="maxHeight: 92vh"],
+  .card {
+    position: static !important;
+    max-height: none !important;
+    height: auto !important;
+    overflow: visible !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    border: none !important;
+    box-shadow: none !important;
+    border-radius: 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+
+  /* Hide modal buttons, action bars, close X buttons */
+  button,
+  .btn,
+  .no-print,
+  .thermal-no-print,
+  .a4-no-print,
+  button[style*="position: absolute"] {
+    display: none !important;
+  }
+
+  /* Render printable containers full width on A4 */
+  #printable-a4-invoice,
+  #printable-customer-statement,
+  #printable-controlled-register,
+  #printable-govt-invoice,
+  #printable-fbr-report,
+  #printable-debit-note {
+    display: block !important;
+    visibility: visible !important;
+    width: 100% !important;
+    max-width: 195mm !important;
+    margin: 0 auto !important;
+    padding: 0 !important;
+    background: #ffffff !important;
+    box-shadow: none !important;
+    border: none !important;
+  }
+
+  #printable-a4-invoice *,
+  #printable-customer-statement *,
+  #printable-controlled-register *,
+  #printable-govt-invoice *,
+  #printable-fbr-report *,
+  #printable-debit-note * {
+    visibility: visible !important;
+    box-sizing: border-box !important;
+  }
+
+  /* Individual A4 pages for multi-page invoices */
+  .a4-page-container {
+    page-break-after: always !important;
+    break-after: page !important;
+    page-break-inside: avoid !important;
+    break-inside: avoid !important;
+    min-height: 260mm !important;
+    max-height: 275mm !important;
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: space-between !important;
+    box-sizing: border-box !important;
+    border: 2px solid #000000 !important;
+    padding: 1rem !important;
+    background: #ffffff !important;
+    margin: 0 0 10mm 0 !important;
+  }
+
+  .a4-page-container:last-child {
+    page-break-after: auto !important;
+    break-after: auto !important;
+    margin-bottom: 0 !important;
+  }
+
+  /* Ensure table borders and headers print cleanly */
+  #printable-a4-invoice table,
+  #printable-customer-statement table,
+  #printable-controlled-register table {
+    width: 100% !important;
+    border-collapse: collapse !important;
+  }
+
+  #printable-a4-invoice tr,
+  #printable-customer-statement tr,
+  #printable-controlled-register tr {
+    page-break-inside: avoid !important;
+    break-inside: avoid !important;
+  }
+}
+
+/* ==========================================================================
+   MASTER ADMIN DASHBOARD - HOVER & ACTIVE MICRO-INTERACTIONS
+   ========================================================================== */
+
+/* Universal Card Hover Utility */
+.card-hover {
+  transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1),
+              box-shadow 0.22s cubic-bezier(0.16, 1, 0.3, 1),
+              border-color 0.2s ease;
+}
+
+.card-hover:hover {
+  transform: translateY(-2.5px);
+  box-shadow: 0 10px 22px -5px rgba(15, 23, 42, 0.09), 0 4px 6px -2px rgba(15, 23, 42, 0.04);
+}
+
+.card-hover:active {
+  transform: translateY(-0.5px) scale(0.997);
+}
+
+/* Master Admin Executive Metric & KPI Cards */
+.master-kpi-card {
+  transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1),
+              box-shadow 0.22s cubic-bezier(0.16, 1, 0.3, 1),
+              border-color 0.2s ease,
+              background-color 0.2s ease;
+  cursor: pointer;
+  user-select: none;
+  position: relative;
+}
+
+.master-kpi-card:hover {
+  transform: translateY(-3.5px);
+  box-shadow: 0 14px 28px -6px rgba(2, 132, 199, 0.18), 0 4px 8px -2px rgba(15, 23, 42, 0.06);
+  border-color: #38bdf8 !important;
+}
+
+.master-kpi-card:active {
+  transform: translateY(-1px) scale(0.99);
+  box-shadow: 0 6px 14px -3px rgba(2, 132, 199, 0.22);
+}
+
+/* Master Header Primary Action Button (Onboard Client) */
+.master-btn-primary {
+  transition: all 0.18s cubic-bezier(0.16, 1, 0.3, 1) !important;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.master-btn-primary:hover {
+  background-color: #1e293b !important;
+  box-shadow: 0 6px 16px -3px rgba(15, 23, 42, 0.32);
+  transform: translateY(-1.5px);
+}
+
+.master-btn-primary:active {
+  transform: translateY(1px) scale(0.97);
+  box-shadow: 0 2px 4px rgba(15, 23, 42, 0.2);
+}
+
+/* Master Header Secondary Action Button (Create User / Staff) */
+.master-btn-secondary {
+  transition: all 0.18s cubic-bezier(0.16, 1, 0.3, 1) !important;
+}
+
+.master-btn-secondary:hover {
+  background-color: #f0f9ff !important;
+  border-color: #0284c7 !important;
+  color: #0284c7 !important;
+  box-shadow: 0 4px 14px -2px rgba(2, 132, 199, 0.22);
+  transform: translateY(-1.5px);
+}
+
+.master-btn-secondary:active {
+  transform: translateY(1px) scale(0.97);
+  background-color: #e0f2fe !important;
+}
+
+/* Master Danger (Clear/Reset System Data) Button */
+.master-btn-danger {
+  transition: all 0.18s cubic-bezier(0.16, 1, 0.3, 1) !important;
+}
+
+.master-btn-danger:hover {
+  background-color: #b91c1c !important;
+  box-shadow: 0 6px 18px -3px rgba(220, 38, 38, 0.4);
+  transform: translateY(-1.5px);
+}
+
+.master-btn-danger:active {
+  transform: translateY(1px) scale(0.97);
+  box-shadow: 0 2px 4px rgba(220, 38, 38, 0.25);
+}
+
+/* Master Super Admin Logout Button */
+.master-btn-logout {
+  transition: all 0.18s cubic-bezier(0.16, 1, 0.3, 1) !important;
+}
+
+.master-btn-logout:hover {
+  background-color: #fee2e2 !important;
+  border-color: #f87171 !important;
+  box-shadow: 0 4px 12px -2px rgba(239, 68, 68, 0.22);
+  transform: translateY(-1.5px);
+}
+
+.master-btn-logout:active {
+  transform: translateY(1px) scale(0.97);
+}
+
+/* Quick Bar Button */
+.master-quickbar-btn {
+  transition: all 0.15s ease !important;
+}
+
+.master-quickbar-btn:hover {
+  background-color: #fee2e2 !important;
+  border-color: #f87171 !important;
+  transform: translateY(-1px);
+  box-shadow: 0 3px 8px rgba(220, 38, 38, 0.18);
+}
+
+.master-quickbar-btn:active {
+  transform: translateY(1px) scale(0.96);
+}
+
+/* Month Filter Selector */
+.master-filter-select {
+  transition: all 0.18s ease;
+}
+
+.master-filter-select:hover {
+  border-color: #0284c7 !important;
+  box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.12);
+}
+
+.master-filter-select:focus {
+  border-color: #0284c7 !important;
+  box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.22);
+}
+
+/* Filter Reset Button */
+.master-filter-reset {
+  transition: all 0.15s ease;
+}
+
+.master-filter-reset:hover {
+  background-color: #f1f5f9 !important;
+  border-color: #94a3b8 !important;
+  transform: translateY(-1px);
+}
+
+.master-filter-reset:active {
+  transform: translateY(1px) scale(0.96);
+}
+
+/* Search Bar Input in Master Admin */
+.master-search-input {
+  transition: all 0.2s ease !important;
+}
+
+.master-search-input:hover {
+  border-color: #94a3b8 !important;
+}
+
+.master-search-input:focus {
+  border-color: #0284c7 !important;
+  box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.18) !important;
+}
+
+/* Master Tenant Table Rows */
+.master-tenant-row {
+  transition: background-color 0.18s ease;
+}
+
+.master-tenant-row:hover {
+  background-color: #f8fafc !important;
+}
+
+/* Table Row Action Buttons */
+.master-action-btn-neutral {
+  transition: all 0.15s ease !important;
+}
+
+.master-action-btn-neutral:hover {
+  background-color: #f1f5f9 !important;
+  border-color: #64748b !important;
+  color: #0f172a !important;
+  transform: translateY(-1px);
+  box-shadow: 0 3px 6px rgba(0, 0, 0, 0.08);
+}
+
+.master-action-btn-neutral:active {
+  transform: translateY(1px) scale(0.96);
+}
+
+.master-action-btn-success {
+  transition: all 0.15s ease !important;
+}
+
+.master-action-btn-success:hover {
+  background-color: #d1fae5 !important;
+  border-color: #34d399 !important;
+  color: #065f46 !important;
+  transform: translateY(-1px);
+  box-shadow: 0 3px 8px rgba(16, 185, 129, 0.24);
+}
+
+.master-action-btn-success:active {
+  transform: translateY(1px) scale(0.96);
+}
+
+.master-action-btn-inspect {
+  transition: all 0.15s ease !important;
+}
+
+.master-action-btn-inspect:hover {
+  background-color: #e0f2fe !important;
+  border-color: #38bdf8 !important;
+  color: #0284c7 !important;
+  transform: translateY(-1px);
+  box-shadow: 0 3px 8px rgba(2, 132, 199, 0.22);
+}
+
+.master-action-btn-inspect:active {
+  transform: translateY(1px) scale(0.96);
+}
+
+.master-action-btn-admin {
+  transition: all 0.15s ease !important;
+}
+
+.master-action-btn-admin:hover {
+  background-color: #1e293b !important;
+  color: #ffffff !important;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.28);
+}
+
+.master-action-btn-admin:active {
+  transform: translateY(1px) scale(0.96);
+}
+
+.master-action-btn-danger {
+  transition: all 0.15s ease !important;
+}
+
+.master-action-btn-danger:hover {
+  background-color: #fee2e2 !important;
+  border-color: #f87171 !important;
+  color: #b91c1c !important;
+  transform: translateY(-1px);
+  box-shadow: 0 3px 8px rgba(220, 38, 38, 0.22);
+}
+
+.master-action-btn-danger:active {
+  transform: translateY(1px) scale(0.96);
+}
+
+
+
+
