@@ -6,14 +6,12 @@ import { PatientProvider } from './context/PatientContext';
 import { SalesProvider } from './context/SalesContext';
 import { CartProvider } from './context/CartContext';
 import { CustomerDebtProvider } from './context/CustomerDebtContext';
-import { CustomerProvider } from './context/CustomerContext';
 import { PWAProvider } from './context/PWAContext';
 import Layout from './components/layout/Layout';
 import LoginPage from './pages/LoginPage';
 import DashboardPage from './pages/DashboardPage';
 import POSPage from './pages/POSPage';
 import InventoryPage from './pages/InventoryPage';
-import CustomersPage from './pages/CustomersPage';
 import ExpiryRadarPage from './pages/ExpiryRadarPage';
 import ControlledSubstancesPage from './pages/ControlledSubstancesPage';
 import SuppliersPage from './pages/SuppliersPage';
@@ -180,8 +178,6 @@ function AppContent() {
         return <POSPage storeMode="RETAIL" />;
       case 'inventory':
         return <InventoryPage />;
-      case 'customers':
-        return <CustomersPage onNavigate={setCurrentScreen} />;
       case 'customer-debt':
         return <CustomerDebtPage />;
       case 'expiry':
@@ -221,21 +217,19 @@ function TenantDataProviders({ children }) {
   const activeTenantId = currentShop?.shopId || 'TEN-TESTING-SHOP';
 
   return (
-    <CustomerProvider key={`cust-${activeTenantId}`}>
-      <InventoryProvider key={`inv-${activeTenantId}`}>
-        <SupplierProvider key={`sup-${activeTenantId}`}>
-          <PatientProvider key={`pat-${activeTenantId}`}>
-            <SalesProvider key={`sales-${activeTenantId}`}>
-              <CartProvider key={`cart-${activeTenantId}`}>
-                <CustomerDebtProvider key={`debt-${activeTenantId}`}>
-                  {children}
-                </CustomerDebtProvider>
-              </CartProvider>
-            </SalesProvider>
-          </PatientProvider>
-        </SupplierProvider>
-      </InventoryProvider>
-    </CustomerProvider>
+    <InventoryProvider key={`inv-${activeTenantId}`}>
+      <SupplierProvider key={`sup-${activeTenantId}`}>
+        <PatientProvider key={`pat-${activeTenantId}`}>
+          <SalesProvider key={`sales-${activeTenantId}`}>
+            <CartProvider key={`cart-${activeTenantId}`}>
+              <CustomerDebtProvider key={`debt-${activeTenantId}`}>
+                {children}
+              </CustomerDebtProvider>
+            </CartProvider>
+          </SalesProvider>
+        </PatientProvider>
+      </SupplierProvider>
+    </InventoryProvider>
   );
 }
 

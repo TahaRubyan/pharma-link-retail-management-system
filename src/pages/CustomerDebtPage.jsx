@@ -26,7 +26,11 @@ export const CustomerDebtPage = () => {
   const { currentShop } = useAuth();
 
   const [searchQuery, setSearchQuery] = useState('');
-  const [selectedCustomer, setSelectedCustomer] = useState(null);
+  const [selectedCustomerId, setSelectedCustomerId] = useState(null);
+  const selectedCustomer = useMemo(
+    () => debtCustomers.find((c) => c.id === selectedCustomerId) || null,
+    [debtCustomers, selectedCustomerId]
+  );
   const [activeTab, setActiveTab] = useState('ACTIVE_DEBT'); // 'ACTIVE_DEBT' | 'SETTLED_CYCLES'
   
   // Modals state
@@ -69,9 +73,43 @@ export const CustomerDebtPage = () => {
 
   // Handle Select Customer
   const handleSelectCustomer = (customer) => {
-    setSelectedCustomer(customer);
-    setSettlementAmount(customer.currentBalance > 0 ? customer.currentBalance.toString() : '');
+    setSelectedCustomerId(customer ? customer.id : null);
+    setSettlementAmount(customer && customer.currentBalance > 0 ? customer.currentBalance.toString() : '');
     setActiveTab('ACTIVE_DEBT');
+  };
+
+  // 1-Click WhatsApp Reminder for Active Khata Balance
+  const handleSendWhatsAppReminder = (cust) => {
+    if (!cust) return;
+    if (!cust.phone) {
+      alert('No phone number saved for this customer.');
+      return;
+    }
+    const phoneClean = String(cust.phone).replace(/[^0-9]/g, '');
+    const internationalPhone = phoneClean.startsWith('0')
+      ? '92' + phoneClean.slice(1)
+      : phoneClean.startsWith('92')
+      ? phoneClean
+      : '92' + phoneClean;
+
+    const shopName = currentShop?.shopName || 'Retail Medical Store';
+    const unpaidLines = (cust.activeTransactions || [])
+      .map((tx, idx) => `${idx + 1}. Bill #${tx.invoiceNo} (${tx.date}) — Rs. ${Number(tx.netTotal || 0).toFixed(2)}`)
+      .join('\n');
+
+    const msg =
+      `*${shopName.toUpperCase()} — KHATA PAYMENT REMINDER*\n` +
+      `-----------------------------------------\n` +
+      `Assalam-o-Alaikum *${cust.name}*,\n\n` +
+      `This is a polite reminder regarding your current medical store Khata balance:\n\n` +
+      (unpaidLines ? `*Unpaid Bills:*\n${unpaidLines}\n\n` : '') +
+      `*Total Outstanding Balance:* Rs. ${Number(cust.currentBalance || 0).toLocaleString('en-PK', { minimumFractionDigits: 2 })}\n` +
+      `-----------------------------------------\n` +
+      `Please settle at your convenience. Thank you!\n` +
+      `${shopName}${currentShop?.phone ? ` • ${currentShop.phone}` : ''}`;
+
+    const url = `https://api.whatsapp.com/send?phone=${internationalPhone}&text=${encodeURIComponent(msg)}`;
+    window.open(url, '_blank', 'noopener,noreferrer');
   };
 
   // Handle Submit Settlement ("amount get in hand")
@@ -93,10 +131,7 @@ export const CustomerDebtPage = () => {
     const res = settleCustomerDebt(selectedCustomer.id, amt, settlementMode, settlementNotes);
     if (res) {
       alert(`Payment of Rs. ${amt.toFixed(2)} received successfully from ${selectedCustomer.name}! Debt cycle #${res.cycleId} has been archived.`);
-      // Update local selection
-      const updated = debtCustomers.find((c) => c.id === selectedCustomer.id);
-      setSelectedCustomer(updated || null);
-      setSettlementAmount('');
+      setSettlementAmount(res.remainingBalance > 0 ? res.remainingBalance.toString() : '');
       setSettlementNotes('');
     }
   };
@@ -121,7 +156,7 @@ export const CustomerDebtPage = () => {
     setNewCustAddress('');
     setNewCustCnic('');
     setIsAddCustomerOpen(false);
-    setSelectedCustomer(created);
+    setSelectedCustomerId(created.id);
   };
 
   // Handle Delete Customer Debt (Enforce settlement rule)
@@ -137,7 +172,7 @@ export const CustomerDebtPage = () => {
       if (res.success) {
         alert(res.message);
         if (selectedCustomer?.id === cust.id) {
-          setSelectedCustomer(null);
+          setSelectedCustomerId(null);
         }
       } else {
         alert(res.message);
@@ -364,7 +399,7 @@ export const CustomerDebtPage = () => {
                     <Trash2 size={12} /> {selectedCustomer.currentBalance > 0 ? 'Debt Unsettled' : 'Delete Khata'}
                   </button>
                   <button
-                    onClick={() => setSelectedCustomer(null)}
+                    onClick={() => setSelectedCustomerId(null)}
                     style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#64748b', fontSize: '11px' }}
                   >
                     ✕ Close
@@ -374,7 +409,7 @@ export const CustomerDebtPage = () => {
             </div>
 
             {/* TAB SELECTOR: ACTIVE UNPAID BILLS vs SETTLED CYCLES HISTORY */}
-            <div style={{ display: 'flex', gap: '0.4rem', borderBottom: '1px solid #f1f5f9', paddingBottom: '0.4rem' }}>
+            <div style={{ display: 'flex', gap: '0.4rem', borderBottom: '1px solid #f1f5f9', paddingBottom: '0.4rem', flexWrap: 'wrap', alignItems: 'center' }}>
               <button
                 onClick={() => setActiveTab('ACTIVE_DEBT')}
                 className={`btn ${activeTab === 'ACTIVE_DEBT' ? 'btn-primary' : 'btn-outline'}`}
@@ -391,13 +426,27 @@ export const CustomerDebtPage = () => {
                 <History size={13} /> Past Settled Cycles ({(selectedCustomer.settledCyclesHistory || []).length})
               </button>
 
-              <button
-                onClick={() => { setSelectedCycleForView(null); setIsStatementModalOpen(true); }}
-                className="btn btn-outline"
-                style={{ fontSize: '11px', padding: '0.35rem 0.75rem', borderRadius: '8px', marginLeft: 'auto', color: '#0284c7', borderColor: '#bae6fd', fontWeight: 700 }}
-              >
-                <Printer size={13} /> Print Statement PDF
-              </button>
+              <div style={{ display: 'flex', gap: '0.4rem', marginLeft: 'auto', flexWrap: 'wrap' }}>
+                {selectedCustomer.currentBalance > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => handleSendWhatsAppReminder(selectedCustomer)}
+                    className="btn btn-outline"
+                    style={{ fontSize: '11px', padding: '0.35rem 0.75rem', borderRadius: '8px', backgroundColor: '#ecfdf5', color: '#15803d', borderColor: '#86efac', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: '0.3rem' }}
+                    title="Send itemized Khata balance reminder via WhatsApp"
+                  >
+                    <Send size={13} /> WhatsApp Reminder
+                  </button>
+                )}
+
+                <button
+                  onClick={() => { setSelectedCycleForView(null); setIsStatementModalOpen(true); }}
+                  className="btn btn-outline"
+                  style={{ fontSize: '11px', padding: '0.35rem 0.75rem', borderRadius: '8px', color: '#0284c7', borderColor: '#bae6fd', fontWeight: 700 }}
+                >
+                  <Printer size={13} /> Print Statement PDF
+                </button>
+              </div>
             </div>
 
             {/* TAB 1: ACTIVE UNPAID PURCHASES & SETTLEMENT FORM */}

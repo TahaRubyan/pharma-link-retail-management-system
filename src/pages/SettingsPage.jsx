@@ -1,8 +1,6 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { 
   Building, 
-  Percent, 
-  FileText, 
   Users, 
   Database, 
   CheckCircle, 
@@ -17,7 +15,9 @@ import {
   CheckCircle2,
   HelpCircle,
   Sparkles,
-  KeyRound
+  KeyRound,
+  ChevronDown,
+  ChevronRight
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { usePWA } from '../context/PWAContext';
@@ -29,13 +29,53 @@ import { loadRetailMockData, clearRetailMockData } from '../services/mockDataMan
 import { dbSyncService } from '../services/dbSyncService';
 import { hashPassword } from '../utils/cryptoUtils';
 
+const SETTINGS_NAV_GROUPS = [
+  {
+    id: 'STORE',
+    label: 'Store & Receipt',
+    icon: Building,
+    items: [
+      { id: 'STORE_DETAILS', label: 'Store Details & Drug License', desc: 'Name, phone, address, Form 20/21 & tax numbers' },
+      { id: 'SIGNATURE', label: 'Pharmacist Signature & Stamp', desc: 'Authorized signatory name & PNG stamp preview' },
+    ],
+  },
+  {
+    id: 'HARDWARE',
+    label: 'Printer & App',
+    icon: Printer,
+    items: [
+      { id: 'PRINTER', label: '80mm Thermal Printer & Footer', desc: 'Paper size, auto-print spooler & receipt policy' },
+      { id: 'PWA', label: 'Desktop PWA & Offline Engine', desc: 'Standalone app install & offline cache status' },
+    ],
+  },
+  {
+    id: 'STAFF',
+    label: 'Staff & Roles',
+    icon: Users,
+    items: [
+      { id: 'STAFF_ACCOUNTS', label: 'Cashier & Staff Directory', desc: 'Add staff accounts & manage login credentials' },
+      { id: 'STAFF_SECURITY', label: 'Password & Role Security', desc: 'Change your password & review Admin/Cashier roles' },
+    ],
+  },
+  {
+    id: 'DATA',
+    label: 'Data & System',
+    icon: Database,
+    items: [
+      { id: 'BACKUP_RESTORE', label: 'Backup & Restore Snapshot', desc: 'Export or import complete store JSON backup' },
+      { id: 'SAMPLE_DATA', label: 'Sample Data (Load / Clear)', desc: 'Populate or wipe retail testing sample data' },
+      { id: 'DANGER_ZONE', label: 'Purge & Factory Reset', desc: 'Clear test transactions or reset to blank slate' },
+    ],
+  },
+];
+
 const SAMPLE_TEST_INVOICE = {
   invoiceNo: '00000137',
   date: '2026-09-06',
   time: '2:57 am',
   customerName: 'Customer Copy',
   cashierName: 'HASSAN SALEEM',
-  shopName: 'TESTING SHOP',
+  shopName: 'RETAIL MEDICAL STORE',
   shopAddress: 'NEAR HBL BANK MAIN BAZAR JALAL PUR JATTAN,\nGUJRAT',
   shopPhone: '03126262942',
   shopEmail: 'Company@gmail.com',
@@ -59,7 +99,25 @@ export const SettingsPage = ({ storeMode }) => {
   const { currentShop, updateStoreProfile, user } = useAuth();
   const isRetail = true;
   const tenantId = currentShop?.shopId || 'TEN-TESTING-SHOP';
-  const [activeTab, setActiveTab] = useState('PROFILE'); // 'PROFILE' | 'PRINTER_PWA' | 'TAXES' | 'WARRANTY' | 'STAFF' | 'BACKUP'
+  const [activeSection, setActiveSection] = useState('STORE_DETAILS');
+  const [openDropdown, setOpenDropdown] = useState(null);
+  const navbarRef = useRef(null);
+
+  useEffect(() => {
+    const handleOutsideClick = (event) => {
+      if (navbarRef.current && !navbarRef.current.contains(event.target)) {
+        setOpenDropdown(null);
+      }
+    };
+    document.addEventListener('mousedown', handleOutsideClick);
+    return () => document.removeEventListener('mousedown', handleOutsideClick);
+  }, []);
+
+  const activeGroup =
+    SETTINGS_NAV_GROUPS.find((g) => g.items.some((item) => item.id === activeSection)) ||
+    SETTINGS_NAV_GROUPS[0];
+  const activeSubItem =
+    activeGroup.items.find((item) => item.id === activeSection) || activeGroup.items[0];
 
   // Tab: Printer & POS Hardware State
   const [printerType, setPrinterType] = useState(() => {
@@ -671,96 +729,156 @@ export const SettingsPage = ({ storeMode }) => {
   };
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem', fontFamily: 'var(--font-sans)' }}>
-      {/* TOP TABS (DYNAMIC RETAIL VS WHOLESALE) */}
-      <div className="card" style={{ padding: '0.5rem', backgroundColor: '#ffffff', display: 'flex', gap: '0.4rem', flexWrap: 'wrap', alignItems: 'center' }}>
-        <button
-          onClick={() => setActiveTab('PROFILE')}
-          className={`btn ${activeTab === 'PROFILE' ? 'btn-primary' : 'btn-outline'}`}
-          style={{ fontSize: '12px', borderRadius: '10px' }}
-        >
-          <Building size={14} /> {isRetail ? 'Retail Pharmacy Profile & Receipt' : 'Store Profile & DSL'}
-        </button>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '1.15rem', fontFamily: 'var(--font-sans)' }}>
+      {/* REDESIGNED HORIZONTAL MULTI-OPTION SETTINGS NAVBAR WITH DROPDOWN MENUS */}
+      <div
+        ref={navbarRef}
+        className="card"
+        style={{
+          padding: '0.6rem 0.85rem',
+          backgroundColor: '#ffffff',
+          border: '1px solid #e2e8f0',
+          borderRadius: '14px',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          flexWrap: 'wrap',
+          gap: '0.65rem',
+          position: 'relative',
+          zIndex: 40,
+        }}
+      >
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', flexWrap: 'wrap' }}>
+          {SETTINGS_NAV_GROUPS.map((group) => {
+            const GroupIcon = group.icon;
+            const isGroupActive = activeGroup.id === group.id;
+            const isDropdownOpen = openDropdown === group.id;
 
-        <button
-          onClick={() => setActiveTab('PRINTER_PWA')}
-          className={`btn ${activeTab === 'PRINTER_PWA' ? 'btn-primary' : 'btn-outline'}`}
-          style={{ fontSize: '12px', borderRadius: '10px' }}
-        >
-          <Printer size={14} /> 80mm Printer & PWA Engine
-        </button>
+            return (
+              <div key={group.id} style={{ position: 'relative' }}>
+                <button
+                  type="button"
+                  onClick={() => setOpenDropdown(isDropdownOpen ? null : group.id)}
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '0.45rem',
+                    padding: '0.5rem 0.9rem',
+                    borderRadius: '10px',
+                    border: isGroupActive ? '1px solid #0284c7' : '1px solid #e2e8f0',
+                    backgroundColor: isGroupActive ? '#0284c7' : isDropdownOpen ? '#f0f9ff' : '#f8fafc',
+                    color: isGroupActive ? '#ffffff' : '#334155',
+                    fontSize: '12px',
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                    transition: 'all 0.15s ease',
+                  }}
+                >
+                  <GroupIcon size={14} color={isGroupActive ? '#ffffff' : '#0284c7'} />
+                  <span>{group.label}</span>
+                  <ChevronDown
+                    size={14}
+                    style={{
+                      transform: isDropdownOpen ? 'rotate(180deg)' : 'rotate(0deg)',
+                      transition: 'transform 0.15s ease',
+                      opacity: 0.85,
+                    }}
+                  />
+                </button>
 
-        {!isRetail && (
-          <button
-            onClick={() => setActiveTab('TAXES')}
-            className={`btn ${activeTab === 'TAXES' ? 'btn-primary' : 'btn-outline'}`}
-            style={{ fontSize: '12px', borderRadius: '10px' }}
-          >
-            <Percent size={14} /> Wholesale B2B Taxes
-          </button>
-        )}
+                {isDropdownOpen && (
+                  <div
+                    style={{
+                      position: 'absolute',
+                      top: 'calc(100% + 0.4rem)',
+                      left: 0,
+                      minWidth: '255px',
+                      backgroundColor: '#ffffff',
+                      border: '1px solid #cbd5e1',
+                      borderRadius: '12px',
+                      boxShadow: '0 14px 30px -8px rgba(15, 23, 42, 0.18)',
+                      padding: '0.4rem',
+                      zIndex: 60,
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: '0.2rem',
+                    }}
+                  >
+                    {group.items.map((item) => {
+                      const isItemActive = activeSection === item.id;
+                      return (
+                        <button
+                          key={item.id}
+                          type="button"
+                          onClick={() => {
+                            setActiveSection(item.id);
+                            setOpenDropdown(null);
+                          }}
+                          style={{
+                            width: '100%',
+                            textAlign: 'left',
+                            padding: '0.55rem 0.7rem',
+                            borderRadius: '8px',
+                            border: 'none',
+                            backgroundColor: isItemActive ? '#e0f2fe' : 'transparent',
+                            color: isItemActive ? '#0369a1' : '#0f172a',
+                            cursor: 'pointer',
+                            transition: 'background-color 0.12s ease',
+                          }}
+                          onMouseEnter={(e) => {
+                            if (!isItemActive) e.currentTarget.style.backgroundColor = '#f8fafc';
+                          }}
+                          onMouseLeave={(e) => {
+                            if (!isItemActive) e.currentTarget.style.backgroundColor = 'transparent';
+                          }}
+                        >
+                          <div style={{ fontSize: '12px', fontWeight: isItemActive ? 800 : 700, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                            <span>{item.label}</span>
+                            {isItemActive && <span style={{ fontSize: '10px', color: '#0284c7' }}>●</span>}
+                          </div>
+                          <div style={{ fontSize: '10.5px', color: '#64748b', marginTop: '0.1rem' }}>
+                            {item.desc}
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
 
-        {!isRetail && (
-          <button
-            onClick={() => setActiveTab('WARRANTY')}
-            className={`btn ${activeTab === 'WARRANTY' ? 'btn-primary' : 'btn-outline'}`}
-            style={{ fontSize: '12px', borderRadius: '10px' }}
-          >
-            <FileText size={14} /> DRAP & Sec 23 Warranties
-          </button>
-        )}
-
-        <button
-          onClick={() => setActiveTab('STAFF')}
-          className={`btn ${activeTab === 'STAFF' ? 'btn-primary' : 'btn-outline'}`}
-          style={{ fontSize: '12px', borderRadius: '10px' }}
-        >
-          <Users size={14} /> Cashier & Staff Accounts
-        </button>
-
-        <button
-          onClick={() => setActiveTab('BACKUP')}
-          className={`btn ${activeTab === 'BACKUP' ? 'btn-primary' : 'btn-outline'}`}
-          style={{ fontSize: '12px', borderRadius: '10px' }}
-        >
-          <Database size={14} /> Backup & Restore Data
-        </button>
-
-        {/* PROMINENT DIRECT CLEAR / RESET SYSTEM DATA BUTTON */}
-        <button
-          type="button"
-          onClick={handlePurgeMockDataCleanSlate}
-          className="btn btn-outline"
+        {/* Active Breadcrumb Indicator */}
+        <div
           style={{
-            fontSize: '12px',
-            borderRadius: '10px',
-            marginLeft: 'auto',
-            backgroundColor: '#fef2f2',
-            color: '#dc2626',
-            border: '1px solid #fca5a5',
-            fontWeight: 800,
-            display: 'flex',
+            display: 'inline-flex',
             alignItems: 'center',
             gap: '0.35rem',
-            cursor: 'pointer'
+            padding: '0.35rem 0.75rem',
+            borderRadius: '999px',
+            backgroundColor: '#f0f9ff',
+            border: '1px solid #bae6fd',
+            fontSize: '11px',
+            fontWeight: 700,
+            color: '#0369a1',
           }}
-          title="Clear all mock/sample data across local storage and cloud database to start 100% clean"
         >
-          <Trash2 size={14} /> Clear / Reset System Data
-        </button>
+          <span>{activeGroup.label}</span>
+          <ChevronRight size={12} />
+          <span style={{ color: '#0f172a' }}>{activeSubItem.label}</span>
+        </div>
       </div>
 
-      {/* TAB 1: STORE PROFILE & DSL */}
-      {activeTab === 'PROFILE' && (
+      {/* SECTION 1A: STORE DETAILS & DRUG LICENSE */}
+      {activeSection === 'STORE_DETAILS' && (
         <div className="card" style={{ padding: '1.5rem', backgroundColor: '#ffffff', border: '1px solid #e2e8f0' }}>
           <div style={{ marginBottom: '1.25rem', borderBottom: '1px solid #f1f5f9', paddingBottom: '0.65rem' }}>
-            <h3 className="section-title" style={{ fontSize: '16px', color: '#0284c7' }}>
-              {isRetail ? 'Retail Pharmacy Store Profile & Thermal Receipt Header' : 'Wholesale Entity Profile & B2B Invoicing'}
+            <h3 className="section-title" style={{ fontSize: '16px', color: '#0284c7', margin: 0 }}>
+              Retail Pharmacy Store Profile &amp; Drug License
             </h3>
-            <p className="subtext" style={{ marginTop: '0.15rem' }}>
-              {isRetail
-                ? 'Configure pharmacy name, Drug License Form 20/21, phone, address & pharmacist digital signature for POS thermal slips'
-                : 'Configure legal wholesale entity licensing details, Form 20/21, NTN & digital signature stamp'}
+            <p className="subtext" style={{ marginTop: '0.2rem' }}>
+              Configure store name, contact number, address, tax numbers &amp; Drug License Form 20/21 printed on POS receipts
             </p>
           </div>
 
@@ -778,7 +896,7 @@ export const SettingsPage = ({ storeMode }) => {
             </div>
 
             <div>
-              <label className="subtext" style={{ fontWeight: 600, display: 'block', marginBottom: '0.2rem' }}>Full Business & Store Address *:</label>
+              <label className="subtext" style={{ fontWeight: 600, display: 'block', marginBottom: '0.2rem' }}>Full Business &amp; Store Address *:</label>
               <input type="text" value={storeAddress} onChange={(e) => setStoreAddress(e.target.value)} style={{ width: '100%', padding: '0.5rem 0.75rem', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '12px', outline: 'none' }} required />
             </div>
 
@@ -811,12 +929,32 @@ export const SettingsPage = ({ storeMode }) => {
               </div>
             </div>
 
-            {/* DIGITAL SIGNATURE & STAMP SECTION (PDF PAGE 6 MATCH) */}
-            <div style={{ backgroundColor: '#f8fafc', padding: '1rem', borderRadius: '12px', border: '1px solid #e2e8f0', marginTop: '0.5rem' }}>
-              <div style={{ fontSize: '12px', fontWeight: 800, color: '#0284c7', marginBottom: '0.65rem' }}>
-                ✍️ Official PNG Digital Signature & Stamp Selection
-              </div>
+            <div style={{ display: 'flex', gap: '0.75rem', marginTop: '0.35rem' }}>
+              <button type="submit" className="btn btn-primary" style={{ borderRadius: '10px', backgroundColor: '#0284c7', padding: '0.6rem 1.25rem' }}>
+                <CheckCircle size={15} /> Save Store Profile
+              </button>
+              <button type="button" onClick={() => setActiveSection('SIGNATURE')} className="btn btn-outline" style={{ borderRadius: '10px' }}>
+                Manage Signature &amp; Stamp →
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
 
+      {/* SECTION 1B: PHARMACIST SIGNATURE & STAMP */}
+      {activeSection === 'SIGNATURE' && (
+        <div className="card" style={{ padding: '1.5rem', backgroundColor: '#ffffff', border: '1px solid #e2e8f0' }}>
+          <div style={{ marginBottom: '1.25rem', borderBottom: '1px solid #f1f5f9', paddingBottom: '0.65rem' }}>
+            <h3 className="section-title" style={{ fontSize: '16px', color: '#0284c7', margin: 0 }}>
+              Pharmacist Digital Signature &amp; Official Stamp
+            </h3>
+            <p className="subtext" style={{ marginTop: '0.2rem' }}>
+              Upload a PNG signature image or configure authorized signatory details printed on statements and PDF reports
+            </p>
+          </div>
+
+          <form onSubmit={handleSaveProfile} style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+            <div style={{ backgroundColor: '#f8fafc', padding: '1rem', borderRadius: '12px', border: '1px solid #e2e8f0' }}>
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem', marginBottom: '0.75rem' }}>
                 <div>
                   <label className="subtext" style={{ fontWeight: 600, display: 'block', marginBottom: '0.2rem' }}>Authorized Signatory Name:</label>
@@ -841,541 +979,351 @@ export const SettingsPage = ({ storeMode }) => {
               </div>
 
               {/* SIGNATURE PREVIEW */}
-              <div style={{ marginTop: '0.75rem', border: '1px dashed #cbd5e1', padding: '0.65rem', borderRadius: '8px', backgroundColor: '#ffffff', textAlign: 'center' }}>
+              <div style={{ marginTop: '0.85rem', border: '1px dashed #cbd5e1', padding: '0.75rem', borderRadius: '8px', backgroundColor: '#ffffff', textAlign: 'center' }}>
                 <div style={{ fontSize: '10px', color: '#64748b', marginBottom: '0.25rem' }}>Signature Preview:</div>
                 {signatureImage ? (
-                  <img src={signatureImage} alt="Signature Preview" style={{ height: '45px', objectFit: 'contain' }} />
+                  <img src={signatureImage} alt="Signature Preview" style={{ height: '48px', objectFit: 'contain' }} />
                 ) : (
                   <div style={{ fontFamily: 'cursive', fontSize: '1.4rem', color: '#0f172a', fontWeight: 'bold' }}>{signatoryName}</div>
                 )}
                 <div style={{ fontSize: '10px', fontWeight: 700, color: '#16a34a', marginTop: '0.25rem' }}>
-                  ✔ This PNG signature will be automatically rendered on all Printable A4 Invoices, Customer Statements, and Financial Reports.
+                  ✔ Automatically rendered on Printable PDF Reports, Stock Exports, and Customer Khata Statements.
                 </div>
               </div>
             </div>
 
-            <div style={{ display: 'flex', gap: '0.75rem', marginTop: '0.5rem' }}>
+            <div>
               <button type="submit" className="btn btn-primary" style={{ borderRadius: '10px', backgroundColor: '#0284c7', padding: '0.6rem 1.25rem' }}>
-                <CheckCircle size={15} /> Save Store Profile & Signature
-              </button>
-              <button type="button" onClick={() => alert('Profile fields cleared')} className="btn btn-outline" style={{ borderRadius: '10px' }}>
-                Clear All Profile Fields
+                <CheckCircle size={15} /> Save Signature &amp; Signatory
               </button>
             </div>
           </form>
-
-          {/* QUICK HARDWARE & PWA STATUS BANNER */}
-          <div style={{ marginTop: '1.25rem', padding: '1rem', borderRadius: '12px', backgroundColor: '#f0f9ff', border: '1px solid #bae6fd', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
-              <Printer size={20} color="#0284c7" />
-              <div>
-                <div style={{ fontSize: '12px', fontWeight: 800, color: '#0369a1' }}>
-                  Active POS Printer: {printerType === '80MM' ? '80mm Thermal Receipt Printer (Default)' : printerType === '58MM' ? '58mm Compact Receipt' : 'A4 Laser Invoice'}
-                </div>
-                <div style={{ fontSize: '11px', color: '#0284c7' }}>
-                  PWA Desktop Engine: {isInstalled ? 'Installed Desktop App' : 'Web Mode (Installable)'} | Offline Cache: {swRegistered ? 'Active & Ready' : 'Standby'}
-                </div>
-              </div>
-            </div>
-            <div style={{ display: 'flex', gap: '0.5rem' }}>
-              <button
-                type="button"
-                onClick={() => setIsTestReceiptOpen(true)}
-                className="btn btn-outline"
-                style={{ fontSize: '11px', padding: '0.35rem 0.75rem', borderRadius: '8px', backgroundColor: '#ffffff', color: '#0284c7', borderColor: '#7dd3fc', fontWeight: 700 }}
-              >
-                <Printer size={13} /> Test Print 80mm
-              </button>
-              <button
-                type="button"
-                onClick={() => setActiveTab('PRINTER_PWA')}
-                className="btn btn-primary"
-                style={{ fontSize: '11px', padding: '0.35rem 0.75rem', borderRadius: '8px', backgroundColor: '#0284c7', fontWeight: 700 }}
-              >
-                Configure Printer & PWA
-              </button>
-            </div>
-          </div>
         </div>
       )}
 
-      {/* TAB: 80MM RECEIPT PRINTER & PWA ENGINE */}
-      {activeTab === 'PRINTER_PWA' && (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
-          {/* 80mm RECEIPT PRINTER HARDWARE CONFIGURATION */}
-          <div className="card" style={{ padding: '1.5rem', backgroundColor: '#ffffff', border: '1px solid #e2e8f0' }}>
-            <div style={{ marginBottom: '1.25rem', borderBottom: '1px solid #f1f5f9', paddingBottom: '0.75rem', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '0.75rem' }}>
-              <div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                  <Printer size={18} color="#0284c7" />
-                  <h3 className="section-title" style={{ fontSize: '16px', color: '#0284c7', margin: 0 }}>
-                    80mm Thermal Receipt Printer & POS Hardware Selection
-                  </h3>
-                </div>
-                <p className="subtext" style={{ marginTop: '0.25rem' }}>
-                  Select your physical counter receipt printer, test print alignment on 80mm thermal paper, and customize return policy footer notes.
-                </p>
-              </div>
-
-              {/* Test Print 80mm Button */}
-              <button
-                type="button"
-                onClick={() => setIsTestReceiptOpen(true)}
-                className="btn btn-primary"
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '0.4rem',
-                  backgroundColor: '#10b981',
-                  borderColor: '#10b981',
-                  fontSize: '12px',
-                  fontWeight: 700,
-                  borderRadius: '8px',
-                  padding: '0.5rem 0.9rem'
-                }}
-              >
-                <Printer size={15} />
-                <span>Test Print 80mm Receipt</span>
-              </button>
-            </div>
-
-            {/* PRINTER SELECTION BUTTONS */}
-            <div style={{ marginBottom: '1.25rem' }}>
-              <label className="subtext" style={{ fontWeight: 700, display: 'block', marginBottom: '0.5rem', color: '#334155' }}>
-                Select Active Receipt Printer Type:
-              </label>
-
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '0.85rem' }}>
-                {/* 80mm Button */}
-                <div
-                  onClick={() => handleSelectPrinter('80MM')}
-                  style={{
-                    border: printerType === '80MM' ? '2px solid #0284c7' : '1px solid #cbd5e1',
-                    backgroundColor: printerType === '80MM' ? '#f0f9ff' : '#ffffff',
-                    borderRadius: '12px',
-                    padding: '1rem',
-                    cursor: 'pointer',
-                    position: 'relative',
-                    transition: 'all 0.15s ease',
-                    boxShadow: printerType === '80MM' ? '0 2px 8px rgba(2, 132, 199, 0.15)' : 'none'
-                  }}
-                >
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.35rem' }}>
-                    <span style={{ fontWeight: 800, fontSize: '13px', color: printerType === '80MM' ? '#0284c7' : '#1e293b' }}>
-                      🖨️ 80mm Thermal Receipt Printer
-                    </span>
-                    {printerType === '80MM' && (
-                      <span style={{ backgroundColor: '#0284c7', color: '#ffffff', fontSize: '10px', fontWeight: 700, padding: '0.15rem 0.45rem', borderRadius: '6px' }}>
-                        SELECTED
-                      </span>
-                    )}
-                  </div>
-                  <div style={{ fontSize: '11px', color: '#64748b', marginBottom: '0.5rem', lineHeight: 1.4 }}>
-                    Standard thermal roll (3-inch / 576 dots). Ideal for high-speed pharmacy POS counter billing, itemized tabs & barcode slips.
-                  </div>
-                  <div style={{ display: 'flex', gap: '0.35rem', flexWrap: 'wrap' }}>
-                    <span className="badge badge-success" style={{ fontSize: '10px' }}>Default / Recommended</span>
-                    <span style={{ fontSize: '10px', color: '#0284c7', fontWeight: 600 }}>Hotkeys F9</span>
-                  </div>
-                </div>
-
-                {/* 58mm Button */}
-                <div
-                  onClick={() => handleSelectPrinter('58MM')}
-                  style={{
-                    border: printerType === '58MM' ? '2px solid #0284c7' : '1px solid #cbd5e1',
-                    backgroundColor: printerType === '58MM' ? '#f0f9ff' : '#ffffff',
-                    borderRadius: '12px',
-                    padding: '1rem',
-                    cursor: 'pointer',
-                    position: 'relative',
-                    transition: 'all 0.15s ease',
-                    boxShadow: printerType === '58MM' ? '0 2px 8px rgba(2, 132, 199, 0.15)' : 'none'
-                  }}
-                >
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.35rem' }}>
-                    <span style={{ fontWeight: 800, fontSize: '13px', color: printerType === '58MM' ? '#0284c7' : '#1e293b' }}>
-                      🧾 58mm Compact Receipt Printer
-                    </span>
-                    {printerType === '58MM' && (
-                      <span style={{ backgroundColor: '#0284c7', color: '#ffffff', fontSize: '10px', fontWeight: 700, padding: '0.15rem 0.45rem', borderRadius: '6px' }}>
-                        SELECTED
-                      </span>
-                    )}
-                  </div>
-                  <div style={{ fontSize: '11px', color: '#64748b', marginBottom: '0.5rem', lineHeight: 1.4 }}>
-                    Compact 2-inch mini thermal roll (384 dots). Suitable for small handheld Bluetooth POS terminals and kiosks.
-                  </div>
-                  <div>
-                    <span className="badge badge-otc" style={{ fontSize: '10px' }}>Compact 2-Inch</span>
-                  </div>
-                </div>
-
-                {/* A4 Laser Button */}
-                <div
-                  onClick={() => handleSelectPrinter('A4')}
-                  style={{
-                    border: printerType === 'A4' ? '2px solid #0284c7' : '1px solid #cbd5e1',
-                    backgroundColor: printerType === 'A4' ? '#f0f9ff' : '#ffffff',
-                    borderRadius: '12px',
-                    padding: '1rem',
-                    cursor: 'pointer',
-                    position: 'relative',
-                    transition: 'all 0.15s ease',
-                    boxShadow: printerType === 'A4' ? '0 2px 8px rgba(2, 132, 199, 0.15)' : 'none'
-                  }}
-                >
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.35rem' }}>
-                    <span style={{ fontWeight: 800, fontSize: '13px', color: printerType === 'A4' ? '#0284c7' : '#1e293b' }}>
-                      📄 A4 Laser / Inkjet Tax Invoice
-                    </span>
-                    {printerType === 'A4' && (
-                      <span style={{ backgroundColor: '#0284c7', color: '#ffffff', fontSize: '10px', fontWeight: 700, padding: '0.15rem 0.45rem', borderRadius: '6px' }}>
-                        SELECTED
-                      </span>
-                    )}
-                  </div>
-                  <div style={{ fontSize: '11px', color: '#64748b', marginBottom: '0.5rem', lineHeight: 1.4 }}>
-                    Full-page commercial tax invoice format with Section 23 warranty, NTN, and authorized digital signature stamp.
-                  </div>
-                  <div>
-                    <span className="badge" style={{ backgroundColor: '#f1f5f9', color: '#475569', fontSize: '10px' }}>B2B Wholesale / Hotkey F10</span>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            {/* 80mm PRINTER PREFERENCES & FOOTER */}
-            <div style={{ backgroundColor: '#f8fafc', padding: '1rem', borderRadius: '12px', border: '1px solid #e2e8f0', display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
-              <div style={{ fontSize: '12px', fontWeight: 800, color: '#334155' }}>
-                ⚙️ 80mm POS Print Settings & Store Return Policy
-              </div>
-
-              {/* Auto-print toggle */}
-              <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', cursor: 'pointer', fontSize: '12px', fontWeight: 600, color: '#1e293b' }}>
-                <input
-                  type="checkbox"
-                  checked={autoPrintOnCheckout}
-                  onChange={(e) => handleToggleAutoPrint(e.target.checked)}
-                  style={{ width: '16px', height: '16px', accentColor: '#0284c7' }}
-                />
-                <span>Automatically trigger 80mm print spooler on Cash POS checkout</span>
-              </label>
-
-              {/* Footer Text */}
-              <div>
-                <label className="subtext" style={{ fontWeight: 600, display: 'block', marginBottom: '0.25rem' }}>
-                  Custom 80mm Receipt Footer Note (Returns & Exchanges):
-                </label>
-                <textarea
-                  value={receiptFooterNote}
-                  onChange={(e) => setReceiptFooterNote(e.target.value)}
-                  rows={2}
-                  placeholder="e.g. * Medicines once sold can be returned/exchanged within 7 days with original receipt. *"
-                  style={{ width: '100%', padding: '0.5rem 0.75rem', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '11px', outline: 'none' }}
-                />
-                <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '0.35rem' }}>
-                  <button
-                    type="button"
-                    onClick={handleSaveFooterNote}
-                    className="btn btn-outline"
-                    style={{ fontSize: '11px', padding: '0.25rem 0.65rem', borderRadius: '6px' }}
-                  >
-                    Save Footer Note
-                  </button>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* PWA & OFFLINE DESKTOP ENGINE */}
-          <div className="card" style={{ padding: '1.5rem', backgroundColor: '#ffffff', border: '1px solid #e2e8f0' }}>
-            <div style={{ marginBottom: '1.25rem', borderBottom: '1px solid #f1f5f9', paddingBottom: '0.75rem' }}>
+      {/* SECTION 2A: 80MM THERMAL PRINTER & FOOTER */}
+      {activeSection === 'PRINTER' && (
+        <div className="card" style={{ padding: '1.5rem', backgroundColor: '#ffffff', border: '1px solid #e2e8f0' }}>
+          <div style={{ marginBottom: '1.25rem', borderBottom: '1px solid #f1f5f9', paddingBottom: '0.75rem', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '0.75rem' }}>
+            <div>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                <Laptop size={18} color="#0284c7" />
+                <Printer size={18} color="#0284c7" />
                 <h3 className="section-title" style={{ fontSize: '16px', color: '#0284c7', margin: 0 }}>
-                  Progressive Web App (PWA) & Offline Desktop Engine
+                  80mm Thermal Receipt Printer &amp; POS Hardware Selection
                 </h3>
               </div>
               <p className="subtext" style={{ marginTop: '0.25rem' }}>
-                Install PharmaLink directly onto Windows, macOS, or Android as a standalone POS desktop application that operates with or without internet connectivity.
+                Select your counter receipt printer, test print alignment on 80mm thermal paper, and customize return policy footer notes.
               </p>
             </div>
 
-            {/* STATUS BADGES */}
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '0.85rem', marginBottom: '1.25rem' }}>
-              <div style={{ border: '1px solid #e2e8f0', borderRadius: '10px', padding: '0.85rem', backgroundColor: '#f8fafc' }}>
-                <div style={{ fontSize: '10.5px', color: '#64748b', fontWeight: 600 }}>APPLICATION RUNTIME</div>
-                <div style={{ fontSize: '13px', fontWeight: 800, color: isInstalled ? '#16a34a' : '#0284c7', marginTop: '0.2rem', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
-                  {isInstalled ? (
-                    <>
-                      <CheckCircle2 size={15} color="#16a34a" />
-                      <span>Standalone Desktop App</span>
-                    </>
-                  ) : (
-                    <>
-                      <Laptop size={15} color="#0284c7" />
-                      <span>Web Browser Window</span>
-                    </>
+            <button
+              type="button"
+              onClick={() => setIsTestReceiptOpen(true)}
+              className="btn btn-primary"
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '0.4rem',
+                backgroundColor: '#10b981',
+                borderColor: '#10b981',
+                fontSize: '12px',
+                fontWeight: 700,
+                borderRadius: '8px',
+                padding: '0.5rem 0.9rem'
+              }}
+            >
+              <Printer size={15} />
+              <span>Test Print 80mm Receipt</span>
+            </button>
+          </div>
+
+          <div style={{ marginBottom: '1.25rem' }}>
+            <label className="subtext" style={{ fontWeight: 700, display: 'block', marginBottom: '0.5rem', color: '#334155' }}>
+              Select Active Receipt Printer Type:
+            </label>
+
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '0.85rem' }}>
+              <div
+                onClick={() => handleSelectPrinter('80MM')}
+                style={{
+                  border: printerType === '80MM' ? '2px solid #0284c7' : '1px solid #cbd5e1',
+                  backgroundColor: printerType === '80MM' ? '#f0f9ff' : '#ffffff',
+                  borderRadius: '12px',
+                  padding: '1rem',
+                  cursor: 'pointer',
+                  transition: 'all 0.15s ease',
+                  boxShadow: printerType === '80MM' ? '0 2px 8px rgba(2, 132, 199, 0.15)' : 'none'
+                }}
+              >
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.35rem' }}>
+                  <span style={{ fontWeight: 800, fontSize: '13px', color: printerType === '80MM' ? '#0284c7' : '#1e293b' }}>
+                    🖨️ 80mm Thermal Receipt Printer
+                  </span>
+                  {printerType === '80MM' && (
+                    <span style={{ backgroundColor: '#0284c7', color: '#ffffff', fontSize: '10px', fontWeight: 700, padding: '0.15rem 0.45rem', borderRadius: '6px' }}>
+                      SELECTED
+                    </span>
                   )}
                 </div>
-                <div style={{ fontSize: '10px', color: '#94a3b8', marginTop: '0.2rem' }}>
-                  {isInstalled ? 'Running natively without browser URL bar' : 'Installable via Chrome/Edge address bar'}
+                <div style={{ fontSize: '11px', color: '#64748b', marginBottom: '0.5rem', lineHeight: 1.4 }}>
+                  Standard thermal roll (3-inch). Ideal for high-speed pharmacy POS counter billing &amp; itemized slips.
+                </div>
+                <div style={{ display: 'flex', gap: '0.35rem', flexWrap: 'wrap' }}>
+                  <span className="badge badge-success" style={{ fontSize: '10px' }}>Default / Recommended</span>
+                  <span style={{ fontSize: '10px', color: '#0284c7', fontWeight: 600 }}>Hotkey F9</span>
                 </div>
               </div>
 
-              <div style={{ border: '1px solid #e2e8f0', borderRadius: '10px', padding: '0.85rem', backgroundColor: '#f8fafc' }}>
-                <div style={{ fontSize: '10.5px', color: '#64748b', fontWeight: 600 }}>OFFLINE SERVICE WORKER CACHE</div>
-                <div style={{ fontSize: '13px', fontWeight: 800, color: swRegistered ? '#16a34a' : '#d97706', marginTop: '0.2rem', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
-                  <CheckCircle2 size={15} color={swRegistered ? '#16a34a' : '#d97706'} />
-                  <span>{swRegistered ? 'Active & Ready for Offline POS' : 'Registering Service Worker...'}</span>
+              <div
+                onClick={() => handleSelectPrinter('58MM')}
+                style={{
+                  border: printerType === '58MM' ? '2px solid #0284c7' : '1px solid #cbd5e1',
+                  backgroundColor: printerType === '58MM' ? '#f0f9ff' : '#ffffff',
+                  borderRadius: '12px',
+                  padding: '1rem',
+                  cursor: 'pointer',
+                  transition: 'all 0.15s ease',
+                  boxShadow: printerType === '58MM' ? '0 2px 8px rgba(2, 132, 199, 0.15)' : 'none'
+                }}
+              >
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.35rem' }}>
+                  <span style={{ fontWeight: 800, fontSize: '13px', color: printerType === '58MM' ? '#0284c7' : '#1e293b' }}>
+                    🧾 58mm Compact Receipt Printer
+                  </span>
+                  {printerType === '58MM' && (
+                    <span style={{ backgroundColor: '#0284c7', color: '#ffffff', fontSize: '10px', fontWeight: 700, padding: '0.15rem 0.45rem', borderRadius: '6px' }}>
+                      SELECTED
+                    </span>
+                  )}
                 </div>
-                <div style={{ fontSize: '10px', color: '#94a3b8', marginTop: '0.2rem' }}>
-                  Caches app shell, fonts, and assets for zero-delay counter checkout
+                <div style={{ fontSize: '11px', color: '#64748b', marginBottom: '0.5rem', lineHeight: 1.4 }}>
+                  Compact 2-inch mini thermal roll. Suitable for small Bluetooth POS terminals and kiosks.
+                </div>
+                <div>
+                  <span className="badge badge-otc" style={{ fontSize: '10px' }}>Compact 2-Inch</span>
+                </div>
+              </div>
+
+              <div
+                onClick={() => handleSelectPrinter('A4')}
+                style={{
+                  border: printerType === 'A4' ? '2px solid #0284c7' : '1px solid #cbd5e1',
+                  backgroundColor: printerType === 'A4' ? '#f0f9ff' : '#ffffff',
+                  borderRadius: '12px',
+                  padding: '1rem',
+                  cursor: 'pointer',
+                  transition: 'all 0.15s ease',
+                  boxShadow: printerType === 'A4' ? '0 2px 8px rgba(2, 132, 199, 0.15)' : 'none'
+                }}
+              >
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.35rem' }}>
+                  <span style={{ fontWeight: 800, fontSize: '13px', color: printerType === 'A4' ? '#0284c7' : '#1e293b' }}>
+                    📄 A4 Laser / Inkjet Invoice
+                  </span>
+                  {printerType === 'A4' && (
+                    <span style={{ backgroundColor: '#0284c7', color: '#ffffff', fontSize: '10px', fontWeight: 700, padding: '0.15rem 0.45rem', borderRadius: '6px' }}>
+                      SELECTED
+                    </span>
+                  )}
+                </div>
+                <div style={{ fontSize: '11px', color: '#64748b', marginBottom: '0.5rem', lineHeight: 1.4 }}>
+                  Full-page A4 invoice &amp; stock report print format with store details and authorized signature.
+                </div>
+                <div>
+                  <span className="badge" style={{ backgroundColor: '#f1f5f9', color: '#475569', fontSize: '10px' }}>A4 Format / Hotkey F10</span>
                 </div>
               </div>
             </div>
+          </div>
 
-            {/* PWA ACTIONS */}
-            <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap', marginBottom: '1.25rem' }}>
-              <button
-                type="button"
-                onClick={async () => {
-                  const res = await triggerInstall();
-                  if (res === 'manual_instructions') {
-                    alert(
-                      '💡 How to Install PharmaLink PWA:\n\n' +
-                      '1. In Google Chrome or Microsoft Edge, look at the right end of the address bar.\n' +
-                      '2. Click the "Install PharmaLink" icon (⊕ or computer screen symbol).\n' +
-                      '3. Click "Install". A desktop shortcut and Start Menu icon will be created automatically!\n\n' +
-                      'On Mobile: Tap browser menu (⋮) -> "Add to Home Screen".'
-                    );
-                  }
-                }}
-                className="btn btn-primary"
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '0.4rem',
-                  backgroundColor: '#0284c7',
-                  borderRadius: '8px',
-                  padding: '0.6rem 1.15rem',
-                  fontSize: '12px',
-                  fontWeight: 700
-                }}
-              >
-                <Download size={15} />
-                <span>{isInstalled ? 'App Already Installed (Reinstall / Update)' : 'Install PharmaLink Desktop / Mobile App'}</span>
-              </button>
-
-              <button
-                type="button"
-                disabled={cacheUpdating}
-                onClick={async () => {
-                  setCacheUpdating(true);
-                  setCacheMessage('Updating offline cache...');
-                  try {
-                    await updateCache();
-                    setCacheMessage('Offline cache verified and refreshed! App is up-to-date.');
-                  } catch (err) {
-                    setCacheMessage('Cache update checked.');
-                  } finally {
-                    setTimeout(() => setCacheUpdating(false), 800);
-                  }
-                }}
-                className="btn btn-outline"
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '0.4rem',
-                  borderRadius: '8px',
-                  padding: '0.6rem 1.15rem',
-                  fontSize: '12px',
-                  fontWeight: 700
-                }}
-              >
-                <RefreshCw size={15} className={cacheUpdating ? 'spin' : ''} />
-                <span>{cacheUpdating ? 'Verifying...' : 'Verify & Refresh Offline Cache'}</span>
-              </button>
+          <div style={{ backgroundColor: '#f8fafc', padding: '1rem', borderRadius: '12px', border: '1px solid #e2e8f0', display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
+            <div style={{ fontSize: '12px', fontWeight: 800, color: '#334155' }}>
+              ⚙️ 80mm POS Print Settings &amp; Store Return Policy
             </div>
 
-            {cacheMessage && (
-              <div style={{ fontSize: '11px', color: '#16a34a', fontWeight: 600, marginBottom: '1rem' }}>
-                ✔ {cacheMessage}
-              </div>
-            )}
+            <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', cursor: 'pointer', fontSize: '12px', fontWeight: 600, color: '#1e293b' }}>
+              <input
+                type="checkbox"
+                checked={autoPrintOnCheckout}
+                onChange={(e) => handleToggleAutoPrint(e.target.checked)}
+                style={{ width: '16px', height: '16px', accentColor: '#0284c7' }}
+              />
+              <span>Automatically trigger 80mm print spooler on Cash POS checkout</span>
+            </label>
 
-            {/* INSTALLATION INSTRUCTIONS CALLOUT */}
-            <div style={{ border: '1px solid #bfdbfe', backgroundColor: '#eff6ff', borderRadius: '10px', padding: '0.85rem' }}>
-              <div style={{ fontSize: '11.5px', fontWeight: 800, color: '#1e40af', marginBottom: '0.35rem', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
-                <HelpCircle size={14} color="#1e40af" />
-                <span>PWA Quick Setup Tips for Retail Counters:</span>
+            <div>
+              <label className="subtext" style={{ fontWeight: 600, display: 'block', marginBottom: '0.25rem' }}>
+                Custom 80mm Receipt Footer Note (Returns &amp; Exchanges):
+              </label>
+              <textarea
+                value={receiptFooterNote}
+                onChange={(e) => setReceiptFooterNote(e.target.value)}
+                rows={2}
+                placeholder="e.g. * Medicines once sold can be returned/exchanged within 7 days with original receipt. *"
+                style={{ width: '100%', padding: '0.5rem 0.75rem', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '11px', outline: 'none' }}
+              />
+              <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '0.35rem' }}>
+                <button
+                  type="button"
+                  onClick={handleSaveFooterNote}
+                  className="btn btn-outline"
+                  style={{ fontSize: '11px', padding: '0.25rem 0.65rem', borderRadius: '6px' }}
+                >
+                  Save Footer Note
+                </button>
               </div>
-              <ul style={{ margin: 0, paddingLeft: '1.25rem', fontSize: '11px', color: '#1e3a8a', lineHeight: 1.5 }}>
-                <li><strong>Windows / Edge / Chrome:</strong> Install to get a dedicated desktop icon that opens full screen without browser toolbars.</li>
-                <li><strong>Offline Counter Resilience:</strong> All counter billing, local catalog searches, and receipts run seamlessly even if your internet connection drops.</li>
-                <li><strong>Hardware Integration:</strong> Direct USB / Network thermal printer spooling works without popup warnings once installed.</li>
-              </ul>
             </div>
           </div>
         </div>
       )}
 
-      {/* TAB 2: GLOBAL TAXES (PDF PAGE 6 MATCH) */}
-      {activeTab === 'TAXES' && (
+      {/* SECTION 2B: PWA & OFFLINE DESKTOP ENGINE */}
+      {activeSection === 'PWA' && (
         <div className="card" style={{ padding: '1.5rem', backgroundColor: '#ffffff', border: '1px solid #e2e8f0' }}>
-          <div style={{ marginBottom: '1.25rem', borderBottom: '1px solid #f1f5f9', paddingBottom: '0.65rem' }}>
-            <h3 className="section-title" style={{ fontSize: '16px', color: '#0284c7' }}>
-              System-Wide Global Tax Percentage & Checkbox Configuration
-            </h3>
-            <p className="subtext" style={{ marginTop: '0.15rem' }}>
-              Check/uncheck default taxes and set standard percentage rates applied across POS billing and A4 tax invoices
+          <div style={{ marginBottom: '1.25rem', borderBottom: '1px solid #f1f5f9', paddingBottom: '0.75rem' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+              <Laptop size={18} color="#0284c7" />
+              <h3 className="section-title" style={{ fontSize: '16px', color: '#0284c7', margin: 0 }}>
+                Progressive Web App (PWA) &amp; Offline Desktop Engine
+              </h3>
+            </div>
+            <p className="subtext" style={{ marginTop: '0.25rem' }}>
+              Install the Retail Medical Store POS onto Windows, macOS, or Android as a standalone desktop app that works offline.
             </p>
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem', marginBottom: '1.25rem' }}>
-            <div style={{ border: '1px solid #cbd5e1', padding: '1rem', borderRadius: '10px', backgroundColor: '#f8fafc' }}>
-              <label style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', fontSize: '13px', fontWeight: 700, color: '#0f172a', marginBottom: '0.5rem', cursor: 'pointer' }}>
-                <input type="checkbox" checked={enableSalesTax18} onChange={(e) => setEnableSalesTax18(e.target.checked)} />
-                <span>Enable Sales Tax 18%</span>
-              </label>
-
-              <div style={{ fontSize: '11px', color: '#64748b', marginBottom: '0.4rem' }}>Tax Heading Name: Sale Tax 18%</div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-                <span style={{ fontSize: '11px', fontWeight: 600 }}>Percentage (%):</span>
-                <input type="number" value={salesTaxRate} onChange={(e) => setSalesTaxRate(e.target.value)} style={{ width: '70px', padding: '0.35rem', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '12px', fontWeight: 700 }} />
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '0.85rem', marginBottom: '1.25rem' }}>
+            <div style={{ border: '1px solid #e2e8f0', borderRadius: '10px', padding: '0.85rem', backgroundColor: '#f8fafc' }}>
+              <div style={{ fontSize: '10.5px', color: '#64748b', fontWeight: 600 }}>APPLICATION RUNTIME</div>
+              <div style={{ fontSize: '13px', fontWeight: 800, color: isInstalled ? '#16a34a' : '#0284c7', marginTop: '0.2rem', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
+                {isInstalled ? (
+                  <>
+                    <CheckCircle2 size={15} color="#16a34a" />
+                    <span>Standalone Desktop App</span>
+                  </>
+                ) : (
+                  <>
+                    <Laptop size={15} color="#0284c7" />
+                    <span>Web Browser Window</span>
+                  </>
+                )}
+              </div>
+              <div style={{ fontSize: '10px', color: '#94a3b8', marginTop: '0.2rem' }}>
+                {isInstalled ? 'Running natively without browser URL bar' : 'Installable via Chrome/Edge address bar'}
               </div>
             </div>
 
-            <div style={{ border: '1px solid #cbd5e1', padding: '1rem', borderRadius: '10px', backgroundColor: '#f8fafc' }}>
-              <label style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', fontSize: '13px', fontWeight: 700, color: '#0f172a', marginBottom: '0.5rem', cursor: 'pointer' }}>
-                <input type="checkbox" checked={enableAdvTax05} onChange={(e) => setEnableAdvTax05(e.target.checked)} />
-                <span>Enable Advance Tax (AdvTax) 0.5%</span>
-              </label>
-
-              <div style={{ fontSize: '11px', color: '#64748b', marginBottom: '0.4rem' }}>Tax Heading Name: Adv Tax 0.5%</div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-                <span style={{ fontSize: '11px', fontWeight: 600 }}>Percentage (%):</span>
-                <input type="number" step="any" value={advTaxRate} onChange={(e) => setAdvTaxRate(e.target.value)} style={{ width: '70px', padding: '0.35rem', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '12px', fontWeight: 700 }} />
+            <div style={{ border: '1px solid #e2e8f0', borderRadius: '10px', padding: '0.85rem', backgroundColor: '#f8fafc' }}>
+              <div style={{ fontSize: '10.5px', color: '#64748b', fontWeight: 600 }}>OFFLINE SERVICE WORKER CACHE</div>
+              <div style={{ fontSize: '13px', fontWeight: 800, color: swRegistered ? '#16a34a' : '#d97706', marginTop: '0.2rem', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
+                <CheckCircle2 size={15} color={swRegistered ? '#16a34a' : '#d97706'} />
+                <span>{swRegistered ? 'Active & Ready for Offline POS' : 'Registering Service Worker...'}</span>
+              </div>
+              <div style={{ fontSize: '10px', color: '#94a3b8', marginTop: '0.2rem' }}>
+                Caches app shell, fonts, and assets for zero-delay counter checkout
               </div>
             </div>
           </div>
 
-          <button type="button" onClick={handleSaveTaxes} className="btn btn-primary" style={{ borderRadius: '10px', backgroundColor: '#0284c7' }}>
-            <CheckCircle size={15} /> Save Global Tax Rates
-          </button>
-        </div>
-      )}
-
-      {/* TAB 3: WARRANTY & INVOICE NOTES (PDF PAGE 7 MATCH) */}
-      {activeTab === 'WARRANTY' && (
-        <div className="card" style={{ padding: '1.5rem', backgroundColor: '#ffffff', border: '1px solid #e2e8f0' }}>
-          <div style={{ marginBottom: '1.25rem', borderBottom: '1px solid #f1f5f9', paddingBottom: '0.65rem' }}>
-            <h3 className="section-title" style={{ fontSize: '16px', color: '#0284c7' }}>
-              Legal Warranty Texts & Custom Invoice Footer Notes
-            </h3>
-            <p className="subtext" style={{ marginTop: '0.15rem' }}>
-              Customize Drug Act 1976 Form 2A and DRAP Act 2012 warranties printed at the bottom of commercial A4 tax invoices
-            </p>
-          </div>
-
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem', marginBottom: '1.25rem' }}>
-            <div style={{ border: '1px solid #cbd5e1', padding: '1rem', borderRadius: '10px', backgroundColor: '#f8fafc' }}>
-              <label style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', fontSize: '12px', fontWeight: 700, color: '#0f172a', marginBottom: '0.4rem', cursor: 'pointer' }}>
-                <input type="checkbox" checked={enableSec23} onChange={(e) => setEnableSec23(e.target.checked)} />
-                <span>Enable Section 23 Drug Act 1976 Warranty (Form 2A) on Invoices</span>
-              </label>
-              <textarea value={sec23Text} onChange={(e) => setSec23Text(e.target.value)} rows={3} style={{ width: '100%', padding: '0.5rem', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '11px', outline: 'none' }} />
-            </div>
-
-            <div style={{ border: '1px solid #cbd5e1', padding: '1rem', borderRadius: '10px', backgroundColor: '#f8fafc' }}>
-              <label style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', fontSize: '12px', fontWeight: 700, color: '#0f172a', marginBottom: '0.4rem', cursor: 'pointer' }}>
-                <input type="checkbox" checked={enableDrap} onChange={(e) => setEnableDrap(e.target.checked)} />
-                <span>Enable DRAP Rules 2014 Alternative Medicines Warranty on Invoices</span>
-              </label>
-              <textarea value={drapText} onChange={(e) => setDrapText(e.target.value)} rows={3} style={{ width: '100%', padding: '0.5rem', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '11px', outline: 'none' }} />
-            </div>
-          </div>
-
-          <button type="button" onClick={handleSaveWarranty} className="btn btn-primary" style={{ borderRadius: '10px', backgroundColor: '#0284c7' }}>
-            <CheckCircle size={15} /> Save Legal Warranty Configurations
-          </button>
-        </div>
-      )}
-
-      {/* TAB 4: CASHIER & STAFF ACCOUNTS (PDF PAGE 7 MATCH) */}
-      {activeTab === 'STAFF' && (
-        <div className="card" style={{ padding: '1.5rem', backgroundColor: '#ffffff', border: '1px solid #e2e8f0' }}>
-          {/* CHANGE MY PASSWORD SECTION (Current Logged-in User) */}
-          <div style={{ border: '1.5px solid #bfdbfe', padding: '1.15rem', borderRadius: '12px', backgroundColor: '#eff6ff', marginBottom: '1.25rem' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', marginBottom: '0.25rem' }}>
-              <KeyRound size={16} color="#0284c7" />
-              <span style={{ fontSize: '13px', fontWeight: 800, color: '#0369a1' }}>
-                Change My Account Password (SHA-256 Encrypted)
-              </span>
-            </div>
-            <div style={{ fontSize: '11px', color: '#475569', marginBottom: '0.75rem' }}>
-              Logged in as: <strong>{user?.name || 'Testing Shop Admin'}</strong> ({user?.role || 'Admin'}) • Enter a new password to encrypt and update your system credentials.
-            </div>
-
-            {pwdMsg.text && (
-              <div style={{
-                padding: '0.5rem 0.75rem',
+          <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap', marginBottom: '1.25rem' }}>
+            <button
+              type="button"
+              onClick={async () => {
+                const res = await triggerInstall();
+                if (res === 'manual_instructions') {
+                  alert(
+                    '💡 How to Install Retail POS PWA:\n\n' +
+                    '1. In Google Chrome or Microsoft Edge, look at the right end of the address bar.\n' +
+                    '2. Click the Install icon (⊕ or computer screen symbol).\n' +
+                    '3. Click "Install" to create a desktop shortcut automatically!'
+                  );
+                }
+              }}
+              className="btn btn-primary"
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '0.4rem',
+                backgroundColor: '#0284c7',
                 borderRadius: '8px',
-                fontSize: '11.5px',
-                fontWeight: 600,
-                marginBottom: '0.75rem',
-                backgroundColor: pwdMsg.type === 'success' ? '#dcfce7' : '#fee2e2',
-                color: pwdMsg.type === 'success' ? '#166534' : '#991b1b',
-                border: `1px solid ${pwdMsg.type === 'success' ? '#86efac' : '#fca5a5'}`
-              }}>
-                {pwdMsg.text}
-              </div>
-            )}
+                padding: '0.6rem 1.15rem',
+                fontSize: '12px',
+                fontWeight: 700
+              }}
+            >
+              <Download size={15} />
+              <span>{isInstalled ? 'App Already Installed (Reinstall / Update)' : 'Install Desktop / Mobile App'}</span>
+            </button>
 
-            <form onSubmit={handleChangeMyPassword} style={{ display: 'grid', gridTemplateColumns: '1fr 1fr auto', gap: '0.75rem', alignItems: 'flex-end' }}>
-              <div>
-                <label className="subtext" style={{ fontWeight: 600, display: 'block', marginBottom: '0.2rem' }}>New Password (min 6 chars) *:</label>
-                <input
-                  type="password"
-                  placeholder="Enter new password"
-                  value={newPasswordInput}
-                  onChange={(e) => setNewPasswordInput(e.target.value)}
-                  style={{ width: '100%', padding: '0.5rem 0.65rem', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '12px', outline: 'none', backgroundColor: '#ffffff' }}
-                  required
-                />
-              </div>
-
-              <div>
-                <label className="subtext" style={{ fontWeight: 600, display: 'block', marginBottom: '0.2rem' }}>Confirm New Password *:</label>
-                <input
-                  type="password"
-                  placeholder="Re-enter new password"
-                  value={confirmPasswordInput}
-                  onChange={(e) => setConfirmPasswordInput(e.target.value)}
-                  style={{ width: '100%', padding: '0.5rem 0.65rem', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '12px', outline: 'none', backgroundColor: '#ffffff' }}
-                  required
-                />
-              </div>
-
-              <button
-                type="submit"
-                disabled={isUpdatingPwd}
-                className="btn btn-primary"
-                style={{ borderRadius: '8px', backgroundColor: '#0284c7', fontSize: '11.5px', padding: '0.55rem 1rem', display: 'flex', alignItems: 'center', gap: '0.35rem', fontWeight: 700 }}
-              >
-                <CheckCircle size={14} /> {isUpdatingPwd ? 'Encrypting...' : 'Update & Encrypt Password'}
-              </button>
-            </form>
+            <button
+              type="button"
+              disabled={cacheUpdating}
+              onClick={async () => {
+                setCacheUpdating(true);
+                setCacheMessage('Updating offline cache...');
+                try {
+                  await updateCache();
+                  setCacheMessage('Offline cache verified and refreshed! App is up-to-date.');
+                } catch (err) {
+                  setCacheMessage('Cache update checked.');
+                } finally {
+                  setTimeout(() => setCacheUpdating(false), 800);
+                }
+              }}
+              className="btn btn-outline"
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '0.4rem',
+                borderRadius: '8px',
+                padding: '0.6rem 1.15rem',
+                fontSize: '12px',
+                fontWeight: 700
+              }}
+            >
+              <RefreshCw size={15} className={cacheUpdating ? 'spin' : ''} />
+              <span>{cacheUpdating ? 'Verifying...' : 'Verify & Refresh Offline Cache'}</span>
+            </button>
           </div>
 
-          {/* CREATE STAFF FORM */}
+          {cacheMessage && (
+            <div style={{ fontSize: '11px', color: '#16a34a', fontWeight: 600, marginBottom: '1rem' }}>
+              ✔ {cacheMessage}
+            </div>
+          )}
+
+          <div style={{ border: '1px solid #bfdbfe', backgroundColor: '#eff6ff', borderRadius: '10px', padding: '0.85rem' }}>
+            <div style={{ fontSize: '11.5px', fontWeight: 800, color: '#1e40af', marginBottom: '0.35rem', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
+              <HelpCircle size={14} color="#1e40af" />
+              <span>PWA Quick Setup Tips for Retail Counters:</span>
+            </div>
+            <ul style={{ margin: 0, paddingLeft: '1.25rem', fontSize: '11px', color: '#1e3a8a', lineHeight: 1.5 }}>
+              <li><strong>Windows / Edge / Chrome:</strong> Install for a dedicated full-screen POS window without browser toolbars.</li>
+              <li><strong>Offline Counter Resilience:</strong> Counter billing, catalog search, and 80mm receipts continue working if internet drops.</li>
+            </ul>
+          </div>
+        </div>
+      )}
+
+      {/* SECTION 3A: CASHIER & STAFF DIRECTORY */}
+      {activeSection === 'STAFF_ACCOUNTS' && (
+        <div className="card" style={{ padding: '1.5rem', backgroundColor: '#ffffff', border: '1px solid #e2e8f0' }}>
+          <div style={{ marginBottom: '1.15rem', borderBottom: '1px solid #f1f5f9', paddingBottom: '0.65rem' }}>
+            <h3 className="section-title" style={{ fontSize: '16px', color: '#0284c7', margin: 0 }}>
+              Cashier &amp; Staff Accounts Directory
+            </h3>
+            <p className="subtext" style={{ marginTop: '0.2rem' }}>
+              Create cashier or staff logins and manage individual access credentials
+            </p>
+          </div>
+
           <div style={{ border: '1px solid #cbd5e1', padding: '1rem', borderRadius: '12px', backgroundColor: '#f8fafc', marginBottom: '1.25rem' }}>
             <div style={{ fontSize: '12px', fontWeight: 800, color: '#0284c7', marginBottom: '0.2rem' }}>
               + Create New Cashier or Employee Account
             </div>
             <div style={{ fontSize: '10px', color: '#64748b', marginBottom: '0.65rem' }}>
-              Security Policy: Admins can only create Cashiers or Delivery Employees. Admins cannot generate another Admin account.
+              Security Policy: Admins can create Counter Cashiers or Store Staff accounts with encrypted login credentials.
             </div>
 
             <form onSubmit={handleAddStaff} style={{ display: 'grid', gridTemplateColumns: '1.5fr 1.2fr 1fr auto', gap: '0.65rem', alignItems: 'flex-end' }}>
@@ -1387,8 +1335,7 @@ export const SettingsPage = ({ storeMode }) => {
               <div>
                 <label className="subtext" style={{ fontWeight: 600, display: 'block', marginBottom: '0.15rem' }}>Role *:</label>
                 <select value={newStaffRole} onChange={(e) => setNewStaffRole(e.target.value)} style={{ width: '100%', padding: '0.45rem', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '11px', outline: 'none' }}>
-                  <option value="Cashier (POS & Invoicing)">Cashier (POS & Invoicing)</option>
-                  <option value="Delivery Staff">Delivery Staff (Logistics)</option>
+                  <option value="Cashier (POS & Invoicing)">Cashier (POS &amp; Invoicing)</option>
                   <option value="Admin">Admin</option>
                 </select>
               </div>
@@ -1404,7 +1351,6 @@ export const SettingsPage = ({ storeMode }) => {
             </form>
           </div>
 
-          {/* REGISTERED STAFF ACCOUNTS TABLE */}
           <div>
             <div style={{ fontSize: '12px', fontWeight: 800, color: '#334155', marginBottom: '0.45rem' }}>
               Registered Staff Accounts ({staffAccounts.length})
@@ -1459,19 +1405,114 @@ export const SettingsPage = ({ storeMode }) => {
         </div>
       )}
 
-      {/* TAB 5: BACKUP & RESTORE DATA (PDF PAGE 7 MATCH) */}
-      {activeTab === 'BACKUP' && (
-        <div className="card" style={{ padding: '1.5rem', backgroundColor: '#ffffff', border: '1px solid #e2e8f0' }}>
-          <div style={{ marginBottom: '1.25rem', borderBottom: '1px solid #f1f5f9', paddingBottom: '0.65rem' }}>
-            <h3 className="section-title" style={{ fontSize: '16px', color: '#0284c7' }}>
-              System Data Backup & Restore Utility
+      {/* SECTION 3B: PASSWORD & ROLE SECURITY */}
+      {activeSection === 'STAFF_SECURITY' && (
+        <div className="card" style={{ padding: '1.5rem', backgroundColor: '#ffffff', border: '1px solid #e2e8f0', display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+          <div style={{ borderBottom: '1px solid #f1f5f9', paddingBottom: '0.65rem' }}>
+            <h3 className="section-title" style={{ fontSize: '16px', color: '#0284c7', margin: 0 }}>
+              Account Password &amp; Role Access Policy
             </h3>
-            <p className="subtext" style={{ marginTop: '0.15rem' }}>
-              Export a complete snapshot file of your wholesale inventory, store memory, customer ledgers, and settings for disaster recovery
+            <p className="subtext" style={{ marginTop: '0.2rem' }}>
+              Update your login password and review role-based permission boundaries across the retail pharmacy
             </p>
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem', marginBottom: '1.5rem' }}>
+          <div style={{ border: '1.5px solid #bfdbfe', padding: '1.15rem', borderRadius: '12px', backgroundColor: '#eff6ff' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', marginBottom: '0.25rem' }}>
+              <KeyRound size={16} color="#0284c7" />
+              <span style={{ fontSize: '13px', fontWeight: 800, color: '#0369a1' }}>
+                Change My Account Password (SHA-256 Encrypted)
+              </span>
+            </div>
+            <div style={{ fontSize: '11px', color: '#475569', marginBottom: '0.75rem' }}>
+              Logged in as: <strong>{user?.name || 'Retail Store Admin'}</strong> ({user?.role || 'Admin'}) • Enter a new password to encrypt and update your credentials.
+            </div>
+
+            {pwdMsg.text && (
+              <div style={{
+                padding: '0.5rem 0.75rem',
+                borderRadius: '8px',
+                fontSize: '11.5px',
+                fontWeight: 600,
+                marginBottom: '0.75rem',
+                backgroundColor: pwdMsg.type === 'success' ? '#dcfce7' : '#fee2e2',
+                color: pwdMsg.type === 'success' ? '#166534' : '#991b1b',
+                border: `1px solid ${pwdMsg.type === 'success' ? '#86efac' : '#fca5a5'}`
+              }}>
+                {pwdMsg.text}
+              </div>
+            )}
+
+            <form onSubmit={handleChangeMyPassword} style={{ display: 'grid', gridTemplateColumns: '1fr 1fr auto', gap: '0.75rem', alignItems: 'flex-end' }}>
+              <div>
+                <label className="subtext" style={{ fontWeight: 600, display: 'block', marginBottom: '0.2rem' }}>New Password (min 6 chars) *:</label>
+                <input
+                  type="password"
+                  placeholder="Enter new password"
+                  value={newPasswordInput}
+                  onChange={(e) => setNewPasswordInput(e.target.value)}
+                  style={{ width: '100%', padding: '0.5rem 0.65rem', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '12px', outline: 'none', backgroundColor: '#ffffff' }}
+                  required
+                />
+              </div>
+
+              <div>
+                <label className="subtext" style={{ fontWeight: 600, display: 'block', marginBottom: '0.2rem' }}>Confirm New Password *:</label>
+                <input
+                  type="password"
+                  placeholder="Re-enter new password"
+                  value={confirmPasswordInput}
+                  onChange={(e) => setConfirmPasswordInput(e.target.value)}
+                  style={{ width: '100%', padding: '0.5rem 0.65rem', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '12px', outline: 'none', backgroundColor: '#ffffff' }}
+                  required
+                />
+              </div>
+
+              <button
+                type="submit"
+                disabled={isUpdatingPwd}
+                className="btn btn-primary"
+                style={{ borderRadius: '8px', backgroundColor: '#0284c7', fontSize: '11.5px', padding: '0.55rem 1rem', display: 'flex', alignItems: 'center', gap: '0.35rem', fontWeight: 700 }}
+              >
+                <CheckCircle size={14} /> {isUpdatingPwd ? 'Encrypting...' : 'Update & Encrypt Password'}
+              </button>
+            </form>
+          </div>
+
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '0.85rem' }}>
+            <div style={{ border: '1px solid #bbf7d0', backgroundColor: '#f0fdf4', borderRadius: '12px', padding: '1rem' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', fontSize: '12.5px', fontWeight: 800, color: '#166534', marginBottom: '0.35rem' }}>
+                <ShieldCheck size={16} color="#16a34a" /> Retail Admin / Pharmacist
+              </div>
+              <p style={{ fontSize: '11px', color: '#15803d', margin: 0, lineHeight: 1.5 }}>
+                Full access to Dashboard, POS Counter, Stock &amp; Inventory, Customer Khata, Patients &amp; Rx Logs, Narcotics Register, Analytics, Expiry Radar, Suppliers &amp; System Settings.
+              </p>
+            </div>
+            <div style={{ border: '1px solid #cbd5e1', backgroundColor: '#f8fafc', borderRadius: '12px', padding: '1rem' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', fontSize: '12.5px', fontWeight: 800, color: '#334155', marginBottom: '0.35rem' }}>
+                <Users size={16} color="#0284c7" /> Counter Cashier
+              </div>
+              <p style={{ fontSize: '11px', color: '#475569', margin: 0, lineHeight: 1.5 }}>
+                Restricted to operational counter workflows: Dashboard, POS Billing, Stock Lookup, Suppliers, Sales Analytics, and Expiry Radar. Settings &amp; staff controls are locked.
+              </p>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* SECTION 4A: BACKUP & RESTORE SNAPSHOT */}
+      {activeSection === 'BACKUP_RESTORE' && (
+        <div className="card" style={{ padding: '1.5rem', backgroundColor: '#ffffff', border: '1px solid #e2e8f0' }}>
+          <div style={{ marginBottom: '1.25rem', borderBottom: '1px solid #f1f5f9', paddingBottom: '0.65rem' }}>
+            <h3 className="section-title" style={{ fontSize: '16px', color: '#0284c7', margin: 0 }}>
+              System Data Backup &amp; Restore Utility
+            </h3>
+            <p className="subtext" style={{ marginTop: '0.2rem' }}>
+              Export a complete JSON snapshot of your retail pharmacy inventory, invoices, Khata ledgers, and store profile
+            </p>
+          </div>
+
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '1rem' }}>
             <div style={{ border: '1px solid #cbd5e1', padding: '1.25rem', borderRadius: '12px', backgroundColor: '#f8fafc' }}>
               <div style={{ fontSize: '12px', fontWeight: 800, color: '#0f172a', display: 'flex', alignItems: 'center', gap: '0.35rem', marginBottom: '0.35rem' }}>
                 <Download size={15} color="#0284c7" /> Export Complete System Backup (JSON)
@@ -1489,66 +1530,90 @@ export const SettingsPage = ({ storeMode }) => {
                 <Upload size={15} color="#16a34a" /> Restore Complete System Backup
               </div>
               <div style={{ fontSize: '11px', color: '#64748b', marginBottom: '0.85rem' }}>
-                Restores a previously exported backup file to restore all store records, inventory, and customer ledgers safely.
+                Restores a previously exported backup file to recover all store records, inventory, and customer ledgers safely.
               </div>
               <input type="file" accept=".json" onChange={handleRestoreFile} style={{ fontSize: '11px' }} />
             </div>
           </div>
+        </div>
+      )}
 
-          {/* RETAIL SAMPLE & MOCK DATA CONTROLS */}
-          {isRetail && (
-            <div style={{ border: '2px solid #38bdf8', backgroundColor: '#f0f9ff', borderRadius: '14px', padding: '1.25rem', marginBottom: '1.5rem' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '1rem' }}>
-                <div>
-                  <div style={{ fontSize: '13.5px', fontWeight: 800, color: '#0369a1', display: 'flex', alignItems: 'center', gap: '0.45rem', marginBottom: '0.35rem' }}>
-                    <Sparkles size={16} color="#0284c7" /> Retail Testing & Mock Data Controls
-                  </div>
-                  <p style={{ fontSize: '12px', color: '#0c4a6e', margin: '0 0 0.5rem 0', maxWidth: '650px', lineHeight: 1.5 }}>
-                    Easily load or clear mock data on your own. Loading mock data populates realistic Pakistani retail pharmaceuticals (Panadol, Augmentin, Risek, Brufen, etc.), active & near-expiry batches, customer credit khata, and sales history for testing POS billing and 80mm receipts. When testing is finished, clear all mock data to start with a completely empty store.
-                  </p>
-                  <div style={{ fontSize: '11px', fontWeight: 600, color: '#0284c7', display: 'flex', alignItems: 'center', gap: '0.75rem', marginTop: '0.4rem' }}>
-                    <span>Catalog Status: <strong>{medicines.length} Medicines</strong></span>
-                    <span>•</span>
-                    <span>Batches: <strong>{batches.length} Lots</strong></span>
-                  </div>
+      {/* SECTION 4B: SAMPLE DATA (LOAD / CLEAR) */}
+      {activeSection === 'SAMPLE_DATA' && (
+        <div className="card" style={{ padding: '1.5rem', backgroundColor: '#ffffff', border: '1px solid #e2e8f0' }}>
+          <div style={{ marginBottom: '1.25rem', borderBottom: '1px solid #f1f5f9', paddingBottom: '0.65rem' }}>
+            <h3 className="section-title" style={{ fontSize: '16px', color: '#0284c7', margin: 0 }}>
+              Retail Testing &amp; Sample Data Controls
+            </h3>
+            <p className="subtext" style={{ marginTop: '0.2rem' }}>
+              Load realistic Pakistani retail pharmacy sample data for demonstrations or wipe it cleanly back to an empty store
+            </p>
+          </div>
+
+          <div style={{ border: '1.5px solid #38bdf8', backgroundColor: '#f0f9ff', borderRadius: '14px', padding: '1.25rem' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '1rem' }}>
+              <div>
+                <div style={{ fontSize: '13.5px', fontWeight: 800, color: '#0369a1', display: 'flex', alignItems: 'center', gap: '0.45rem', marginBottom: '0.35rem' }}>
+                  <Sparkles size={16} color="#0284c7" /> One-Click Sample Dataset Manager
                 </div>
-
-                <div style={{ display: 'flex', gap: '0.65rem', flexWrap: 'wrap', alignItems: 'center' }}>
-                  <button
-                    onClick={() => {
-                      if (window.confirm('📥 LOAD RETAIL TESTING SAMPLE DATA:\n\nThis will populate your retail store with realistic Pakistani retail pharmaceuticals, batches, customer credit khata, and sample sales.\n\nProceed to load test data?')) {
-                        loadRetailMockData(true);
-                      }
-                    }}
-                    className="btn btn-primary"
-                    style={{ backgroundColor: '#0284c7', fontSize: '12px', borderRadius: '9px', padding: '0.55rem 1rem', display: 'inline-flex', alignItems: 'center', gap: '0.4rem', fontWeight: 700 }}
-                  >
-                    <Sparkles size={14} /> Load Retail Mock Data
-                  </button>
-
-                  <button
-                    onClick={() => {
-                      if (window.confirm('🧹 CLEAR ALL RETAIL MOCK DATA:\n\nThis will wipe all retail medicines, batches, sales invoices, and customer khata, returning your store to an empty clean slate.\n\nProceed to clear all test data?')) {
-                        clearRetailMockData(true);
-                      }
-                    }}
-                    className="btn btn-outline"
-                    style={{ backgroundColor: '#ffffff', color: '#dc2626', border: '1px solid #fca5a5', fontSize: '12px', borderRadius: '9px', padding: '0.55rem 1rem', display: 'inline-flex', alignItems: 'center', gap: '0.4rem', fontWeight: 700 }}
-                  >
-                    <Trash2 size={14} /> Clear All Mock Data
-                  </button>
+                <p style={{ fontSize: '12px', color: '#0c4a6e', margin: '0 0 0.5rem 0', maxWidth: '620px', lineHeight: 1.5 }}>
+                  Populates realistic Pakistani retail medicines (Panadol, Augmentin, Risek, Brufen, Xanax, etc.), active &amp; near-expiry batches, customer Khata accounts, patients, and 7-day sales invoices.
+                </p>
+                <div style={{ fontSize: '11px', fontWeight: 600, color: '#0284c7', display: 'flex', alignItems: 'center', gap: '0.75rem', marginTop: '0.4rem' }}>
+                  <span>Catalog Status: <strong>{medicines.length} Medicines</strong></span>
+                  <span>•</span>
+                  <span>Batches: <strong>{batches.length} Lots</strong></span>
                 </div>
               </div>
-            </div>
-          )}
 
-          {/* PRODUCTION ONBOARDING & DATA RESET */}
+              <div style={{ display: 'flex', gap: '0.65rem', flexWrap: 'wrap', alignItems: 'center' }}>
+                <button
+                  onClick={() => {
+                    if (window.confirm('📥 LOAD RETAIL SAMPLE DATA:\n\nThis will populate your retail store with sample medicines, batches, customer credit khata, and sample sales.\n\nProceed to load sample data?')) {
+                      loadRetailMockData(true);
+                    }
+                  }}
+                  className="btn btn-primary"
+                  style={{ backgroundColor: '#0284c7', fontSize: '12px', borderRadius: '9px', padding: '0.55rem 1rem', display: 'inline-flex', alignItems: 'center', gap: '0.4rem', fontWeight: 700 }}
+                >
+                  <Sparkles size={14} /> Load Mock Data
+                </button>
+
+                <button
+                  onClick={() => {
+                    if (window.confirm('🧹 CLEAR ALL MOCK DATA:\n\nThis will wipe all retail medicines, batches, sales invoices, and customer khata, returning your store to a clean slate.\n\nProceed?')) {
+                      clearRetailMockData(true);
+                    }
+                  }}
+                  className="btn btn-outline"
+                  style={{ backgroundColor: '#ffffff', color: '#dc2626', border: '1px solid #fca5a5', fontSize: '12px', borderRadius: '9px', padding: '0.55rem 1rem', display: 'inline-flex', alignItems: 'center', gap: '0.4rem', fontWeight: 700 }}
+                >
+                  <Trash2 size={14} /> Clear Mock Data
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* SECTION 4C: PURGE & FACTORY RESET */}
+      {activeSection === 'DANGER_ZONE' && (
+        <div className="card" style={{ padding: '1.5rem', backgroundColor: '#ffffff', border: '1px solid #e2e8f0' }}>
+          <div style={{ marginBottom: '1.25rem', borderBottom: '1px solid #f1f5f9', paddingBottom: '0.65rem' }}>
+            <h3 className="section-title" style={{ fontSize: '16px', color: '#dc2626', margin: 0 }}>
+              Purge Transactions &amp; Factory Reset
+            </h3>
+            <p className="subtext" style={{ marginTop: '0.2rem' }}>
+              Safely clear test sales while preserving your stock catalog, or wipe all local storage to start fresh
+            </p>
+          </div>
+
           <div style={{ border: '1px solid #fecaca', backgroundColor: '#fff5f5', borderRadius: '14px', padding: '1.25rem' }}>
             <div style={{ fontSize: '13px', fontWeight: 800, color: '#991b1b', display: 'flex', alignItems: 'center', gap: '0.4rem', marginBottom: '0.35rem' }}>
-              <RefreshCw size={15} color="#dc2626" /> Client Production Onboarding & Data Purge
+              <RefreshCw size={15} color="#dc2626" /> Production Clean-Slate Tools
             </div>
             <p style={{ fontSize: '11.5px', color: '#7f1d1d', margin: '0 0 1rem 0' }}>
-              Use these tools to transition from demo mode into live client operation. You can safely purge demo sales transactions while keeping your catalog, or perform a complete clean-slate reset.
+              Use these controls when transitioning from testing into live store operation. Actions below cannot be undone unless you have exported a JSON backup first.
             </p>
 
             <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap' }}>
@@ -1558,7 +1623,7 @@ export const SettingsPage = ({ storeMode }) => {
                 className="btn btn-outline"
                 style={{ backgroundColor: '#dc2626', color: '#ffffff', border: 'none', fontSize: '11.5px', borderRadius: '8px', padding: '0.55rem 1rem', fontWeight: 800, display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}
               >
-                <Trash2 size={14} /> Purge All Mock Data & Initialize Clean Store
+                <Trash2 size={14} /> Purge All Mock Data &amp; Clean Store
               </button>
 
               <button

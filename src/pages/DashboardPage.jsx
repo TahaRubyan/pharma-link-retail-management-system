@@ -12,13 +12,12 @@ import {
 } from 'lucide-react';
 import { useSales } from '../context/SalesContext';
 import { useInventory } from '../context/InventoryContext';
-import { useAuth } from '../context/AuthContext';
+import { useCustomerDebt } from '../context/CustomerDebtContext';
 
 export const DashboardPage = ({ onNavigate }) => {
   const { invoices = [] } = useSales();
-  const { medicines = [], batches = [], vendorReturns = [] } = useInventory();
-  const { currentShop } = useAuth();
-  const isRetail = currentShop?.mode === 'RETAIL';
+  const { medicines = [], batches = [] } = useInventory();
+  const { debtCustomers = [] } = useCustomerDebt();
 
   const [activeMetric, setActiveMetric] = useState('REVENUE'); // 'REVENUE' | 'TRANSACTIONS' | 'RX'
   const [hoveredIndex, setHoveredIndex] = useState(null);
@@ -27,7 +26,70 @@ export const DashboardPage = ({ onNavigate }) => {
   const todayStr = new Date().toISOString().split('T')[0];
   const todayInvoices = invoices.filter(inv => inv.date === todayStr);
   const todayTurnover = todayInvoices.reduce((sum, inv) => sum + Number(inv.netTotal || inv.subtotal || 0), 0);
-  const todayProfit = todayTurnover * 0.22;
+
+  // Cash Received Today = Today's Cash POS Sales + Today's Khata Cash Recoveries (excludes unpaid Udhar)
+  const todayCashInvoices = todayInvoices.filter(
+    (inv) =>
+      inv.paymentMode !== 'CREDIT' &&
+      inv.paymentMode !== 'Credit / Khata' &&
+      inv.paymentStatus !== 'NOT_PAID'
+  );
+  const todayCashSales = todayCashInvoices.reduce(
+    (sum, inv) => sum + Number(inv.netTotal || inv.subtotal || 0),
+    0
+  );
+  const todayKhataRecoveries = debtCustomers.reduce((sum, cust) => {
+    const recoveredToday = (cust.settledCyclesHistory || [])
+      .filter((cy) => cy.settledDate === todayStr)
+      .reduce((cSum, cy) => cSum + Number(cy.settledAmount || 0), 0);
+    return sum + recoveredToday;
+  }, 0);
+  const todayCashReceived = todayCashSales + todayKhataRecoveries;
+
+  // Real Estimated Profit = Sum of (Selling - Cost) across today's sales
+  const todayProfit = useMemo(() => {
+    return todayInvoices.reduce((profitSum, inv) => {
+      const invNet = Number(inv.netTotal || inv.subtotal || 0);
+      const items = inv.items || [];
+      if (items.length === 0) return profitSum + invNet * 0.22;
+
+      const invCost = items.reduce((costSum, item) => {
+        const med = medicines.find(
+          (m) =>
+            (item.medicineId && m.id === item.medicineId) ||
+            (item.id && m.id === item.id) ||
+            (item.brandName && (m.brandName === item.brandName || m.name === item.brandName)) ||
+            (item.name && (m.name === item.name || m.brandName === item.name))
+        );
+        const boxCost = Number(
+          item.purchaseCost ||
+          item.purchasePriceBox ||
+          med?.purchaseCost ||
+          med?.purchasePriceBox ||
+          0
+        );
+        const qty = Number(item.qty || item.quantity || 1);
+        const unit = item.unitSelection || item.unitType || 'Box';
+        if (boxCost > 0) {
+          const stripsPerBox = Math.max(1, Number(med?.stripsPerBox || 10));
+          const tabsPerBox = Math.max(1, Number(med?.tabletsPerBox || 100));
+          const unitCost =
+            unit === 'Box'
+              ? boxCost
+              : unit === 'Strip'
+              ? boxCost / stripsPerBox
+              : boxCost / tabsPerBox;
+          return costSum + unitCost * qty;
+        }
+        const lineRev = Number(item.total || qty * Number(item.unitPrice || item.price || 0));
+        return costSum + lineRev * 0.78;
+      }, 0);
+
+      return profitSum + (invNet - invCost);
+    }, 0);
+  }, [todayInvoices, medicines]);
+
+  const avgMarginPercent = todayTurnover > 0 ? (todayProfit / todayTurnover) * 100 : 0;
 
   const lowStockCount = medicines.filter(m => (m.boxStock !== undefined ? m.boxStock : 0) <= 5).length;
 
@@ -123,10 +185,10 @@ export const DashboardPage = ({ onNavigate }) => {
       <div className="flex-between">
         <div>
           <h2 className="page-title" style={{ fontSize: '18px', fontWeight: 800, color: '#0f172a', margin: 0 }}>
-            {isRetail ? 'Pharmacy Executive Dashboard' : 'Wholesale Command Dashboard'}
+            Retail Pharmacy Dashboard
           </h2>
           <p className="subtext" style={{ marginTop: '0.1rem', fontSize: '11px' }}>
-            Live sales turnover, prescription audit metrics, and stock health monitor
+            Live counter cash received, real profit margin, low stock alerts & batch expiry radar
           </p>
         </div>
 
@@ -141,26 +203,29 @@ export const DashboardPage = ({ onNavigate }) => {
 
       {/* 4 KPI METRIC CARDS (Compact) */}
       <div className="grid-4" style={{ gap: '0.65rem' }}>
-        {/* Today Turnover */}
+        {/* Cash Received Today */}
         <div className="card ksi-card kpi-card" style={{ backgroundColor: '#ffffff', border: '1px solid #e2e8f0', padding: '0.75rem', borderRadius: '12px' }}>
           <div className="flex-between" style={{ marginBottom: '0.2rem' }}>
-            <span className="subtext" style={{ fontWeight: 700, textTransform: 'uppercase', fontSize: '9.5px', color: '#64748b' }}>Today's Turnover</span>
+            <span className="subtext" style={{ fontWeight: 700, textTransform: 'uppercase', fontSize: '9.5px', color: '#64748b' }}>Cash Received Today</span>
             <div style={{ width: '24px', height: '24px', borderRadius: '6px', backgroundColor: '#f0f9ff', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
               <DollarSign size={14} color="#0284c7" />
             </div>
           </div>
           <div style={{ fontSize: '18px', fontWeight: 900, color: '#0f172a' }}>
-            Rs. {todayTurnover.toLocaleString('en-PK', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+            Rs. {todayCashReceived.toLocaleString('en-PK', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
           </div>
-          <div style={{ fontSize: '10px', color: '#16a34a', fontWeight: 700, marginTop: '0.15rem', display: 'flex', alignItems: 'center', gap: '0.2rem' }}>
-            <ArrowUpRight size={11} /> {todayInvoices.length} Bills Completed
+          <div style={{ fontSize: '10px', color: '#16a34a', fontWeight: 700, marginTop: '0.15rem', display: 'flex', alignItems: 'center', gap: '0.2rem', flexWrap: 'wrap' }}>
+            <ArrowUpRight size={11} />
+            {todayKhataRecoveries > 0
+              ? `${todayCashInvoices.length} Cash Bills + Rs. ${todayKhataRecoveries.toLocaleString('en-PK')} Khata`
+              : `${todayCashInvoices.length} Cash Bills Received`}
           </div>
         </div>
 
-        {/* Est Net Margin */}
+        {/* Est. Profit */}
         <div className="card ksi-card kpi-card" style={{ backgroundColor: '#ffffff', border: '1px solid #e2e8f0', padding: '0.75rem', borderRadius: '12px' }}>
           <div className="flex-between" style={{ marginBottom: '0.2rem' }}>
-            <span className="subtext" style={{ fontWeight: 700, textTransform: 'uppercase', fontSize: '9.5px', color: '#64748b' }}>Est. Net Profit</span>
+            <span className="subtext" style={{ fontWeight: 700, textTransform: 'uppercase', fontSize: '9.5px', color: '#64748b' }}>Est. Profit</span>
             <div style={{ width: '24px', height: '24px', borderRadius: '6px', backgroundColor: '#ecfdf5', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
               <TrendingUp size={14} color="#047857" />
             </div>
@@ -169,12 +234,17 @@ export const DashboardPage = ({ onNavigate }) => {
             Rs. {todayProfit.toLocaleString('en-PK', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
           </div>
           <div style={{ fontSize: '10px', color: '#64748b', marginTop: '0.15rem' }}>
-            22% Average Retail Margin
+            {todayTurnover > 0 ? `${avgMarginPercent.toFixed(1)}% Actual Margin (Selling − Cost)` : 'Actual Selling − Cost Margin'}
           </div>
         </div>
 
         {/* Low Stock Warnings */}
-        <div className="card ksi-card kpi-card" style={{ backgroundColor: lowStockCount > 0 ? '#fffbe0' : '#ffffff', borderColor: lowStockCount > 0 ? '#fde68a' : '#e2e8f0', padding: '0.75rem', borderRadius: '12px' }}>
+        <div
+          onClick={() => onNavigate && onNavigate('inventory')}
+          title="View Low Stock Medicines in Stock & Inventory"
+          className="card ksi-card kpi-card"
+          style={{ backgroundColor: lowStockCount > 0 ? '#fffbe0' : '#ffffff', borderColor: lowStockCount > 0 ? '#fde68a' : '#e2e8f0', padding: '0.75rem', borderRadius: '12px', cursor: 'pointer' }}
+        >
           <div className="flex-between" style={{ marginBottom: '0.2rem' }}>
             <span className="subtext" style={{ fontWeight: 700, color: lowStockCount > 0 ? '#b45309' : '#64748b', textTransform: 'uppercase', fontSize: '9.5px' }}>Low Stock Items</span>
             <div style={{ width: '24px', height: '24px', borderRadius: '6px', backgroundColor: lowStockCount > 0 ? '#fde68a' : '#f1f5f9', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
@@ -185,14 +255,19 @@ export const DashboardPage = ({ onNavigate }) => {
             {lowStockCount} Medicines
           </div>
           <div style={{ fontSize: '10px', color: lowStockCount > 0 ? '#b45309' : '#64748b', marginTop: '0.15rem' }}>
-            Stock count &le; 5 boxes
+            Stock count &le; 5 boxes • Click to view
           </div>
         </div>
 
         {/* Near-Expiry Radar */}
-        <div className="card ksi-card kpi-card" style={{ backgroundColor: '#ffffff', border: '1px solid #e2e8f0', padding: '0.75rem', borderRadius: '12px' }}>
+        <div
+          onClick={() => onNavigate && onNavigate('expiry')}
+          title="Open Expiry Radar to inspect near-expiry batches"
+          className="card ksi-card kpi-card"
+          style={{ backgroundColor: '#ffffff', border: '1px solid #e2e8f0', padding: '0.75rem', borderRadius: '12px', cursor: 'pointer' }}
+        >
           <div className="flex-between" style={{ marginBottom: '0.2rem' }}>
-            <span className="subtext" style={{ fontWeight: 700, textTransform: 'uppercase', fontSize: '9.5px', color: '#64748b' }}>Near-Expiry Radar</span>
+            <span className="subtext" style={{ fontWeight: 700, textTransform: 'uppercase', fontSize: '9.5px', color: '#64748b' }}>Near Batch Expiry</span>
             <div style={{ width: '24px', height: '24px', borderRadius: '6px', backgroundColor: '#fef2f2', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
               <ShieldAlert size={14} color="#ef4444" />
             </div>
@@ -201,7 +276,7 @@ export const DashboardPage = ({ onNavigate }) => {
             {nearExpiryCount} Batches
           </div>
           <div style={{ fontSize: '10px', color: '#64748b', marginTop: '0.15rem' }}>
-            Expiring in &le; 6 months
+            Expiring in &le; 6 months • Click to view
           </div>
         </div>
       </div>

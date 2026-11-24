@@ -23,8 +23,7 @@ import { useAuth } from '../../context/AuthContext';
 export const RETAIL_NAV_ITEMS = [
   { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard, requiresAdmin: false },
   { id: 'pos', label: 'Retail POS Billing', icon: ShoppingCart, hasBadge: 'Loose & Rx', requiresAdmin: false },
-  { id: 'inventory', label: 'Stock & Loose Units', icon: Package, hasBadge: 'FEFO', requiresAdmin: false },
-  { id: 'customers', label: 'Customer Directory', icon: Users, hasBadge: 'Directory', requiresAdmin: false },
+  { id: 'inventory', label: 'Stock & Inventory', icon: Package, hasBadge: 'FEFO', requiresAdmin: false },
   { id: 'customer-debt', label: 'Customer Debt (Khata)', icon: CreditCard, hasBadge: 'Udhar', requiresAdmin: false },
   { id: 'patients', label: 'Patients & Rx Logs', icon: HeartPulse, requiresAdmin: false },
   { id: 'controlled', label: 'Narcotics Register', icon: ShieldCheck, hasBadge: 'Form 6/7', requiresAdmin: false },

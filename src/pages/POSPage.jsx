@@ -30,8 +30,6 @@ import { useSales } from '../context/SalesContext';
 import { useAuth } from '../context/AuthContext';
 import { useCustomerDebt } from '../context/CustomerDebtContext';
 import { usePatient } from '../context/PatientContext';
-import { useCustomer } from '../context/CustomerContext';
-import { loadRetailMockData } from '../services/mockDataManager';
 import A4InvoicePrintModal from '../components/modals/A4InvoicePrintModal';
 import EditLineDiscountTaxModal from '../components/modals/EditLineDiscountTaxModal';
 import ThermalPrintModal from '../components/modals/ThermalPrintModal';
@@ -40,7 +38,6 @@ import RetailSalesReturnModal from '../components/modals/RetailSalesReturnModal'
 import POSDebtCustomerModal from '../components/modals/POSDebtCustomerModal';
 import WhatsAppCreditModal from '../components/modals/WhatsAppCreditModal';
 import AppAlertModal from '../components/modals/AppAlertModal';
-import CustomerFormModal from '../components/modals/CustomerFormModal';
 
 export const POSPage = ({ storeMode: propStoreMode }) => {
   const { medicines = [], batches = [], getEarliestValidBatch, deductStock, isExpiryGreaterThan6Months, isExpiryWithin6Months } = useInventory();
@@ -48,7 +45,7 @@ export const POSPage = ({ storeMode: propStoreMode }) => {
   const { recordSale } = useSales();
   const { currentShop, user } = useAuth();
   const { recordCreditSale } = useCustomerDebt();
-  const { activePatientForPOS, clearActivePatientForPOS } = usePatient();
+  const { patients = [], addPatient, activePatientForPOS, clearActivePatientForPOS } = usePatient();
 
   const isRetail = true;
 
@@ -112,17 +109,55 @@ export const POSPage = ({ storeMode: propStoreMode }) => {
     return Math.max(!isNaN(boxStockNumber) ? boxStockNumber : 0, batchBoxes);
   };
 
+  // Retail Restricted / Customer Record Toggle & Inline Form State
+  const [isCustomerRecordEnabled, setIsCustomerRecordEnabled] = useState(false);
+  const [customerRecordForm, setCustomerRecordForm] = useState({
+    name: '',
+    phone: '',
+    cnic: '',
+    doctorName: '',
+    doctorRegNo: '',
+  });
+  const [showPatientSuggestions, setShowPatientSuggestions] = useState(false);
+
   useEffect(() => {
     if (activePatientForPOS) {
-      setRxPatient({
+      const loaded = {
         name: activePatientForPOS.name || '',
         phone: activePatientForPOS.phone || '',
-        doctorName: activePatientForPOS.prescribingDoctor || '',
+        cnic: activePatientForPOS.cnic || '',
+        doctorName: activePatientForPOS.prescribingDoctor || activePatientForPOS.doctorName || '',
         doctorRegNo: activePatientForPOS.doctorRegNo || '',
+      };
+      setIsCustomerRecordEnabled(true);
+      setCustomerRecordForm(loaded);
+      setRxPatient({
+        ...loaded,
         address: activePatientForPOS.address || '',
       });
     }
   }, [activePatientForPOS]);
+
+  // Keep CartContext rxPatient synced when inline record form changes
+  useEffect(() => {
+    if (isCustomerRecordEnabled && (customerRecordForm.name.trim() || customerRecordForm.phone.trim())) {
+      setRxPatient({ ...customerRecordForm });
+    } else if (!isCustomerRecordEnabled) {
+      setRxPatient(null);
+    }
+  }, [isCustomerRecordEnabled, customerRecordForm]);
+
+  const matchingPatients = useMemo(() => {
+    const q = (customerRecordForm.name || customerRecordForm.phone || '').trim().toLowerCase();
+    if (!q) return [];
+    return patients
+      .filter(
+        (p) =>
+          (p.name && p.name.toLowerCase().includes(q)) ||
+          (p.phone && p.phone.toLowerCase().includes(q))
+      )
+      .slice(0, 5);
+  }, [patients, customerRecordForm.name, customerRecordForm.phone]);
 
   // Search & Navigation
   const [searchQuery, setSearchQuery] = useState('');
@@ -170,8 +205,6 @@ export const POSPage = ({ storeMode: propStoreMode }) => {
   });
 
   // Modals state
-  const [isCustomerModalOpen, setIsCustomerModalOpen] = useState(false);
-  const [isSalesReturnModalOpen, setIsSalesReturnModalOpen] = useState(false);
   const [isRetailReturnModalOpen, setIsRetailReturnModalOpen] = useState(false);
   const [editingItem, setEditingItem] = useState(null);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
@@ -182,12 +215,6 @@ export const POSPage = ({ storeMode: propStoreMode }) => {
   const [isPOSDebtModalOpen, setIsPOSDebtModalOpen] = useState(false);
   const [completedDebtSale, setCompletedDebtSale] = useState(null);
   const [isCheckingOut, setIsCheckingOut] = useState(false);
-
-  // Customer Context & Instant POS Customer Search State
-  const { customers = [], addCustomer } = useCustomer();
-  const [customerSearchInput, setCustomerSearchInput] = useState('');
-  const [isCustomerSearchOpen, setIsCustomerSearchOpen] = useState(false);
-  const [isCustomerFormModalOpen, setIsCustomerFormModalOpen] = useState(false);
 
   // Pre-defined Designed Alert Modal State
   const [alertConfig, setAlertConfig] = useState({
@@ -214,37 +241,6 @@ export const POSPage = ({ storeMode: propStoreMode }) => {
 
   const closeAlert = () => {
     setAlertConfig((prev) => ({ ...prev, isOpen: false }));
-  };
-
-  const filteredCustomerOptions = useMemo(() => {
-    if (!customerSearchInput.trim()) return customers.slice(0, 8);
-    const q = customerSearchInput.toLowerCase().trim();
-    return customers.filter((c) =>
-      (c.name && c.name.toLowerCase().includes(q)) ||
-      (c.shopName && c.shopName.toLowerCase().includes(q)) ||
-      (c.region && c.region.toLowerCase().includes(q)) ||
-      (c.phone && c.phone.includes(q)) ||
-      (c.ntn && c.ntn.toLowerCase().includes(q))
-    ).slice(0, 8);
-  }, [customers, customerSearchInput]);
-
-  const handleSelectCustomerRecord = (c) => {
-    setCustomerData({
-      customerName: c.name || c.customerName || 'Customer',
-      shopName: c.shopName || c.name || '',
-      region: c.region || '',
-      customerAddress: c.address || c.customerAddress || '',
-      licenseNo: c.licenseNo || '',
-      customerNtn: c.ntn || c.customerNtn || '',
-      customerStrn: c.gstn || c.customerStrn || c.strn || '',
-      filerStatus: c.filerStatus || 'FILER',
-      customerPhone: c.phone || c.customerPhone || '',
-      bookingMan: customerData.bookingMan || '',
-      refNo: customerData.refNo || '',
-      deliveryMan: customerData.deliveryMan || 'Express Delivery / Rider',
-    });
-    setCustomerSearchInput('');
-    setIsCustomerSearchOpen(false);
   };
 
   const searchInputRef = useRef(null);
@@ -528,6 +524,13 @@ export const POSPage = ({ storeMode: propStoreMode }) => {
     (i) => i.requiresPrescription || i.controlledType === 'Narcotic' || i.controlledType === 'Steroid'
   );
 
+  // Auto-enable Customer / Rx Record toggle whenever a restricted / prescription drug enters the cart
+  useEffect(() => {
+    if (hasControlledOrRx) {
+      setIsCustomerRecordEnabled(true);
+    }
+  }, [hasControlledOrRx]);
+
   const round2 = (num) => Math.round((Number(num || 0) + Number.EPSILON) * 100) / 100;
 
   const getItemRate = (item) => {
@@ -698,33 +701,50 @@ export const POSPage = ({ storeMode: propStoreMode }) => {
       method: 'Cash at Counter'
     }];
 
+    const activeCustomerRecord = isCustomerRecordEnabled
+      ? {
+          name: customerRecordForm.name.trim(),
+          phone: customerRecordForm.phone.trim(),
+          cnic: customerRecordForm.cnic.trim(),
+          doctorName: customerRecordForm.doctorName.trim(),
+          doctorRegNo: customerRecordForm.doctorRegNo.trim(),
+        }
+      : rxPatient;
+
     return {
-      invoiceNo: isRetail ? `INV-RET-${Date.now().toString().slice(-6)}` : `INV-${Date.now().toString().slice(-6)}`,
+      invoiceNo: `INV-RET-${Date.now().toString().slice(-6)}`,
       date: new Date().toISOString().split('T')[0],
       time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-      saleType: isRetail ? (isCredit ? 'Retail Credit / Debt' : 'Retail Cash') : (isCredit ? 'Wholesale Territory Delivery (Due)' : 'Wholesale Commercial (Cash)'),
-      customerName: isRetail ? (rxPatient ? rxPatient.name : 'Walk-in Retail Customer') : (customerData.customerName || 'Walk-in Customer'),
-      customerShopName: isRetail ? '' : (customerData.shopName || customerData.customerName || ''),
-      shopName: currentShop?.shopName || 'Testing Shop',
-      customerPhone: rxPatient ? rxPatient.phone : (customerData.customerPhone || ''),
-      customerAddress: rxPatient ? rxPatient.address : (customerData.customerAddress || ''),
-      region: isRetail ? (rxPatient?.city || currentShop?.city || '') : (customerData.region || currentShop?.city || ''),
-      deliveryBoy: customerData.deliveryBoy || customerData.deliveryMan || (isRetail ? 'Counter Handover' : 'Express Delivery / Rider'),
-      deliveryMan: customerData.deliveryBoy || customerData.deliveryMan || (isRetail ? 'Counter Handover' : 'Express Delivery / Rider'),
-      deliveryBoyPhone: customerData.deliveryBoyPhone || '',
-      deliveryBoyVehicle: customerData.deliveryBoyVehicle || '',
-      bookingPerson: customerData.bookingPerson || customerData.bookingMan || '',
-      bookingMan: customerData.bookingPerson || customerData.bookingMan || '',
-      bookingPersonPhone: customerData.bookingPersonPhone || '',
-      refNo: customerData.refNo || '',
-      salesPerson: customerData.salesPerson || (user ? (user.name || user.username) : 'Testing Shop Admin'),
-      cashierName: customerData.salesPerson || (user ? (user.name || user.username) : 'Testing Shop Admin'),
-      salesPersonRole: customerData.salesPersonRole || 'Counter Cashier',
-      licenseNo: customerData.licenseNo || '',
-      customerNtn: customerData.customerNtn || '',
-      customerStrn: customerData.customerStrn || '',
-      filerStatus: customerData.filerStatus || 'FILER',
-      doctorName: rxPatient ? rxPatient.doctorName : (hasControlledOrRx ? 'Dr. Tariq Parvez (PMC-88120)' : '-'),
+      saleType: isCredit ? 'Retail Credit / Debt' : 'Retail Cash',
+      customerName: activeCustomerRecord?.name || 'Walk-in Retail Customer',
+      customerShopName: '',
+      shopName: currentShop?.shopName || 'Retail Medical Store',
+      customerPhone: activeCustomerRecord?.phone || '',
+      customerCnic: activeCustomerRecord?.cnic || '',
+      customerAddress: activeCustomerRecord?.address || '',
+      region: currentShop?.city || '',
+      deliveryBoy: 'Counter Handover',
+      deliveryMan: 'Counter Handover',
+      deliveryBoyPhone: '',
+      deliveryBoyVehicle: '',
+      bookingPerson: '',
+      bookingMan: '',
+      bookingPersonPhone: '',
+      refNo: '',
+      salesPerson: user ? (user.name || user.username) : 'Retail Store Admin',
+      cashierName: user ? (user.name || user.username) : 'Retail Store Admin',
+      salesPersonRole: user?.role || 'Counter Cashier',
+      licenseNo: '',
+      customerNtn: '',
+      customerStrn: '',
+      filerStatus: 'FILER',
+      doctorName: activeCustomerRecord?.doctorName
+        ? (activeCustomerRecord.doctorRegNo
+            ? `${activeCustomerRecord.doctorName} (${activeCustomerRecord.doctorRegNo})`
+            : activeCustomerRecord.doctorName)
+        : '-',
+      patient: activeCustomerRecord?.name ? activeCustomerRecord : null,
+      rxPatient: activeCustomerRecord?.name ? activeCustomerRecord : null,
       items: [...cart],
       subtotal: grossSubtotal,
       grossTotal: grossSubtotal,
@@ -755,6 +775,70 @@ export const POSPage = ({ storeMode: propStoreMode }) => {
     };
   };
 
+  // Validate Customer / Rx Details if toggle is ON or cart contains Controlled/Rx items
+  const validateCustomerRecordIfRequired = () => {
+    if (!isCustomerRecordEnabled && !hasControlledOrRx) return true;
+    const name = customerRecordForm.name.trim();
+    const phone = customerRecordForm.phone.trim();
+    const doctor = customerRecordForm.doctorName.trim();
+
+    if (!name || !phone) {
+      setIsCustomerRecordEnabled(true);
+      showAlert({
+        type: 'WARNING',
+        title: 'Customer / Rx Details Required',
+        message: hasControlledOrRx
+          ? 'This cart includes a Prescription / Controlled drug. Please enter Customer Name, Phone, and Prescribing Doctor Name before checkout.'
+          : 'Customer Record toggle is enabled. Please enter at least Customer Name and Phone Number (or turn off the toggle for walk-in OTC sales).',
+      });
+      return false;
+    }
+
+    if (hasControlledOrRx && !doctor) {
+      setIsCustomerRecordEnabled(true);
+      showAlert({
+        type: 'WARNING',
+        title: 'Prescribing Doctor Required',
+        message: 'Cart contains a Schedule-H or Controlled medicine. Please enter the Prescribing Doctor Name for the Narcotics / Rx register.',
+      });
+      return false;
+    }
+
+    return true;
+  };
+
+  // Save new customer/patient to Patients Registry & reset inline toggle form after sale
+  const finalizeCustomerRecordAfterSale = (saleTotal = 0) => {
+    if (isCustomerRecordEnabled && customerRecordForm.name.trim()) {
+      const cleanName = customerRecordForm.name.trim().toLowerCase();
+      const cleanPhone = customerRecordForm.phone.trim();
+      const alreadyExists = patients.some(
+        (p) =>
+          (p.name || '').trim().toLowerCase() === cleanName &&
+          (!cleanPhone || (p.phone || '').trim() === cleanPhone)
+      );
+      if (!alreadyExists && typeof addPatient === 'function') {
+        addPatient({
+          name: customerRecordForm.name.trim(),
+          phone: cleanPhone,
+          cnic: customerRecordForm.cnic.trim(),
+          prescribingDoctor: customerRecordForm.doctorName.trim()
+            ? (customerRecordForm.doctorRegNo.trim()
+                ? `${customerRecordForm.doctorName.trim()} (${customerRecordForm.doctorRegNo.trim()})`
+                : customerRecordForm.doctorName.trim())
+            : '',
+          doctorRegNo: customerRecordForm.doctorRegNo.trim(),
+          totalSpend: saleTotal,
+        });
+      }
+    }
+    setCustomerRecordForm({ name: '', phone: '', cnic: '', doctorName: '', doctorRegNo: '' });
+    setIsCustomerRecordEnabled(false);
+    setShowPatientSuggestions(false);
+    setRxPatient(null);
+    if (typeof clearActivePatientForPOS === 'function') clearActivePatientForPOS();
+  };
+
   // 1. Action: Print Receipt & Complete Cash Checkout
   const handleRetailCheckoutPrint = () => {
     if (cart.length === 0) {
@@ -765,6 +849,7 @@ export const POSPage = ({ storeMode: propStoreMode }) => {
       });
       return;
     }
+    if (!validateCustomerRecordIfRequired()) return;
     const stockViolations = validateCartStock();
     if (stockViolations.length > 0) {
       showAlert({
@@ -784,6 +869,7 @@ export const POSPage = ({ storeMode: propStoreMode }) => {
       setCompletedThermalInvoice(invoiceData);
       clearCart();
       setCashTendered('');
+      finalizeCustomerRecordAfterSale(invoiceData.netTotal);
     } finally {
       setIsCheckingOut(false);
     }
@@ -799,6 +885,7 @@ export const POSPage = ({ storeMode: propStoreMode }) => {
       });
       return;
     }
+    if (!validateCustomerRecordIfRequired()) return;
     const stockViolations = validateCartStock();
     if (stockViolations.length > 0) {
       showAlert({
@@ -817,6 +904,7 @@ export const POSPage = ({ storeMode: propStoreMode }) => {
       recordSale(invoiceData);
       clearCart();
       setCashTendered('');
+      finalizeCustomerRecordAfterSale(invoiceData.netTotal);
       showAlert({
         type: 'INFO',
         title: 'Order Saved & Stock Deducted',
@@ -880,6 +968,7 @@ export const POSPage = ({ storeMode: propStoreMode }) => {
       setIsPOSDebtModalOpen(false);
       clearCart();
       setCashTendered('');
+      finalizeCustomerRecordAfterSale(invoiceData.netTotal);
 
       // Open WhatsApp Share prompt
       setCompletedDebtSale({
@@ -927,220 +1016,71 @@ export const POSPage = ({ storeMode: propStoreMode }) => {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem', fontFamily: 'var(--font-sans)' }}>
-      {/* TOP ACTION BANNER: CUSTOMER AUTO-SEARCH & DETAILS */}
-      <div 
-        className="card" 
-        style={{ 
-          padding: '0.75rem 1rem', 
-          backgroundColor: '#ffffff', 
-          border: '1px solid #e2e8f0', 
+      {/* CLEAN RETAIL POS TOP BAR: CUSTOMER / RX RECORD TOGGLE + UTILITY ACTIONS */}
+      <div
+        className="card"
+        style={{
+          padding: '0.65rem 1rem',
+          backgroundColor: '#ffffff',
+          border: '1px solid #e2e8f0',
           borderRadius: '12px',
-          display: 'flex', 
-          alignItems: 'center', 
-          justifyContent: 'space-between', 
-          flexWrap: 'wrap', 
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          flexWrap: 'wrap',
           gap: '0.75rem',
-          position: 'relative'
         }}
       >
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap', flex: 1 }}>
-          {/* Active Customer Badge & Info */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', backgroundColor: '#f8fafc', padding: '0.35rem 0.65rem', borderRadius: '10px', border: '1px solid #e2e8f0' }}>
-            <UserCheck size={16} color="#0284c7" />
-            <div style={{ fontSize: '12px' }}>
-              <span style={{ color: '#64748b', fontSize: '11px' }}>Customer: </span>
-              <strong style={{ color: '#0f172a' }}>{rxPatient ? rxPatient.name : (customerData.customerName || 'Walk-in Customer')}</strong>
-              {customerData.region && !rxPatient && (
-                <span style={{ marginLeft: '0.4rem', backgroundColor: '#e0f2fe', color: '#0284c7', padding: '0.1rem 0.35rem', borderRadius: '4px', fontSize: '10px', fontWeight: 700 }}>
-                  📍 {customerData.region}
-                </span>
-              )}
-              {customerData.customerNtn && customerData.customerNtn !== '-' && !rxPatient && (
-                <span style={{ marginLeft: '0.35rem', backgroundColor: '#f1f5f9', color: '#334155', padding: '0.1rem 0.35rem', borderRadius: '4px', fontSize: '10px', fontFamily: 'var(--font-mono)' }}>
-                  NTN: {customerData.customerNtn}
-                </span>
-              )}
-            </div>
-
-            {((customerData.customerName && customerData.customerName !== 'Walk-in Retail Customer' && customerData.customerName !== 'Walk-in / Cash Customer') || rxPatient) && (
-              <button
-                type="button"
-                onClick={() => {
-                  if (rxPatient) {
-                    setRxPatient(null);
-                    if (typeof clearActivePatientForPOS === 'function') clearActivePatientForPOS();
-                  } else {
-                    setCustomerData({
-                      customerName: isRetail ? 'Walk-in Retail Customer' : 'Walk-in / Cash Customer',
-                      shopName: '',
-                      region: currentShop?.city || 'Lahore',
-                      customerAddress: '',
-                      licenseNo: '',
-                      customerNtn: '',
-                      customerStrn: '',
-                      filerStatus: 'FILER',
-                      customerPhone: '',
-                      bookingMan: '',
-                      refNo: '',
-                      deliveryMan: 'Express Delivery / Rider',
-                    });
-                  }
-                }}
-                style={{ background: 'none', border: 'none', color: '#dc2626', cursor: 'pointer', fontSize: '11px', fontWeight: 700, padding: '0 0.25rem' }}
-                title="Reset to Walk-in Customer"
-              >
-                ✕
-              </button>
-            )}
-          </div>
-
-          {/* Instant Customer Search & On-the-spot Add */}
-          <div style={{ position: 'relative', width: '280px' }}>
-            <div style={{ display: 'flex', alignItems: 'center', position: 'relative' }}>
-              <Search size={14} style={{ position: 'absolute', left: '0.65rem', color: '#94a3b8' }} />
-              <input
-                type="text"
-                value={customerSearchInput}
-                onChange={(e) => {
-                  setCustomerSearchInput(e.target.value);
-                  setIsCustomerSearchOpen(true);
-                }}
-                onFocus={() => setIsCustomerSearchOpen(true)}
-                placeholder="Search customer by name / NTN / phone..."
-                style={{
-                  width: '100%',
-                  padding: '0.4rem 0.65rem 0.4rem 2rem',
-                  borderRadius: '8px',
-                  border: '1px solid #cbd5e1',
-                  fontSize: '11px',
-                  outline: 'none',
-                }}
-              />
-            </div>
-
-            {/* Dropdown for Customer Autocomplete */}
-            {isCustomerSearchOpen && (
-              <div
-                style={{
-                  position: 'absolute',
-                  left: 0,
-                  right: 0,
-                  top: '100%',
-                  marginTop: '0.25rem',
-                  backgroundColor: '#ffffff',
-                  border: '1px solid #cbd5e1',
-                  borderRadius: '10px',
-                  boxShadow: '0 10px 25px -5px rgba(0,0,0,0.15)',
-                  zIndex: 110,
-                  maxHeight: '260px',
-                  overflowY: 'auto',
-                }}
-              >
-                <div style={{ padding: '0.35rem 0.65rem', backgroundColor: '#f8fafc', borderBottom: '1px solid #e2e8f0', fontSize: '10px', color: '#64748b', fontWeight: 700, display: 'flex', justifyContent: 'space-between' }}>
-                  <span>Select Customer ({filteredCustomerOptions.length} Matches)</span>
-                  <span style={{ cursor: 'pointer' }} onClick={() => setIsCustomerSearchOpen(false)}>✕ Close</span>
-                </div>
-
-                {filteredCustomerOptions.map((c) => (
-                  <div
-                    key={c.id}
-                    onClick={() => handleSelectCustomerRecord(c)}
-                    style={{
-                      padding: '0.5rem 0.75rem',
-                      borderBottom: '1px solid #f1f5f9',
-                      cursor: 'pointer',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'space-between',
-                      fontSize: '11px',
-                    }}
-                    onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#f0f9ff'}
-                    onMouseLeave={(e) => e.currentTarget.style.backgroundColor = '#ffffff'}
-                  >
-                    <div>
-                      <div style={{ fontWeight: 700, color: '#0f172a' }}>{c.name || c.customerName}</div>
-                      <div style={{ fontSize: '10px', color: '#64748b' }}>
-                        {c.region ? `📍 ${c.region} • ` : ''}Ph: {c.phone || '-'} {c.ntn && c.ntn !== '-' ? `• NTN: ${c.ntn}` : ''}
-                      </div>
-                    </div>
-                    <span style={{ fontSize: '10px', color: '#0284c7', fontWeight: 700 }}>Select ↵</span>
-                  </div>
-                ))}
-
-                {/* On-the-spot Add Customer Action in Dropdown */}
-                <div
-                  onClick={() => {
-                    setIsCustomerSearchOpen(false);
-                    setIsCustomerFormModalOpen(true);
-                  }}
-                  style={{
-                    padding: '0.6rem 0.75rem',
-                    backgroundColor: '#e0f2fe',
-                    color: '#0284c7',
-                    fontWeight: 700,
-                    fontSize: '11px',
-                    cursor: 'pointer',
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '0.4rem',
-                  }}
-                >
-                  <UserPlus size={14} />
-                  <span>+ Add New Customer &quot;{customerSearchInput || 'on the spot'}&quot;</span>
-                </div>
-              </div>
-            )}
-          </div>
-
-          {/* Dedicated "+ New Customer" button */}
-          <button
-            onClick={() => setIsCustomerFormModalOpen(true)}
-            className="btn btn-outline"
-            style={{ 
-              borderRadius: '8px', 
-              fontSize: '11px', 
-              borderColor: '#0284c7', 
-              color: '#0284c7', 
-              padding: '0.4rem 0.75rem', 
-              fontWeight: 700,
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem', flexWrap: 'wrap' }}>
+          {/* Interactive Toggle Switch: Record Customer / Rx Details */}
+          <label
+            style={{
               display: 'inline-flex',
               alignItems: 'center',
-              gap: '0.35rem'
+              gap: '0.6rem',
+              cursor: hasControlledOrRx ? 'not-allowed' : 'pointer',
+              userSelect: 'none',
+              padding: '0.35rem 0.75rem',
+              borderRadius: '10px',
+              backgroundColor: isCustomerRecordEnabled ? '#fffbeb' : '#f8fafc',
+              border: `1px solid ${isCustomerRecordEnabled ? '#fcd34d' : '#e2e8f0'}`,
+              transition: 'all 0.15s ease',
             }}
+            title="Enable when dispensing restricted / prescription items or when customer details must be recorded"
           >
-            <UserPlus size={13} /> + New Customer
-          </button>
+            <input
+              type="checkbox"
+              checked={isCustomerRecordEnabled}
+              disabled={hasControlledOrRx}
+              onChange={(e) => {
+                const next = e.target.checked;
+                setIsCustomerRecordEnabled(next);
+                if (!next) {
+                  setCustomerRecordForm({ name: '', phone: '', cnic: '', doctorName: '', doctorRegNo: '' });
+                  setShowPatientSuggestions(false);
+                  setRxPatient(null);
+                  if (typeof clearActivePatientForPOS === 'function') clearActivePatientForPOS();
+                }
+              }}
+              style={{ width: '16px', height: '16px', accentColor: '#d97706', cursor: hasControlledOrRx ? 'not-allowed' : 'pointer' }}
+            />
+            <HeartPulse size={15} color={isCustomerRecordEnabled ? '#d97706' : '#64748b'} />
+            <span style={{ fontSize: '12px', fontWeight: 700, color: isCustomerRecordEnabled ? '#92400e' : '#334155' }}>
+              Record Customer / Rx Details
+            </span>
+            {hasControlledOrRx && (
+              <span style={{ fontSize: '10px', fontWeight: 800, backgroundColor: '#fef3c7', color: '#b45309', padding: '0.1rem 0.4rem', borderRadius: '6px', border: '1px solid #fde68a' }}>
+                Required (Rx / Controlled)
+              </span>
+            )}
+          </label>
 
-          {/* Personnel & Logistics Drawer Modal Button */}
-          <button
-            type="button"
-            onClick={() => setIsCustomerModalOpen(true)}
-            className="btn btn-outline"
-            style={{ 
-              borderRadius: '8px', 
-              fontSize: '11px', 
-              borderColor: '#0284c7', 
-              color: '#0284c7', 
-              padding: '0.4rem 0.75rem', 
-              fontWeight: 700,
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '0.35rem'
-            }}
-            title="Configure Order Booker, Sale Person, and Delivery Boy details"
-          >
-            <Truck size={13} /> Personnel & Logistics
-          </button>
-
-          {/* Retail Rx Drawer toggle button */}
-          {isRetail && (
-            <button
-              onClick={() => openModal('rx_drawer')}
-              className="btn btn-outline"
-              style={{ borderRadius: '8px', fontSize: '11px', borderColor: '#d97706', color: '#d97706', padding: '0.4rem 0.75rem', fontWeight: 700 }}
-            >
-              <HeartPulse size={13} /> {rxPatient ? `Rx: ${rxPatient.name}` : '+ Patient Rx'}
-            </button>
+          {isCustomerRecordEnabled && customerRecordForm.name.trim() && (
+            <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', fontSize: '11.5px', color: '#0369a1', backgroundColor: '#f0f9ff', padding: '0.3rem 0.65rem', borderRadius: '8px', border: '1px solid #bae6fd', fontWeight: 600 }}>
+              <UserCheck size={14} color="#0284c7" />
+              <span>{customerRecordForm.name}</span>
+              {customerRecordForm.phone && <span style={{ color: '#64748b' }}>• {customerRecordForm.phone}</span>}
+            </div>
           )}
         </div>
 
@@ -1154,81 +1094,146 @@ export const POSPage = ({ storeMode: propStoreMode }) => {
             Clear Cart (F1)
           </button>
           <button
-            onClick={() => (isRetail ? setIsRetailReturnModalOpen(true) : setIsSalesReturnModalOpen(true))}
+            onClick={() => setIsRetailReturnModalOpen(true)}
             className="btn btn-outline"
             style={{ borderRadius: '8px', fontSize: '11px', padding: '0.4rem 0.65rem', color: '#dc2626', borderColor: '#fca5a5' }}
           >
-            <RotateCcw size={13} /> {isRetail ? 'Counter Return' : 'Sales Return'}
+            <RotateCcw size={13} /> Counter Return
           </button>
         </div>
       </div>
 
-      {/* ORDER PERSONNEL & LOGISTICS METADATA SUMMARY BAR */}
-      <div 
-        style={{ 
-          display: 'flex', 
-          alignItems: 'center', 
-          justifyContent: 'space-between', 
-          flexWrap: 'wrap', 
-          gap: '0.5rem', 
-          padding: '0.45rem 0.85rem', 
-          backgroundColor: '#f8fafc', 
-          border: '1px solid #e2e8f0', 
-          borderRadius: '10px', 
-          fontSize: '11px' 
-        }}
-      >
-        <div style={{ display: 'flex', alignItems: 'center', gap: '1.25rem', flexWrap: 'wrap' }}>
-          <div>
-            <span style={{ color: '#64748b' }}>Booked By: </span>
-            <strong style={{ color: '#0f172a' }}>{customerData.bookingPerson || customerData.bookingMan || 'Direct Counter'}</strong>
-            {customerData.bookingPersonPhone && <span style={{ color: '#64748b', marginLeft: '3px' }}>({customerData.bookingPersonPhone})</span>}
-          </div>
-          <div>
-            <span style={{ color: '#64748b' }}>Sale Made By: </span>
-            <strong style={{ color: '#0284c7' }}>{customerData.salesPerson || (user ? (user.name || user.username) : 'Testing Shop Admin')}</strong>
-            <span style={{ color: '#64748b', marginLeft: '3px' }}>({customerData.salesPersonRole || 'Cashier'})</span>
-          </div>
-          <div>
-            <span style={{ color: '#64748b' }}>Delivery Boy / Rider: </span>
-            <strong style={{ color: '#16a34a' }}>{customerData.deliveryBoy || customerData.deliveryMan || (isRetail ? 'Counter Handover' : 'Express Delivery')}</strong>
-            {customerData.deliveryBoyPhone && <span style={{ color: '#64748b', marginLeft: '3px' }}>({customerData.deliveryBoyPhone})</span>}
-            {customerData.deliveryBoyVehicle && <span style={{ color: '#475569', marginLeft: '3px' }}>[{customerData.deliveryBoyVehicle}]</span>}
-          </div>
-        </div>
-
-        <button
-          type="button"
-          onClick={() => setIsCustomerModalOpen(true)}
+      {/* INLINE CUSTOMER / RX RECORD FORM (SHOWN ONLY WHEN TOGGLED ON OR RESTRICTED ITEM IN CART) */}
+      {isCustomerRecordEnabled && (
+        <div
+          className="card"
           style={{
-            background: 'none',
-            border: 'none',
-            color: '#0284c7',
-            cursor: 'pointer',
-            fontSize: '11px',
-            fontWeight: 700,
-            textDecoration: 'underline'
+            padding: '0.85rem 1rem',
+            backgroundColor: hasControlledOrRx ? '#fffbeb' : '#f8fafc',
+            border: `1px solid ${hasControlledOrRx ? '#fcd34d' : '#bae6fd'}`,
+            borderRadius: '12px',
+            position: 'relative',
           }}
         >
-          Edit Personnel Details ✎
-        </button>
-      </div>
-
-      {/* RETAIL PRESCRIPTION WARNING NOTICE */}
-      {isRetail && hasControlledOrRx && (
-        <div style={{ backgroundColor: '#fef3c7', border: '1px solid #fde68a', padding: '0.65rem 1rem', borderRadius: '12px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '12px', color: '#92400e', fontWeight: 600 }}>
-            <ShieldAlert size={18} color="#b45309" />
-            <span>⚠️ Prescription / Controlled Drug in Cart — Dr. Name & Patient details required for DRAP Form 6/7 Register</span>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.65rem', flexWrap: 'wrap', gap: '0.5rem' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', fontSize: '12px', fontWeight: 800, color: hasControlledOrRx ? '#92400e' : '#0369a1' }}>
+              <ShieldAlert size={16} color={hasControlledOrRx ? '#b45309' : '#0284c7'} />
+              <span>
+                {hasControlledOrRx
+                  ? 'Mandatory Customer & Prescription Record (Controlled / Schedule-H Drug in Cart)'
+                  : 'Customer & Prescription Record (Attached to Receipt & Patient Log)'}
+              </span>
+            </div>
+            {!hasControlledOrRx && (
+              <button
+                type="button"
+                onClick={() => {
+                  setIsCustomerRecordEnabled(false);
+                  setCustomerRecordForm({ name: '', phone: '', cnic: '', doctorName: '', doctorRegNo: '' });
+                  setShowPatientSuggestions(false);
+                }}
+                style={{ background: 'none', border: 'none', color: '#64748b', cursor: 'pointer', fontSize: '11px', fontWeight: 700 }}
+              >
+                ✕ Clear & Hide
+              </button>
+            )}
           </div>
 
-          <button
-            onClick={() => openModal('rx_drawer')}
-            className="btn btn-primary"
-            style={{ fontSize: '11px', padding: '0.3rem 0.65rem', backgroundColor: '#b45309', borderRadius: '8px' }}
-          >
-            {rxPatient ? 'Edit Rx Details' : '+ Collect Rx Record'}
-          </button>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: '0.6rem' }}>
+            {/* Customer / Patient Name with Instant Existing-Patient Suggestions */}
+            <div style={{ position: 'relative' }}>
+              <label style={{ fontSize: '10.5px', fontWeight: 700, color: '#334155', display: 'block', marginBottom: '0.2rem' }}>
+                Customer / Patient Name *
+              </label>
+              <input
+                type="text"
+                placeholder="Full name (or search existing)"
+                value={customerRecordForm.name}
+                onChange={(e) => {
+                  setCustomerRecordForm((prev) => ({ ...prev, name: e.target.value }));
+                  setShowPatientSuggestions(true);
+                }}
+                onFocus={() => setShowPatientSuggestions(true)}
+                onBlur={() => setTimeout(() => setShowPatientSuggestions(false), 180)}
+                style={{ width: '100%', padding: '0.45rem 0.65rem', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '12px', backgroundColor: '#ffffff', outline: 'none' }}
+              />
+              {showPatientSuggestions && matchingPatients.length > 0 && (
+                <div style={{ position: 'absolute', left: 0, right: 0, top: '100%', marginTop: '0.2rem', backgroundColor: '#ffffff', border: '1px solid #cbd5e1', borderRadius: '8px', boxShadow: '0 8px 20px rgba(0,0,0,0.12)', zIndex: 120, maxHeight: '160px', overflowY: 'auto' }}>
+                  {matchingPatients.map((p) => (
+                    <div
+                      key={p.id}
+                      onMouseDown={() => {
+                        setCustomerRecordForm({
+                          name: p.name || '',
+                          phone: p.phone || '',
+                          cnic: p.cnic || '',
+                          doctorName: p.prescribingDoctor || p.doctorName || '',
+                          doctorRegNo: p.doctorRegNo || '',
+                        });
+                        setShowPatientSuggestions(false);
+                      }}
+                      style={{ padding: '0.45rem 0.65rem', borderBottom: '1px solid #f1f5f9', cursor: 'pointer', fontSize: '11px' }}
+                    >
+                      <div style={{ fontWeight: 700, color: '#0f172a' }}>{p.name}</div>
+                      <div style={{ fontSize: '10px', color: '#64748b' }}>{p.phone || '-'} {p.prescribingDoctor ? `• ${p.prescribingDoctor}` : ''}</div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <div>
+              <label style={{ fontSize: '10.5px', fontWeight: 700, color: '#334155', display: 'block', marginBottom: '0.2rem' }}>
+                Phone Number *
+              </label>
+              <input
+                type="text"
+                placeholder="03XX-XXXXXXX"
+                value={customerRecordForm.phone}
+                onChange={(e) => setCustomerRecordForm((prev) => ({ ...prev, phone: e.target.value }))}
+                style={{ width: '100%', padding: '0.45rem 0.65rem', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '12px', backgroundColor: '#ffffff', outline: 'none' }}
+              />
+            </div>
+
+            <div>
+              <label style={{ fontSize: '10.5px', fontWeight: 700, color: '#334155', display: 'block', marginBottom: '0.2rem' }}>
+                CNIC (Optional / Controlled)
+              </label>
+              <input
+                type="text"
+                placeholder="34201-XXXXXXX-X"
+                value={customerRecordForm.cnic}
+                onChange={(e) => setCustomerRecordForm((prev) => ({ ...prev, cnic: e.target.value }))}
+                style={{ width: '100%', padding: '0.45rem 0.65rem', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '12px', backgroundColor: '#ffffff', outline: 'none' }}
+              />
+            </div>
+
+            <div>
+              <label style={{ fontSize: '10.5px', fontWeight: 700, color: '#334155', display: 'block', marginBottom: '0.2rem' }}>
+                Prescribing Doctor {hasControlledOrRx ? '*' : '(Optional)'}
+              </label>
+              <input
+                type="text"
+                placeholder="e.g. Dr. Aamir Khan"
+                value={customerRecordForm.doctorName}
+                onChange={(e) => setCustomerRecordForm((prev) => ({ ...prev, doctorName: e.target.value }))}
+                style={{ width: '100%', padding: '0.45rem 0.65rem', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '12px', backgroundColor: '#ffffff', outline: 'none' }}
+              />
+            </div>
+
+            <div>
+              <label style={{ fontSize: '10.5px', fontWeight: 700, color: '#334155', display: 'block', marginBottom: '0.2rem' }}>
+                PMC Reg # (Optional)
+              </label>
+              <input
+                type="text"
+                placeholder="e.g. PMC-45812"
+                value={customerRecordForm.doctorRegNo}
+                onChange={(e) => setCustomerRecordForm((prev) => ({ ...prev, doctorRegNo: e.target.value }))}
+                style={{ width: '100%', padding: '0.45rem 0.65rem', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '12px', backgroundColor: '#ffffff', outline: 'none' }}
+              />
+            </div>
+          </div>
         </div>
       )}
 
@@ -1243,7 +1248,7 @@ export const POSPage = ({ storeMode: propStoreMode }) => {
               <input
                 ref={searchInputRef}
                 type="text"
-                placeholder={isRetail ? "Search Medicine (Name, Formula, Shelf Rack A-01, Barcode) — Press [Enter] to browse/select..." : "Type Item Name, Code (e.g. med-101), Formula, Location — Press [Enter]..."}
+                placeholder="Search Medicine (Item Code, Brand Name, Formula, Shelf Rack, Barcode) — Press [Enter] to select..."
                 value={searchQuery}
                 onChange={(e) => {
                   setSearchQuery(e.target.value);
@@ -1255,19 +1260,9 @@ export const POSPage = ({ storeMode: propStoreMode }) => {
               />
             </div>
 
-            {/* TESTING HELPER BANNER WHEN RETAIL INVENTORY IS EMPTY */}
-            {medicines.length === 0 && isRetail && (
-              <div style={{ marginTop: '0.65rem', padding: '0.6rem 0.85rem', backgroundColor: '#f0f9ff', border: '1px dashed #7dd3fc', borderRadius: '10px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.5rem' }}>
-                <div style={{ fontSize: '11.5px', color: '#0369a1' }}>
-                  <strong>💡 Testing Mode:</strong> Retail inventory is empty. Load sample medicines to test fast barcode search & 80mm receipts.
-                </div>
-                <button
-                  onClick={() => loadRetailMockData(true)}
-                  className="btn btn-primary"
-                  style={{ fontSize: '11px', padding: '0.3rem 0.75rem', borderRadius: '7px', backgroundColor: '#0284c7', display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}
-                >
-                  <Sparkles size={12} /> Load Sample Medicines
-                </button>
+            {medicines.length === 0 && (
+              <div style={{ marginTop: '0.65rem', padding: '0.55rem 0.85rem', backgroundColor: '#f8fafc', border: '1px dashed #cbd5e1', borderRadius: '10px', fontSize: '11.5px', color: '#475569' }}>
+                Stock catalog is currently empty. Add medicines via <strong>Stock &amp; Inventory</strong> or load sample data in <strong>Settings → Data &amp; System</strong>.
               </div>
             )}
 
@@ -1877,18 +1872,6 @@ export const POSPage = ({ storeMode: propStoreMode }) => {
         actionLabel={alertConfig.actionLabel}
         onAction={alertConfig.onAction}
         onClose={closeAlert}
-      />
-
-      {/* ON-THE-SPOT CUSTOMER REGISTRATION MODAL */}
-      <CustomerFormModal
-        isOpen={isCustomerFormModalOpen}
-        initialQuery={customerSearchInput}
-        onClose={() => setIsCustomerFormModalOpen(false)}
-        onSave={(newCust) => {
-          addCustomer(newCust);
-          handleSelectCustomerRecord(newCust);
-          setIsCustomerFormModalOpen(false);
-        }}
       />
 
       <PatientRxDrawer />
