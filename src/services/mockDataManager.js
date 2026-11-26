@@ -26,6 +26,9 @@ export const RETAIL_STORAGE_KEYS = {
   PURCHASE_ORDERS: 'pharmalink_retail_purchase_orders',
   PATIENTS: 'pharmalink_retail_patients',
   VENDOR_RETURNS: 'pharmalink_retail_vendor_returns',
+  EXPENSES: 'pharmalink_retail_expenses',
+  ACTIVE_SHIFT: 'pharmalink_retail_active_shift',
+  SHIFT_HISTORY: 'pharmalink_retail_shift_history',
   CLEARED_FLAG: 'pharmalink_retail_cleared',
 };
 
@@ -85,6 +88,41 @@ export const loadRetailMockData = (reload = true) => {
   storageManager.safeSetItem(RETAIL_STORAGE_KEYS.PATIENTS, DEMO_PATIENTS);
   storageManager.safeSetItem(RETAIL_STORAGE_KEYS.VENDOR_RETURNS, DEMO_VENDOR_RETURNS);
 
+  const todayStr = new Date().toISOString().split('T')[0];
+  const nowIso = new Date().toISOString();
+  storageManager.safeSetItem(RETAIL_STORAGE_KEYS.EXPENSES, [
+    {
+      id: 'EXP-100101',
+      title: 'Thermal Receipt Rolls (Pack of 10)',
+      category: 'Packaging & Stationery',
+      amount: 450,
+      paymentSource: 'Cash Drawer',
+      date: todayStr,
+      time: '10:30 AM',
+      referenceNo: 'VCH-01',
+      notes: 'Counter receipt printer paper restock',
+      loggedBy: 'Store Admin',
+      shiftId: null,
+      createdAt: nowIso,
+    },
+    {
+      id: 'EXP-100102',
+      title: 'Shop Electricity Bill (LESCO)',
+      category: 'Utilities & Electricity',
+      amount: 4500,
+      paymentSource: 'Bank / Online',
+      date: todayStr,
+      time: '11:45 AM',
+      referenceNo: 'BILL-8842',
+      notes: 'Monthly pharmacy electricity bill paid online',
+      loggedBy: 'Store Admin',
+      shiftId: null,
+      createdAt: nowIso,
+    },
+  ]);
+  storageManager.safeRemoveItem(RETAIL_STORAGE_KEYS.ACTIVE_SHIFT);
+  storageManager.safeSetItem(RETAIL_STORAGE_KEYS.SHIFT_HISTORY, []);
+
   storageManager.safeRemoveItem(RETAIL_STORAGE_KEYS.CLEARED_FLAG);
 
   if (typeof window !== 'undefined') {
@@ -111,6 +149,9 @@ export const clearRetailMockData = (reload = true) => {
   storageManager.safeSetItem(RETAIL_STORAGE_KEYS.PURCHASE_ORDERS, []);
   storageManager.safeSetItem(RETAIL_STORAGE_KEYS.PATIENTS, []);
   storageManager.safeSetItem(RETAIL_STORAGE_KEYS.VENDOR_RETURNS, []);
+  storageManager.safeSetItem(RETAIL_STORAGE_KEYS.EXPENSES, []);
+  storageManager.safeRemoveItem(RETAIL_STORAGE_KEYS.ACTIVE_SHIFT);
+  storageManager.safeSetItem(RETAIL_STORAGE_KEYS.SHIFT_HISTORY, []);
 
   storageManager.safeSetItem(RETAIL_STORAGE_KEYS.CLEARED_FLAG, 'true');
 

@@ -640,6 +640,9 @@ export const SettingsPage = ({ storeMode }) => {
       purchaseOrders: JSON.parse(localStorage.getItem(poKey) || '[]'),
       patients: JSON.parse(localStorage.getItem(patKey) || '[]'),
       vendorReturns: JSON.parse(localStorage.getItem(vRetKey) || '[]'),
+      expenses: JSON.parse(localStorage.getItem('pharmalink_retail_expenses') || '[]'),
+      activeShift: JSON.parse(localStorage.getItem('pharmalink_retail_active_shift') || 'null'),
+      shiftHistory: JSON.parse(localStorage.getItem('pharmalink_retail_shift_history') || '[]'),
     };
     const blob = new Blob([JSON.stringify(backupData, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
@@ -679,6 +682,13 @@ export const SettingsPage = ({ storeMode }) => {
         if (Array.isArray(imported.purchaseOrders)) localStorage.setItem(poKey, JSON.stringify(imported.purchaseOrders));
         if (Array.isArray(imported.patients)) localStorage.setItem(patKey, JSON.stringify(imported.patients));
         if (Array.isArray(imported.vendorReturns)) localStorage.setItem(vRetKey, JSON.stringify(imported.vendorReturns));
+        if (Array.isArray(imported.expenses)) localStorage.setItem('pharmalink_retail_expenses', JSON.stringify(imported.expenses));
+        if (imported.activeShift && typeof imported.activeShift === 'object') {
+          localStorage.setItem('pharmalink_retail_active_shift', JSON.stringify(imported.activeShift));
+        } else if (imported.activeShift === null) {
+          localStorage.removeItem('pharmalink_retail_active_shift');
+        }
+        if (Array.isArray(imported.shiftHistory)) localStorage.setItem('pharmalink_retail_shift_history', JSON.stringify(imported.shiftHistory));
         if (Array.isArray(imported.staffAccounts)) localStorage.setItem('pharmalink_staff_list', JSON.stringify(imported.staffAccounts));
         
         if (imported.storeProfile) {
@@ -710,7 +720,10 @@ export const SettingsPage = ({ storeMode }) => {
       localStorage.setItem(invKey, JSON.stringify([]));
       localStorage.setItem(debtKey, JSON.stringify([]));
       localStorage.setItem(patKey, JSON.stringify([]));
-      alert('Test transactions, debts, and patient files purged! System is ready for Day 1 production sales.');
+      localStorage.setItem('pharmalink_retail_expenses', JSON.stringify([]));
+      localStorage.removeItem('pharmalink_retail_active_shift');
+      localStorage.setItem('pharmalink_retail_shift_history', JSON.stringify([]));
+      alert('Test transactions, debts, expenses, shift logs, and patient files purged! System is ready for Day 1 production sales.');
       window.location.reload();
     }
   };

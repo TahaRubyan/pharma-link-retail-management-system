@@ -6,6 +6,7 @@ import { PatientProvider } from './context/PatientContext';
 import { SalesProvider } from './context/SalesContext';
 import { CartProvider } from './context/CartContext';
 import { CustomerDebtProvider } from './context/CustomerDebtContext';
+import { FinanceProvider } from './context/FinanceContext';
 import { PWAProvider } from './context/PWAContext';
 import Layout from './components/layout/Layout';
 import LoginPage from './pages/LoginPage';
@@ -19,6 +20,8 @@ import PatientsPage from './pages/PatientsPage';
 import AnalyticsPage from './pages/AnalyticsPage';
 import SettingsPage from './pages/SettingsPage';
 import CustomerDebtPage from './pages/CustomerDebtPage';
+import ExpensesPage from './pages/ExpensesPage';
+import ShiftClosingPage from './pages/ShiftClosingPage';
 import { AlertTriangle, RefreshCw } from 'lucide-react';
 
 // Clean-slate deployment migration: Purge old test cache so user starts completely clean
@@ -190,6 +193,10 @@ function AppContent() {
         return <PatientsPage onNavigate={setCurrentScreen} />;
       case 'analytics':
         return <AnalyticsPage />;
+      case 'expenses':
+        return <ExpensesPage />;
+      case 'shift-closing':
+        return <ShiftClosingPage />;
       case 'settings':
         return isCashier ? <POSPage storeMode="RETAIL" /> : <SettingsPage storeMode="RETAIL" />;
       default:
@@ -223,7 +230,9 @@ function TenantDataProviders({ children }) {
           <SalesProvider key={`sales-${activeTenantId}`}>
             <CartProvider key={`cart-${activeTenantId}`}>
               <CustomerDebtProvider key={`debt-${activeTenantId}`}>
-                {children}
+                <FinanceProvider key={`fin-${activeTenantId}`}>
+                  {children}
+                </FinanceProvider>
               </CustomerDebtProvider>
             </CartProvider>
           </SalesProvider>

@@ -16,7 +16,9 @@ import {
   ChevronLeft,
   ChevronRight,
   LogOut,
-  Power
+  Power,
+  Wallet,
+  ClipboardCheck
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 
@@ -30,6 +32,8 @@ export const RETAIL_NAV_ITEMS = [
   { id: 'analytics', label: 'Sales & Movement Analytics', icon: FileText, requiresAdmin: true },
   { id: 'expiry', label: 'Expiry Radar', icon: AlertTriangle, hasBadge: '<6m', requiresAdmin: false },
   { id: 'suppliers', label: 'Suppliers & Inward POs', icon: Truck, requiresAdmin: false },
+  { id: 'expenses', label: 'Expense Tracking', icon: Wallet, hasBadge: 'Cash', requiresAdmin: false },
+  { id: 'shift-closing', label: 'Daily Shift Closing', icon: ClipboardCheck, hasBadge: 'Z-Report', requiresAdmin: false },
   { id: 'settings', label: 'Settings & Printers', icon: Settings, requiresAdmin: true },
 ];
 
@@ -49,8 +53,8 @@ export const Sidebar = ({ currentScreen, onNavigate }) => {
 
   const activeNavItems = RETAIL_NAV_ITEMS;
 
-  // Cashier view must strictly contain: Dashboard, POS, Stock, Supplier PO, Sales Movement, Expiry Radar
-  const CASHIER_ALLOWED_IDS = ['dashboard', 'pos', 'inventory', 'suppliers', 'analytics', 'expiry'];
+  // Cashier view includes core counter, stock, expense logging, and daily shift closing routes
+  const CASHIER_ALLOWED_IDS = ['dashboard', 'pos', 'inventory', 'suppliers', 'analytics', 'expiry', 'expenses', 'shift-closing'];
 
   const visibleNavItems = isCashier
     ? CASHIER_ALLOWED_IDS.map((id) => activeNavItems.find((item) => item.id === id)).filter(Boolean)

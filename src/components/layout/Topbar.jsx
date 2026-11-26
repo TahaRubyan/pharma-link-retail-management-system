@@ -21,6 +21,8 @@ const SCREEN_TITLES = {
   suppliers: 'Supplier Directory & Inward POs',
   patients: 'Patient Management',
   analytics: 'Financial Analytics',
+  expenses: 'Expense Tracking',
+  'shift-closing': 'Daily Shift Closing',
   settings: 'System Settings'
 };
 
