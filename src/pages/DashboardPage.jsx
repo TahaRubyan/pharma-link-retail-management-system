@@ -180,41 +180,40 @@ export const DashboardPage = ({ onNavigate }) => {
   const areaD = `${pathD} L ${points[points.length - 1].x} ${svgHeight - paddingY} L ${points[0].x} ${svgHeight - paddingY} Z`;
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem', fontFamily: 'var(--font-sans)', maxHeight: 'calc(100vh - 80px)', overflow: 'hidden' }}>
+    <div className="flex flex-col gap-3.5 font-sans max-h-[calc(100vh-80px)] overflow-hidden">
       {/* Page Header (Compact) */}
-      <div className="flex-between">
+      <div className="flex items-center justify-between flex-wrap gap-2">
         <div>
-          <h2 className="page-title" style={{ fontSize: '18px', fontWeight: 800, color: '#0f172a', margin: 0 }}>
+          <h2 className="text-lg font-extrabold text-slate-900 m-0">
             Retail Pharmacy Dashboard
           </h2>
-          <p className="subtext" style={{ marginTop: '0.1rem', fontSize: '11px' }}>
+          <p className="mt-0.5 text-[11px] text-slate-500">
             Live counter cash received, real profit margin, low stock alerts & batch expiry radar
           </p>
         </div>
 
         <button
           onClick={() => onNavigate('pos')}
-          className="btn btn-primary"
-          style={{ borderRadius: '10px', fontSize: '11px', backgroundColor: '#0284c7', padding: '0.4rem 0.85rem', fontWeight: 700 }}
+          className="inline-flex items-center justify-center gap-1.5 rounded-[10px] text-[11px] bg-sky-600 hover:bg-sky-700 text-white px-3.5 py-1.5 font-bold shadow-xs cursor-pointer transition-colors"
         >
           <ShoppingCart size={13} /> Open POS Counter
         </button>
       </div>
 
       {/* 4 KPI METRIC CARDS (Compact) */}
-      <div className="grid-4" style={{ gap: '0.65rem' }}>
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
         {/* Cash Received Today */}
-        <div className="card ksi-card kpi-card" style={{ backgroundColor: '#ffffff', border: '1px solid #e2e8f0', padding: '0.75rem', borderRadius: '12px' }}>
-          <div className="flex-between" style={{ marginBottom: '0.2rem' }}>
-            <span className="subtext" style={{ fontWeight: 700, textTransform: 'uppercase', fontSize: '9.5px', color: '#64748b' }}>Cash Received Today</span>
-            <div style={{ width: '24px', height: '24px', borderRadius: '6px', backgroundColor: '#f0f9ff', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-              <DollarSign size={14} color="#0284c7" />
+        <div className="relative bg-white border border-slate-200 p-3 rounded-xl shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:border-sky-600 hover:shadow-md">
+          <div className="flex items-center justify-between mb-1">
+            <span className="font-bold uppercase text-[9.5px] text-slate-500">Cash Received Today</span>
+            <div className="w-6 h-6 rounded-md bg-sky-50 flex items-center justify-center">
+              <DollarSign size={14} className="text-sky-600" />
             </div>
           </div>
-          <div style={{ fontSize: '18px', fontWeight: 900, color: '#0f172a' }}>
+          <div className="text-lg font-black text-slate-900">
             Rs. {todayCashReceived.toLocaleString('en-PK', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
           </div>
-          <div style={{ fontSize: '10px', color: '#16a34a', fontWeight: 700, marginTop: '0.15rem', display: 'flex', alignItems: 'center', gap: '0.2rem', flexWrap: 'wrap' }}>
+          <div className="text-[10px] text-green-600 font-bold mt-0.5 flex items-center gap-0.5 flex-wrap">
             <ArrowUpRight size={11} />
             {todayKhataRecoveries > 0
               ? `${todayCashInvoices.length} Cash Bills + Rs. ${todayKhataRecoveries.toLocaleString('en-PK')} Khata`
@@ -223,17 +222,17 @@ export const DashboardPage = ({ onNavigate }) => {
         </div>
 
         {/* Est. Profit */}
-        <div className="card ksi-card kpi-card" style={{ backgroundColor: '#ffffff', border: '1px solid #e2e8f0', padding: '0.75rem', borderRadius: '12px' }}>
-          <div className="flex-between" style={{ marginBottom: '0.2rem' }}>
-            <span className="subtext" style={{ fontWeight: 700, textTransform: 'uppercase', fontSize: '9.5px', color: '#64748b' }}>Est. Profit</span>
-            <div style={{ width: '24px', height: '24px', borderRadius: '6px', backgroundColor: '#ecfdf5', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-              <TrendingUp size={14} color="#047857" />
+        <div className="relative bg-white border border-slate-200 p-3 rounded-xl shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:border-sky-600 hover:shadow-md">
+          <div className="flex items-center justify-between mb-1">
+            <span className="font-bold uppercase text-[9.5px] text-slate-500">Est. Profit</span>
+            <div className="w-6 h-6 rounded-md bg-emerald-50 flex items-center justify-center">
+              <TrendingUp size={14} className="text-emerald-700" />
             </div>
           </div>
-          <div style={{ fontSize: '18px', fontWeight: 900, color: '#047857' }}>
+          <div className="text-lg font-black text-emerald-700">
             Rs. {todayProfit.toLocaleString('en-PK', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
           </div>
-          <div style={{ fontSize: '10px', color: '#64748b', marginTop: '0.15rem' }}>
+          <div className="text-[10px] text-slate-500 mt-0.5">
             {todayTurnover > 0 ? `${avgMarginPercent.toFixed(1)}% Actual Margin (Selling − Cost)` : 'Actual Selling − Cost Margin'}
           </div>
         </div>
@@ -242,19 +241,24 @@ export const DashboardPage = ({ onNavigate }) => {
         <div
           onClick={() => onNavigate && onNavigate('inventory')}
           title="View Low Stock Medicines in Stock & Inventory"
-          className="card ksi-card kpi-card"
-          style={{ backgroundColor: lowStockCount > 0 ? '#fffbe0' : '#ffffff', borderColor: lowStockCount > 0 ? '#fde68a' : '#e2e8f0', padding: '0.75rem', borderRadius: '12px', cursor: 'pointer' }}
+          className={`relative border p-3 rounded-xl shadow-xs cursor-pointer transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md active:scale-[0.995] ${
+            lowStockCount > 0
+              ? 'bg-amber-50 border-amber-200 hover:border-amber-400'
+              : 'bg-white border-slate-200 hover:border-sky-600'
+          }`}
         >
-          <div className="flex-between" style={{ marginBottom: '0.2rem' }}>
-            <span className="subtext" style={{ fontWeight: 700, color: lowStockCount > 0 ? '#b45309' : '#64748b', textTransform: 'uppercase', fontSize: '9.5px' }}>Low Stock Items</span>
-            <div style={{ width: '24px', height: '24px', borderRadius: '6px', backgroundColor: lowStockCount > 0 ? '#fde68a' : '#f1f5f9', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-              <AlertTriangle size={14} color={lowStockCount > 0 ? '#b45309' : '#64748b'} />
+          <div className="flex items-center justify-between mb-1">
+            <span className={`font-bold uppercase text-[9.5px] ${lowStockCount > 0 ? 'text-amber-700' : 'text-slate-500'}`}>
+              Low Stock Items
+            </span>
+            <div className={`w-6 h-6 rounded-md flex items-center justify-center ${lowStockCount > 0 ? 'bg-amber-200 text-amber-700' : 'bg-slate-100 text-slate-500'}`}>
+              <AlertTriangle size={14} />
             </div>
           </div>
-          <div style={{ fontSize: '18px', fontWeight: 900, color: lowStockCount > 0 ? '#b45309' : '#0f172a' }}>
+          <div className={`text-lg font-black ${lowStockCount > 0 ? 'text-amber-700' : 'text-slate-900'}`}>
             {lowStockCount} Medicines
           </div>
-          <div style={{ fontSize: '10px', color: lowStockCount > 0 ? '#b45309' : '#64748b', marginTop: '0.15rem' }}>
+          <div className={`text-[10px] mt-0.5 ${lowStockCount > 0 ? 'text-amber-700' : 'text-slate-500'}`}>
             Stock count &le; 5 boxes • Click to view
           </div>
         </div>
@@ -263,80 +267,61 @@ export const DashboardPage = ({ onNavigate }) => {
         <div
           onClick={() => onNavigate && onNavigate('expiry')}
           title="Open Expiry Radar to inspect near-expiry batches"
-          className="card ksi-card kpi-card"
-          style={{ backgroundColor: '#ffffff', border: '1px solid #e2e8f0', padding: '0.75rem', borderRadius: '12px', cursor: 'pointer' }}
+          className="relative bg-white border border-slate-200 p-3 rounded-xl shadow-xs cursor-pointer transition-all duration-200 hover:-translate-y-0.5 hover:border-sky-600 hover:shadow-md active:scale-[0.995]"
         >
-          <div className="flex-between" style={{ marginBottom: '0.2rem' }}>
-            <span className="subtext" style={{ fontWeight: 700, textTransform: 'uppercase', fontSize: '9.5px', color: '#64748b' }}>Near Batch Expiry</span>
-            <div style={{ width: '24px', height: '24px', borderRadius: '6px', backgroundColor: '#fef2f2', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-              <ShieldAlert size={14} color="#ef4444" />
+          <div className="flex items-center justify-between mb-1">
+            <span className="font-bold uppercase text-[9.5px] text-slate-500">Near Batch Expiry</span>
+            <div className="w-6 h-6 rounded-md bg-red-50 flex items-center justify-center">
+              <ShieldAlert size={14} className="text-red-500" />
             </div>
           </div>
-          <div style={{ fontSize: '18px', fontWeight: 900, color: '#ef4444' }}>
+          <div className="text-lg font-black text-red-500">
             {nearExpiryCount} Batches
           </div>
-          <div style={{ fontSize: '10px', color: '#64748b', marginTop: '0.15rem' }}>
+          <div className="text-[10px] text-slate-500 mt-0.5">
             Expiring in &le; 6 months • Click to view
           </div>
         </div>
       </div>
 
       {/* COMPACT 7-DAY SALES TREND VISUALIZATION */}
-      <div className="card" style={{ padding: '0.85rem 1rem', backgroundColor: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '14px' }}>
-        <div className="flex-between" style={{ marginBottom: '0.5rem', flexWrap: 'wrap', gap: '0.5rem' }}>
+      <div className="px-4 py-3.5 bg-white border border-slate-200 rounded-[14px] shadow-xs">
+        <div className="flex items-center justify-between mb-2 flex-wrap gap-2">
           <div>
-            <h3 className="section-title" style={{ fontSize: '14px', fontWeight: 800, color: '#0f172a', display: 'flex', alignItems: 'center', gap: '0.35rem', margin: 0 }}>
-              <Activity size={15} color="#0284c7" /> 7-Day Performance Graph Visualizer
+            <h3 className="text-sm font-extrabold text-slate-900 flex items-center gap-1.5 m-0">
+              <Activity size={15} className="text-sky-600" /> 7-Day Performance Graph Visualizer
             </h3>
           </div>
 
           {/* Metric Toggle Tabs */}
-          <div style={{ display: 'flex', gap: '0.25rem', backgroundColor: '#f1f5f9', padding: '0.2rem', borderRadius: '8px' }}>
+          <div className="flex gap-1 bg-slate-100 p-1 rounded-lg">
             <button
               onClick={() => setActiveMetric('REVENUE')}
-              style={{
-                padding: '0.2rem 0.55rem',
-                borderRadius: '6px',
-                border: 'none',
-                backgroundColor: activeMetric === 'REVENUE' ? '#ffffff' : 'transparent',
-                color: activeMetric === 'REVENUE' ? '#0284c7' : '#64748b',
-                fontWeight: 700,
-                fontSize: '10.5px',
-                cursor: 'pointer',
-                boxShadow: activeMetric === 'REVENUE' ? '0 1px 2px rgba(0,0,0,0.1)' : 'none'
-              }}
+              className={`px-2.5 py-1 rounded-md border-none font-bold text-[10.5px] cursor-pointer transition-all ${
+                activeMetric === 'REVENUE'
+                  ? 'bg-white text-sky-600 shadow-xs'
+                  : 'bg-transparent text-slate-500 hover:text-slate-700'
+              }`}
             >
               💰 Revenue (PKR)
             </button>
             <button
               onClick={() => setActiveMetric('TRANSACTIONS')}
-              style={{
-                padding: '0.2rem 0.55rem',
-                borderRadius: '6px',
-                border: 'none',
-                backgroundColor: activeMetric === 'TRANSACTIONS' ? '#ffffff' : 'transparent',
-                color: activeMetric === 'TRANSACTIONS' ? '#0284c7' : '#64748b',
-                fontWeight: 700,
-                fontSize: '10.5px',
-                cursor: 'pointer',
-                boxShadow: activeMetric === 'TRANSACTIONS' ? '0 1px 2px rgba(0,0,0,0.1)' : 'none'
-              }}
+              className={`px-2.5 py-1 rounded-md border-none font-bold text-[10.5px] cursor-pointer transition-all ${
+                activeMetric === 'TRANSACTIONS'
+                  ? 'bg-white text-sky-600 shadow-xs'
+                  : 'bg-transparent text-slate-500 hover:text-slate-700'
+              }`}
             >
               🧾 Total Bills
             </button>
             <button
               onClick={() => setActiveMetric('RX')}
-              style={{
-                padding: '0.2rem 0.55rem',
-                borderRadius: '6px',
-                border: 'none',
-                backgroundColor: activeMetric === 'RX' ? '#ffffff' : 'transparent',
-                color: activeMetric === 'RX' ? '#0284c7' : '#64748b',
-                fontWeight: 700,
-                fontSize: '10.5px',
-                cursor: 'pointer',
-                boxShadow: activeMetric === 'RX' ? '0 1px 2px rgba(0,0,0,0.1)' : 'none'
-              }}
+              className={`px-2.5 py-1 rounded-md border-none font-bold text-[10.5px] cursor-pointer transition-all ${
+                activeMetric === 'RX'
+                  ? 'bg-white text-sky-600 shadow-xs'
+                  : 'bg-transparent text-slate-500 hover:text-slate-700'
+              }`}
             >
               💊 Rx Prescriptions
             </button>
@@ -344,8 +329,8 @@ export const DashboardPage = ({ onNavigate }) => {
         </div>
 
         {/* Compact SVG Graph */}
-        <div style={{ position: 'relative', width: '100%' }}>
-          <svg viewBox={`0 0 ${svgWidth} ${svgHeight}`} style={{ width: '100%', height: '115px' }}>
+        <div className="relative w-full">
+          <svg viewBox={`0 0 ${svgWidth} ${svgHeight}`} className="w-full h-[115px]">
             <defs>
               <linearGradient id="chartGradientCompact" x1="0" y1="0" x2="0" y2="1">
                 <stop offset="0%" stopColor="#0284c7" stopOpacity="0.3" />
@@ -380,7 +365,7 @@ export const DashboardPage = ({ onNavigate }) => {
             {points.map((p, idx) => {
               const isHovered = hoveredIndex === idx;
               return (
-                <g key={idx} onMouseEnter={() => setHoveredIndex(idx)} onMouseLeave={() => setHoveredIndex(null)} style={{ cursor: 'pointer' }}>
+                <g key={idx} onMouseEnter={() => setHoveredIndex(idx)} onMouseLeave={() => setHoveredIndex(null)} className="cursor-pointer">
                   <circle
                     cx={p.x}
                     cy={p.y}
@@ -420,20 +405,20 @@ export const DashboardPage = ({ onNavigate }) => {
         </div>
 
         {/* Footer Mini Stats */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '0.5rem', marginTop: '0.4rem', borderTop: '1px solid #f1f5f9', paddingTop: '0.4rem', textAlign: 'center', fontSize: '11px' }}>
+        <div className="grid grid-cols-3 gap-2 mt-1.5 border-t border-slate-100 pt-1.5 text-center text-[11px]">
           <div>
-            <span style={{ color: '#64748b', fontSize: '10px' }}>7-Day Total: </span>
-            <strong style={{ color: '#0f172a' }}>Rs. {totalWeekRevenue.toLocaleString('en-PK')}</strong>
+            <span className="text-slate-500 text-[10px]">7-Day Total: </span>
+            <strong className="text-slate-900">Rs. {totalWeekRevenue.toLocaleString('en-PK')}</strong>
           </div>
           <div>
-            <span style={{ color: '#64748b', fontSize: '10px' }}>Peak Sales: </span>
-            <strong style={{ color: '#16a34a' }}>
+            <span className="text-slate-500 text-[10px]">Peak Sales: </span>
+            <strong className="text-green-600">
               {peakDay && peakDay.amount > 0 ? `${peakDay.day.split(' ')[0]} (${(peakDay.amount / 1000).toFixed(1)}k)` : 'None yet (0k)'}
             </strong>
           </div>
           <div>
-            <span style={{ color: '#64748b', fontSize: '10px' }}>Daily Avg: </span>
-            <strong style={{ color: '#0284c7' }}>Rs. {Math.round(totalWeekRevenue / 7).toLocaleString('en-PK')}/day</strong>
+            <span className="text-slate-500 text-[10px]">Daily Avg: </span>
+            <strong className="text-sky-600">Rs. {Math.round(totalWeekRevenue / 7).toLocaleString('en-PK')}/day</strong>
           </div>
         </div>
       </div>

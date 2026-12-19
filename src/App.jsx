@@ -20,8 +20,9 @@ import PatientsPage from './pages/PatientsPage';
 import AnalyticsPage from './pages/AnalyticsPage';
 import SettingsPage from './pages/SettingsPage';
 import CustomerDebtPage from './pages/CustomerDebtPage';
-import ExpensesPage from './pages/ExpensesPage';
 import ShiftClosingPage from './pages/ShiftClosingPage';
+import SalesHistoryPage from './pages/SalesHistoryPage';
+import AuditLogPage from './pages/AuditLogPage';
 import { AlertTriangle, RefreshCw } from 'lucide-react';
 
 // Clean-slate deployment migration: Purge old test cache so user starts completely clean
@@ -102,16 +103,16 @@ class ErrorBoundary extends Component {
   render() {
     if (this.state.hasError) {
       return (
-        <div style={{ minHeight: '100vh', width: '100vw', display: 'flex', alignItems: 'center', justifyContent: 'center', backgroundColor: '#f4f5f7', padding: '1.5rem', fontFamily: 'system-ui, sans-serif' }}>
-          <div style={{ maxWidth: '480px', width: '100%', backgroundColor: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '16px', padding: '2rem', textAlign: 'center', boxShadow: '0 4px 6px -1px rgba(0,0,0,0.05)' }}>
-            <AlertTriangle size={48} color="#ef4444" style={{ margin: '0 auto 1rem' }} />
-            <h2 style={{ fontSize: '18px', fontWeight: 700, color: '#0f172a', margin: 0 }}>System View Recovery Notice</h2>
-            <p style={{ fontSize: '12px', color: '#64748b', marginTop: '0.4rem', marginBottom: '1.5rem' }}>
+        <div className="min-h-screen w-screen flex items-center justify-center bg-surface p-6 font-sans">
+          <div className="max-w-[480px] w-full bg-white border border-slate-200 rounded-2xl p-8 text-center shadow-sm">
+            <AlertTriangle size={48} className="text-red-500 mx-auto mb-4" />
+            <h2 className="text-lg font-bold text-slate-900 m-0">System View Recovery Notice</h2>
+            <p className="text-xs text-slate-500 mt-1.5 mb-6">
               An unexpected layout or state conflict occurred ({this.state.error?.message || 'State Mismatch'}). Resetting local cache will restore system stability immediately.
             </p>
             <button
               onClick={this.handleReset}
-              style={{ padding: '0.65rem 1.25rem', backgroundColor: '#111827', color: '#ffffff', borderRadius: '12px', border: 'none', fontWeight: 600, fontSize: '12px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}
+              className="px-5 py-2.5 bg-gray-900 hover:bg-gray-800 text-white rounded-xl border-0 font-semibold text-xs cursor-pointer inline-flex items-center gap-1.5 transition-colors"
             >
               <RefreshCw size={14} /> Clear Cache & Restore View
             </button>
@@ -181,6 +182,8 @@ function AppContent() {
         return <POSPage storeMode="RETAIL" />;
       case 'inventory':
         return <InventoryPage />;
+      case 'sales-history':
+        return <SalesHistoryPage />;
       case 'customer-debt':
         return <CustomerDebtPage />;
       case 'expiry':
@@ -193,10 +196,10 @@ function AppContent() {
         return <PatientsPage onNavigate={setCurrentScreen} />;
       case 'analytics':
         return <AnalyticsPage />;
-      case 'expenses':
-        return <ExpensesPage />;
       case 'shift-closing':
         return <ShiftClosingPage />;
+      case 'audit-logs':
+        return isCashier ? <POSPage storeMode="RETAIL" /> : <AuditLogPage />;
       case 'settings':
         return isCashier ? <POSPage storeMode="RETAIL" /> : <SettingsPage storeMode="RETAIL" />;
       default:

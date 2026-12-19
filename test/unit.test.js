@@ -299,7 +299,7 @@ export function runUnitTests() {
   // 21. A4 Commercial Print Engine - Verifies dedicated mount and CSS isolation
   test('A4 Commercial Print Engine - HTML contains isolated #a4-print-mount without destructive CSS display:none on #root', () => {
     const htmlPath = path.resolve(process.cwd(), 'index.html');
-    const cssPath = path.resolve(process.cwd(), 'src/styles/global.css');
+    const cssPath = path.resolve(process.cwd(), 'src/index.css');
 
     const htmlContent = fs.readFileSync(htmlPath, 'utf8');
     const cssContent = fs.readFileSync(cssPath, 'utf8');
@@ -309,10 +309,10 @@ export function runUnitTests() {
     }
     // Verify CSS does NOT unconditionally hide #root with body.printing-a4 #root { display: none !important }
     if (cssContent.includes('body.printing-a4 #root {')) {
-      throw new Error('global.css should not unconditionally hide #root with body.printing-a4 #root');
+      throw new Error('src/index.css should not unconditionally hide #root with body.printing-a4 #root');
     }
     if (!cssContent.includes('#a4-print-mount')) {
-      throw new Error('global.css must style #a4-print-mount for print view');
+      throw new Error('src/index.css must style #a4-print-mount for print view');
     }
   });
 

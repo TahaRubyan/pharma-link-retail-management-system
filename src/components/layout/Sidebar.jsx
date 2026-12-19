@@ -1,13 +1,10 @@
-import React, { useState, useEffect } from 'react';
-import { 
-  LayoutDashboard, 
-  ShoppingCart, 
-  Package, 
-  Truck, 
-  Users, 
-  TrendingUp, 
+import React, { useState } from 'react';
+import {
+  LayoutDashboard,
+  ShoppingCart,
+  Package,
+  Truck,
   FileText,
-  MapPin,
   AlertTriangle,
   Settings,
   CreditCard,
@@ -15,25 +12,26 @@ import {
   HeartPulse,
   ChevronLeft,
   ChevronRight,
-  LogOut,
-  Power,
-  Wallet,
-  ClipboardCheck
+  ClipboardCheck,
+  ReceiptText,
+  ShieldAlert
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
+import { getShortcutForScreen } from '../../utils/keyboardShortcuts';
 
 export const RETAIL_NAV_ITEMS = [
   { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard, requiresAdmin: false },
   { id: 'pos', label: 'Retail POS Billing', icon: ShoppingCart, hasBadge: 'Loose & Rx', requiresAdmin: false },
   { id: 'inventory', label: 'Stock & Inventory', icon: Package, hasBadge: 'FEFO', requiresAdmin: false },
+  { id: 'sales-history', label: 'Invoices & Returns', icon: ReceiptText, hasBadge: 'Reprint', requiresAdmin: false },
   { id: 'customer-debt', label: 'Customer Debt (Khata)', icon: CreditCard, hasBadge: 'Udhar', requiresAdmin: false },
   { id: 'patients', label: 'Patients & Rx Logs', icon: HeartPulse, requiresAdmin: false },
   { id: 'controlled', label: 'Narcotics Register', icon: ShieldCheck, hasBadge: 'Form 6/7', requiresAdmin: false },
   { id: 'analytics', label: 'Sales & Movement Analytics', icon: FileText, requiresAdmin: true },
   { id: 'expiry', label: 'Expiry Radar', icon: AlertTriangle, hasBadge: '<6m', requiresAdmin: false },
   { id: 'suppliers', label: 'Suppliers & Inward POs', icon: Truck, requiresAdmin: false },
-  { id: 'expenses', label: 'Expense Tracking', icon: Wallet, hasBadge: 'Cash', requiresAdmin: false },
   { id: 'shift-closing', label: 'Daily Shift Closing', icon: ClipboardCheck, hasBadge: 'Z-Report', requiresAdmin: false },
+  { id: 'audit-logs', label: 'Audit & Security Logs', icon: ShieldAlert, hasBadge: 'Trail', requiresAdmin: true },
   { id: 'settings', label: 'Settings & Printers', icon: Settings, requiresAdmin: true },
 ];
 
@@ -53,69 +51,40 @@ export const Sidebar = ({ currentScreen, onNavigate }) => {
 
   const activeNavItems = RETAIL_NAV_ITEMS;
 
-  // Cashier view includes core counter, stock, expense logging, and daily shift closing routes
-  const CASHIER_ALLOWED_IDS = ['dashboard', 'pos', 'inventory', 'suppliers', 'analytics', 'expiry', 'expenses', 'shift-closing'];
+  // Cashier view includes core counter, stock, invoice reprints/returns, and daily shift closing routes
+  const CASHIER_ALLOWED_IDS = ['dashboard', 'pos', 'inventory', 'sales-history', 'suppliers', 'analytics', 'expiry', 'shift-closing'];
 
   const visibleNavItems = isCashier
     ? CASHIER_ALLOWED_IDS.map((id) => activeNavItems.find((item) => item.id === id)).filter(Boolean)
     : activeNavItems;
 
   return (
-    <aside style={{
-      width: isCollapsed ? '72px' : '240px',
-      backgroundColor: '#ffffff',
-      borderRight: '1px solid #e2e8f0',
-      display: 'flex',
-      flexDirection: 'column',
-      height: '100vh',
-      flexShrink: 0,
-      fontFamily: 'var(--font-sans)',
-      transition: 'width 0.2s cubic-bezier(0.4, 0, 0.2, 1)',
-      position: 'relative',
-      zIndex: 20
-    }}>
+    <aside
+      className={`${isCollapsed ? 'w-[72px]' : 'w-[240px]'} bg-white border-r border-slate-200 flex flex-col h-screen shrink-0 font-sans transition-[width] duration-200 ease-out relative z-20`}
+    >
       {/* Header & Toggle */}
-      <div style={{
-        padding: isCollapsed ? '1rem 0.5rem 0.75rem' : '1.25rem 1rem 0.85rem',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: isCollapsed ? 'center' : 'space-between',
-        borderBottom: '1px solid #f1f5f9',
-        minHeight: '68px'
-      }}>
+      <div
+        className={`${isCollapsed ? 'px-2 pt-4 pb-3 justify-center' : 'px-4 pt-5 pb-3.5 justify-between'} flex items-center border-b border-slate-100 min-h-[68px]`}
+      >
         {!isCollapsed ? (
-          <div style={{ overflow: 'hidden', whiteSpace: 'nowrap' }}>
-            <h1 style={{ fontSize: '0.95rem', fontWeight: 800, color: '#0f172a', margin: 0, letterSpacing: '-0.02em' }}>
+          <div className="overflow-hidden whitespace-nowrap">
+            <h1 className="text-[0.95rem] font-extrabold text-slate-900 m-0 tracking-tight">
               Pharmacy Retail POS
             </h1>
-            <p style={{ fontSize: '11px', color: '#64748b', fontWeight: 600, marginTop: '0.15rem', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+            <p className="text-[11px] text-slate-500 font-semibold mt-0.5 overflow-hidden text-ellipsis">
               {currentShop ? currentShop.shopName : 'Retail Medical Store'}
             </p>
           </div>
         ) : (
-          <div style={{ width: '32px', height: '32px', borderRadius: '8px', backgroundColor: '#0284c7', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#fff', fontWeight: 900, fontSize: '14px' }}>
+          <div className="w-8 h-8 rounded-lg bg-sky-600 flex items-center justify-center text-white font-black text-sm">
             {(currentShop?.shopName || 'RM').slice(0, 2).toUpperCase()}
           </div>
         )}
 
         <button
           onClick={toggleCollapse}
-          title={isCollapsed ? "Expand Sidebar" : "Collapse Sidebar"}
-          style={{
-            background: 'none',
-            border: '1px solid #e2e8f0',
-            borderRadius: '8px',
-            cursor: 'pointer',
-            padding: '0.3rem',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            color: '#64748b',
-            backgroundColor: '#f8fafc',
-            transition: 'all 0.15s ease'
-          }}
-          onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = '#e0f2fe'; e.currentTarget.style.color = '#0284c7'; }}
-          onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = '#f8fafc'; e.currentTarget.style.color = '#64748b'; }}
+          title={isCollapsed ? 'Expand Sidebar' : 'Collapse Sidebar'}
+          className="border border-slate-200 rounded-lg cursor-pointer p-1.5 flex items-center justify-center text-slate-500 bg-slate-50 hover:bg-sky-100 hover:text-sky-600 transition-colors"
         >
           {isCollapsed ? <ChevronRight size={16} /> : <ChevronLeft size={16} />}
         </button>
@@ -123,17 +92,9 @@ export const Sidebar = ({ currentScreen, onNavigate }) => {
 
       {/* Retail Mode Status Badge */}
       {!isCollapsed && (
-        <div style={{ padding: '0.65rem 1rem 0.35rem' }}>
-          <div style={{
-            display: 'flex',
-            alignItems: 'center',
-            backgroundColor: '#ecfdf5',
-            border: '1px solid #a7f3d0',
-            padding: '0.35rem 0.65rem',
-            borderRadius: '8px',
-            justifyContent: 'center'
-          }}>
-            <span style={{ fontSize: '9.5px', color: '#047857', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+        <div className="px-4 pt-2.5 pb-1.5">
+          <div className="flex items-center justify-center bg-emerald-50 border border-emerald-200 px-2.5 py-1.5 rounded-lg">
+            <span className="text-[9.5px] text-emerald-700 font-extrabold uppercase tracking-wider">
               ● RETAIL COUNTER MODE
             </span>
           </div>
@@ -141,54 +102,45 @@ export const Sidebar = ({ currentScreen, onNavigate }) => {
       )}
 
       {/* Navigation Links */}
-      <nav style={{ flex: 1, padding: isCollapsed ? '0.5rem 0.35rem' : '0.35rem 0.65rem', overflowY: 'auto' }}>
-        <ul style={{ listStyle: 'none', display: 'flex', flexDirection: 'column', gap: '0.25rem', padding: 0, margin: 0 }}>
+      <nav className={`flex-1 overflow-y-auto ${isCollapsed ? 'px-1.5 py-2' : 'px-2.5 py-1.5'}`}>
+        <ul className="list-none flex flex-col gap-1 p-0 m-0">
           {visibleNavItems.map((item) => {
             const Icon = item.icon;
             const isActive = currentScreen === item.id;
+            const shortcut = getShortcutForScreen(item.id);
 
             return (
               <li key={item.id}>
                 <button
-                  className={`sidebar-nav-btn ${isActive ? 'active' : ''}`}
+                  className={`sidebar-nav-btn w-full flex items-center rounded-[10px] border-0 text-xs cursor-pointer relative ${
+                    isCollapsed ? 'justify-center py-2.5 px-0' : 'justify-between py-2 px-3'
+                  } ${
+                    isActive
+                      ? 'active bg-sky-100 text-sky-600 font-extrabold border-l-[3px] border-l-sky-600'
+                      : 'bg-transparent text-slate-600 font-medium border-l-[3px] border-l-transparent'
+                  }`}
                   onClick={() => onNavigate(item.id)}
-                  title={isCollapsed ? item.label : undefined}
-                  style={{
-                    width: '100%',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: isCollapsed ? 'center' : 'space-between',
-                    padding: isCollapsed ? '0.65rem 0' : '0.55rem 0.75rem',
-                    borderRadius: '10px',
-                    border: 'none',
-                    borderLeft: isActive && !isCollapsed ? '3px solid #0284c7' : '3px solid transparent',
-                    backgroundColor: isActive ? '#e0f2fe' : 'transparent',
-                    color: isActive ? '#0284c7' : '#475569',
-                    fontWeight: isActive ? 800 : 500,
-                    fontSize: '12px',
-                    cursor: 'pointer',
-                    position: 'relative'
-                  }}
+                  title={isCollapsed ? `${item.label}${shortcut ? ` (${shortcut})` : ''}` : shortcut ? `Shortcut: ${shortcut}` : undefined}
                 >
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
-                    <Icon size={17} color={isActive ? '#0284c7' : '#64748b'} style={{ flexShrink: 0 }} />
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <Icon
+                      size={17}
+                      className={`shrink-0 ${isActive ? 'text-sky-600' : 'text-slate-500'}`}
+                    />
                     {!isCollapsed && (
-                      <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                      <span className="whitespace-nowrap overflow-hidden text-ellipsis">
                         {item.label}
                       </span>
                     )}
                   </div>
 
-                  {!isCollapsed && item.hasBadge && (
-                    <span style={{
-                      fontSize: '9px',
-                      fontWeight: 800,
-                      backgroundColor: isActive ? '#bae6fd' : '#f1f5f9',
-                      color: isActive ? '#0369a1' : '#64748b',
-                      padding: '0.1rem 0.35rem',
-                      borderRadius: '6px',
-                    }}>
-                      {item.hasBadge}
+                  {!isCollapsed && (shortcut || item.hasBadge) && (
+                    <span
+                      className={`text-[9px] font-extrabold px-1.5 py-0.5 rounded-md shrink-0 font-mono ${
+                        isActive ? 'bg-sky-200 text-sky-700' : 'bg-slate-100 text-slate-500'
+                      }`}
+                    >
+                      {shortcut || item.hasBadge}
                     </span>
                   )}
                 </button>
@@ -199,52 +151,27 @@ export const Sidebar = ({ currentScreen, onNavigate }) => {
       </nav>
 
       {/* Footer Profile */}
-      <div style={{
-        padding: isCollapsed ? '0.75rem 0.35rem' : '0.75rem 1rem',
-        borderTop: '1px solid #f1f5f9',
-        backgroundColor: '#fafafa'
-      }}>
+      <div className={`border-t border-slate-100 bg-neutral-50 ${isCollapsed ? 'py-3 px-1.5' : 'py-3 px-4'}`}>
         {!isCollapsed ? (
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
-            <div style={{
-              width: '32px',
-              height: '32px',
-              borderRadius: '8px',
-              backgroundColor: '#e0f2fe',
-              color: '#0284c7',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              fontWeight: 800,
-              fontSize: '11px',
-              flexShrink: 0
-            }}>
+          <div className="flex items-center gap-2.5">
+            <div className="w-8 h-8 rounded-lg bg-sky-100 text-sky-600 flex items-center justify-center font-extrabold text-[11px] shrink-0">
               {(user?.name || 'U').slice(0, 2).toUpperCase()}
             </div>
-            <div style={{ overflow: 'hidden', whiteSpace: 'nowrap' }}>
-              <div style={{ fontSize: '11.5px', fontWeight: 700, color: '#0f172a' }}>{user ? user.name : 'Testing Shop Admin'}</div>
-              <div style={{ fontSize: '10px', color: '#16a34a', display: 'flex', alignItems: 'center', gap: '0.25rem', fontWeight: 600 }}>
-                <span style={{ width: '6px', height: '6px', borderRadius: '50%', backgroundColor: '#16a34a', display: 'inline-block' }}></span>
+            <div className="overflow-hidden whitespace-nowrap">
+              <div className="text-[11.5px] font-bold text-slate-900">
+                {user ? user.name : 'Testing Shop Admin'}
+              </div>
+              <div className="text-[10px] text-green-600 flex items-center gap-1 font-semibold">
+                <span className="w-1.5 h-1.5 rounded-full bg-green-600 inline-block" />
                 {user ? user.role : 'Pharmacist'} • Active
               </div>
             </div>
           </div>
         ) : (
-          <div style={{ display: 'flex', justifyContent: 'center' }}>
-            <div 
+          <div className="flex justify-center">
+            <div
               title={`${user?.name || 'User'} (${user?.role || 'Staff'})`}
-              style={{
-                width: '30px',
-                height: '30px',
-                borderRadius: '8px',
-                backgroundColor: '#e0f2fe',
-                color: '#0284c7',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                fontWeight: 800,
-                fontSize: '10px'
-              }}
+              className="w-[30px] h-[30px] rounded-lg bg-sky-100 text-sky-600 flex items-center justify-center font-extrabold text-[10px]"
             >
               {(user?.name || 'U').slice(0, 2).toUpperCase()}
             </div>

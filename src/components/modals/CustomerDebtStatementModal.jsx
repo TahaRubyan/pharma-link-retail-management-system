@@ -26,57 +26,57 @@ export const CustomerDebtStatementModal = ({ isOpen, onClose, customer, activeCy
     : customer.currentBalance;
 
   return (
-    <div style={{ position: 'fixed', inset: 0, backgroundColor: 'rgba(15, 23, 42, 0.55)', backdropFilter: 'blur(3px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000, fontFamily: 'var(--font-sans)', padding: '1rem' }}>
-      <div className="card" style={{ width: '100%', maxWidth: '880px', padding: '2rem', backgroundColor: '#ffffff', borderRadius: '20px', position: 'relative', maxHeight: '92vh', overflowY: 'auto', border: '1px solid #e2e8f0', boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25)' }}>
+    <div className="modal-overlay fixed inset-0 bg-slate-900/55 backdrop-blur-[3px] flex items-center justify-center z-[1000] font-sans p-4">
+      <div className="card w-full max-w-[880px] p-8 bg-white rounded-[20px] relative max-h-[92vh] overflow-y-auto border border-slate-200 shadow-2xl">
         {/* Controls */}
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem', borderBottom: '1px solid #f1f5f9', paddingBottom: '0.75rem' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-            <FileText size={22} color="#0284c7" />
+        <div className="no-print print:hidden flex justify-between items-center mb-5 border-b border-slate-100 pb-3">
+          <div className="flex items-center gap-2">
+            <FileText size={22} className="text-sky-600" />
             <div>
-              <h3 style={{ fontSize: '16px', fontWeight: 800, margin: 0, color: '#0f172a' }}>
+              <h3 className="text-base font-extrabold m-0 text-slate-900">
                 {isHistoricalCycle ? `Settled Debt Archive Statement (#${activeCycle.cycleId})` : `Active Customer Debt Statement (Khata Statement)`}
               </h3>
-              <div style={{ fontSize: '11px', color: '#64748b' }}>
+              <div className="text-[11px] text-slate-500">
                 Itemized breakdown of all medicine purchases on credit
               </div>
             </div>
           </div>
 
-          <div style={{ display: 'flex', gap: '0.5rem' }}>
-            <button onClick={handlePrint} className="btn btn-primary" style={{ backgroundColor: '#0284c7', fontSize: '12px', padding: '0.45rem 0.85rem', fontWeight: 700, borderRadius: '8px' }}>
+          <div className="flex gap-2 items-center">
+            <button onClick={handlePrint} className="btn btn-primary bg-sky-600 hover:bg-sky-700 text-xs py-2 px-3.5 font-bold rounded-lg">
               <Printer size={14} /> Print A4 Statement
             </button>
-            <button onClick={onClose} style={{ background: 'none', border: 'none', cursor: 'pointer', padding: '0.35rem', borderRadius: '50%', backgroundColor: '#f1f5f9' }}>
-              <X size={18} color="#64748b" />
+            <button onClick={onClose} className="bg-slate-100 border-0 cursor-pointer p-1.5 rounded-full hover:bg-slate-200 transition-colors">
+              <X size={18} className="text-slate-500" />
             </button>
           </div>
         </div>
 
         {/* PRINTABLE DOCUMENT BODY */}
-        <div id="printable-customer-statement" style={{ backgroundColor: '#ffffff', color: '#000000', padding: '1rem', fontFamily: 'system-ui, sans-serif' }}>
+        <div id="printable-customer-statement" className="bg-white text-black p-4 font-sans">
           {/* Header */}
-          <div style={{ borderBottom: '2px solid #000000', paddingBottom: '0.75rem', marginBottom: '1rem', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+          <div className="border-b-2 border-black pb-3 mb-4 flex justify-between items-start">
             <div>
-              <div style={{ fontSize: '18px', fontWeight: 900, textTransform: 'uppercase', letterSpacing: '-0.02em', color: '#0f172a' }}>
+              <div className="text-[18px] font-black uppercase tracking-[-0.02em] text-slate-900">
                 {shopName}
               </div>
-              <div style={{ fontSize: '11px', color: '#334155', fontWeight: 600 }}>
+              <div className="text-[11px] text-slate-700 font-semibold">
                 {shopAddress} | Phone: {shopPhone}
               </div>
-              <div style={{ fontSize: '11px', color: '#334155', fontWeight: 700 }}>
+              <div className="text-[11px] text-slate-700 font-bold">
                 Drug License: {shopDL} | NTN: {shopNTN}
               </div>
             </div>
 
-            <div style={{ textAlign: 'right' }}>
-              <div style={{ fontSize: '13px', fontWeight: 900, color: '#0284c7' }}>
+            <div className="text-right">
+              <div className="text-[13px] font-black text-sky-600">
                 CUSTOMER KHATA & DEBT LEDGER
               </div>
-              <div style={{ fontSize: '11px', fontWeight: 600, color: '#475569' }}>
+              <div className="text-[11px] font-semibold text-slate-600">
                 Statement Date: {new Date().toLocaleDateString('en-GB')}
               </div>
               {isHistoricalCycle && (
-                <div style={{ fontSize: '10px', backgroundColor: '#ecfdf5', color: '#047857', padding: '0.15rem 0.45rem', borderRadius: '4px', fontWeight: 800, marginTop: '0.2rem', display: 'inline-block' }}>
+                <div className="text-[10px] bg-emerald-50 text-emerald-700 py-0.5 px-2 rounded font-extrabold mt-1 inline-block">
                   PAID & SETTLED ✓
                 </div>
               )}
@@ -84,24 +84,24 @@ export const CustomerDebtStatementModal = ({ isOpen, onClose, customer, activeCy
           </div>
 
           {/* Customer Info Card */}
-          <div style={{ backgroundColor: '#f8fafc', border: '1px solid #cbd5e1', padding: '0.85rem', borderRadius: '10px', marginBottom: '1.25rem', display: 'grid', gridTemplateColumns: '1.2fr 1fr', gap: '1rem', fontSize: '11.5px' }}>
+          <div className="bg-slate-50 border border-slate-300 p-3.5 rounded-[10px] mb-5 grid grid-cols-[1.2fr_1fr] gap-4 text-[11.5px]">
             <div>
-              <div style={{ color: '#64748b', fontWeight: 700, fontSize: '10px', textTransform: 'uppercase' }}>Customer Profile:</div>
-              <div style={{ fontSize: '14px', fontWeight: 800, color: '#0f172a', marginTop: '0.15rem' }}>{customer.name}</div>
+              <div className="text-slate-500 font-bold text-[10px] uppercase">Customer Profile:</div>
+              <div className="text-sm font-extrabold text-slate-900 mt-0.5">{customer.name}</div>
               <div>Phone: <strong>{customer.phone}</strong></div>
               <div>Address: {customer.address || 'Local Area'}</div>
               <div>CNIC: {customer.cnic || '-'}</div>
             </div>
 
-            <div style={{ textAlign: 'right', display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
-              <div style={{ color: '#64748b', fontWeight: 700, fontSize: '10px', textTransform: 'uppercase' }}>
+            <div className="text-right flex flex-col justify-center">
+              <div className="text-slate-500 font-bold text-[10px] uppercase">
                 {isHistoricalCycle ? 'Settled Payment Total:' : 'Current Outstanding Balance:'}
               </div>
-              <div style={{ fontSize: '22px', fontWeight: 900, color: isHistoricalCycle ? '#16a34a' : '#dc2626', marginTop: '0.2rem' }}>
+              <div className={`text-[22px] font-black mt-1 ${isHistoricalCycle ? 'text-green-600' : 'text-red-600'}`}>
                 Rs. {totalAmount.toFixed(2)}
               </div>
               {!isHistoricalCycle && (
-                <div style={{ fontSize: '10px', color: '#0284c7', fontWeight: 600 }}>
+                <div className="text-[10px] text-sky-600 font-semibold">
                   Khata Status: Active Unpaid Purchases
                 </div>
               )}
@@ -109,34 +109,34 @@ export const CustomerDebtStatementModal = ({ isOpen, onClose, customer, activeCy
           </div>
 
           {/* ITEM TRANSACTIONS TABLE */}
-          <div style={{ marginBottom: '1.5rem' }}>
-            <div style={{ fontSize: '12px', fontWeight: 800, color: '#0f172a', marginBottom: '0.5rem', borderBottom: '1px solid #e2e8f0', paddingBottom: '0.35rem' }}>
+          <div className="mb-6">
+            <div className="text-xs font-extrabold text-slate-900 mb-2 border-b border-slate-200 pb-1.5">
               Itemized Medicines & Purchases Breakdown
             </div>
 
             {!isHistoricalCycle ? (
               // Active Unpaid Transactions
               transactions.length === 0 ? (
-                <div style={{ padding: '2rem', textAlign: 'center', color: '#94a3b8', fontStyle: 'italic' }}>
+                <div className="p-8 text-center text-slate-400 italic">
                   No unpaid credit purchases. Khata balance is currently clear (Rs. 0.00).
                 </div>
               ) : (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+                <div className="flex flex-col gap-4">
                   {transactions.map((tx, tIdx) => (
-                    <div key={tIdx} style={{ border: '1px solid #e2e8f0', borderRadius: '8px', overflow: 'hidden' }}>
-                      <div style={{ backgroundColor: '#f1f5f9', padding: '0.45rem 0.75rem', display: 'flex', justifyContent: 'space-between', fontSize: '11px', fontWeight: 700, borderBottom: '1px solid #cbd5e1' }}>
+                    <div key={tIdx} className="border border-slate-200 rounded-lg overflow-hidden">
+                      <div className="bg-slate-100 py-2 px-3 flex justify-between text-[11px] font-bold border-b border-slate-300">
                         <span>Bill #{tx.invoiceNo} • Date: {tx.date} {tx.time}</span>
-                        <span>Bill Amount: <strong style={{ color: '#0284c7' }}>Rs. {Number(tx.netTotal).toFixed(2)}</strong></span>
+                        <span>Bill Amount: <strong className="text-sky-600">Rs. {Number(tx.netTotal).toFixed(2)}</strong></span>
                       </div>
 
-                      <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '10.5px', textAlign: 'left' }}>
+                      <table className="w-full border-collapse text-[10.5px] text-left">
                         <thead>
-                          <tr style={{ backgroundColor: '#f8fafc', borderBottom: '1px solid #cbd5e1', color: '#475569' }}>
-                            <th style={{ padding: '0.4rem 0.6rem', width: '35px' }}>#</th>
-                            <th style={{ padding: '0.4rem 0.6rem' }}>Medicine Name</th>
-                            <th style={{ padding: '0.4rem 0.6rem', textAlign: 'center' }}>Qty</th>
-                            <th style={{ padding: '0.4rem 0.6rem', textAlign: 'right' }}>Unit Rate</th>
-                            <th style={{ padding: '0.4rem 0.6rem', textAlign: 'right' }}>Total (Rs.)</th>
+                          <tr className="bg-slate-50 border-b border-slate-300 text-slate-600">
+                            <th className="py-1.5 px-2.5 w-[35px]">#</th>
+                            <th className="py-1.5 px-2.5">Medicine Name</th>
+                            <th className="py-1.5 px-2.5 text-center">Qty</th>
+                            <th className="py-1.5 px-2.5 text-right">Unit Rate</th>
+                            <th className="py-1.5 px-2.5 text-right">Total (Rs.)</th>
                           </tr>
                         </thead>
                         <tbody>
@@ -145,12 +145,12 @@ export const CustomerDebtStatementModal = ({ isOpen, onClose, customer, activeCy
                             const price = Number(item.unitPrice || item.price || item.boxPrice || 10);
                             const lineTot = Number(item.total || (q * price));
                             return (
-                              <tr key={iIdx} style={{ borderBottom: '1px solid #f1f5f9' }}>
-                                <td style={{ padding: '0.4rem 0.6rem', color: '#64748b' }}>{iIdx + 1}</td>
-                                <td style={{ padding: '0.4rem 0.6rem', fontWeight: 700 }}>{item.name || item.brandName}</td>
-                                <td style={{ padding: '0.4rem 0.6rem', textAlign: 'center', fontWeight: 600 }}>{q} {item.unitSelection || 'Units'}</td>
-                                <td style={{ padding: '0.4rem 0.6rem', textAlign: 'right' }}>Rs. {price.toFixed(2)}</td>
-                                <td style={{ padding: '0.4rem 0.6rem', textAlign: 'right', fontWeight: 800, color: '#0f172a' }}>Rs. {lineTot.toFixed(2)}</td>
+                              <tr key={iIdx} className="border-b border-slate-100">
+                                <td className="py-1.5 px-2.5 text-slate-500">{iIdx + 1}</td>
+                                <td className="py-1.5 px-2.5 font-bold">{item.name || item.brandName}</td>
+                                <td className="py-1.5 px-2.5 text-center font-semibold">{q} {item.unitSelection || 'Units'}</td>
+                                <td className="py-1.5 px-2.5 text-right">Rs. {price.toFixed(2)}</td>
+                                <td className="py-1.5 px-2.5 text-right font-extrabold text-slate-900">Rs. {lineTot.toFixed(2)}</td>
                               </tr>
                             );
                           })}
@@ -162,22 +162,22 @@ export const CustomerDebtStatementModal = ({ isOpen, onClose, customer, activeCy
               )
             ) : (
               // Historical Settled Cycle Items Table
-              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '10.5px', textAlign: 'left', border: '1px solid #e2e8f0' }}>
+              <table className="w-full border-collapse text-[10.5px] text-left border border-slate-200">
                 <thead>
-                  <tr style={{ backgroundColor: '#f1f5f9', borderBottom: '1px solid #cbd5e1', color: '#475569' }}>
-                    <th style={{ padding: '0.45rem', width: '35px' }}>#</th>
-                    <th style={{ padding: '0.45rem' }}>Medicine / Item Name</th>
-                    <th style={{ padding: '0.45rem', textAlign: 'center' }}>Qty</th>
-                    <th style={{ padding: '0.45rem', textAlign: 'right' }}>Total (Rs.)</th>
+                  <tr className="bg-slate-100 border-b border-slate-300 text-slate-600">
+                    <th className="p-2 w-[35px]">#</th>
+                    <th className="p-2">Medicine / Item Name</th>
+                    <th className="p-2 text-center">Qty</th>
+                    <th className="p-2 text-right">Total (Rs.)</th>
                   </tr>
                 </thead>
                 <tbody>
                   {cycleItems.map((item, iIdx) => (
-                    <tr key={iIdx} style={{ borderBottom: '1px solid #f1f5f9' }}>
-                      <td style={{ padding: '0.45rem', color: '#64748b' }}>{iIdx + 1}</td>
-                      <td style={{ padding: '0.45rem', fontWeight: 700 }}>{item.name || item.brandName}</td>
-                      <td style={{ padding: '0.45rem', textAlign: 'center' }}>{item.qty || 1} {item.unitSelection || 'Units'}</td>
-                      <td style={{ padding: '0.45rem', textAlign: 'right', fontWeight: 700 }}>Rs. {Number(item.total || (item.qty * 10)).toFixed(2)}</td>
+                    <tr key={iIdx} className="border-b border-slate-100">
+                      <td className="p-2 text-slate-500">{iIdx + 1}</td>
+                      <td className="p-2 font-bold">{item.name || item.brandName}</td>
+                      <td className="p-2 text-center">{item.qty || 1} {item.unitSelection || 'Units'}</td>
+                      <td className="p-2 text-right font-bold">Rs. {Number(item.total || (item.qty * 10)).toFixed(2)}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -186,19 +186,19 @@ export const CustomerDebtStatementModal = ({ isOpen, onClose, customer, activeCy
           </div>
 
           {/* TOTAL SUMMARY & SIGNATURE BLOCK */}
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', borderTop: '2px dashed #cbd5e1', paddingTop: '1.25rem', marginTop: '1.5rem' }}>
+          <div className="flex justify-between items-end border-t-2 border-dashed border-slate-300 pt-5 mt-6">
             <div>
-              <div style={{ borderBottom: '1px solid #000', width: '180px', marginBottom: '0.25rem' }}></div>
-              <div style={{ fontSize: '10px', fontWeight: 700, color: '#334155' }}>Customer Signature / Verification</div>
+              <div className="border-b border-black w-[180px] mb-1"></div>
+              <div className="text-[10px] font-bold text-slate-700">Customer Signature / Verification</div>
             </div>
 
-            <div style={{ textAlign: 'right' }}>
-              <div style={{ fontSize: '12px', fontWeight: 800, color: '#475569' }}>NET OUTSTANDING TOTAL:</div>
-              <div style={{ fontSize: '20px', fontWeight: 900, color: isHistoricalCycle ? '#16a34a' : '#0284c7' }}>
+            <div className="text-right">
+              <div className="text-xs font-extrabold text-slate-600">NET OUTSTANDING TOTAL:</div>
+              <div className={`text-[20px] font-black ${isHistoricalCycle ? 'text-green-600' : 'text-sky-600'}`}>
                 Rs. {totalAmount.toFixed(2)}
               </div>
-              <div style={{ borderBottom: '1px solid #000', width: '180px', marginTop: '1.25rem', marginBottom: '0.25rem', marginLeft: 'auto' }}></div>
-              <div style={{ fontSize: '10px', fontWeight: 700, color: '#334155' }}>Authorized Medical Store Signature & Seal</div>
+              <div className="border-b border-black w-[180px] mt-5 mb-1 ml-auto"></div>
+              <div className="text-[10px] font-bold text-slate-700">Authorized Medical Store Signature & Seal</div>
             </div>
           </div>
         </div>

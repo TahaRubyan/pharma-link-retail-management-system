@@ -59,24 +59,32 @@ export const EditBatchModal = ({ isOpen, medicine, batch, onClose, onSave }) => 
   const formula = medicine?.formula || medicine?.genericFormula || '';
 
   return (
-    <div style={{ position: 'fixed', inset: 0, backgroundColor: 'rgba(15, 23, 42, 0.45)', backdropFilter: 'blur(3px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000, fontFamily: 'var(--font-sans)', padding: '1rem' }}>
-      <div className="card" style={{ width: '100%', maxWidth: '520px', padding: '1.75rem', backgroundColor: '#ffffff', borderRadius: '18px', position: 'relative', boxShadow: '0 20px 40px -15px rgba(15, 23, 42, 0.25)', border: '1px solid #e2e8f0' }}>
-        <button onClick={onClose} style={{ position: 'absolute', right: '1.25rem', top: '1.25rem', background: 'none', border: 'none', cursor: 'pointer', padding: '0.2rem', borderRadius: '50%', backgroundColor: '#f8fafc' }}>
-          <X size={18} color="#64748B" />
+    <div
+      role="dialog"
+      aria-modal="true"
+      className="modal-overlay fixed inset-0 z-[1000] flex items-center justify-center bg-slate-900/45 backdrop-blur-xs p-4 font-sans"
+    >
+      <div className="card relative w-full max-w-[520px] rounded-[18px] border border-slate-200 bg-white p-7 shadow-2xl">
+        <button
+          onClick={onClose}
+          aria-label="Close modal"
+          className="absolute top-5 right-5 cursor-pointer rounded-full bg-slate-50 p-1 text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-700"
+        >
+          <X size={18} />
         </button>
 
-        <div style={{ marginBottom: '1.25rem', borderBottom: '1px solid #f1f5f9', paddingBottom: '0.65rem' }}>
-          <h3 className="section-title" style={{ fontSize: '17px', display: 'flex', alignItems: 'center', gap: '0.4rem', color: '#0284c7' }}>
-            <Layers size={18} color="#0284c7" /> Edit Batch Details & Lot Number
+        <div className="mb-5 border-b border-slate-100 pb-2.5">
+          <h3 className="flex items-center gap-1.5 text-[17px] font-extrabold text-sky-600">
+            <Layers size={18} className="text-sky-600" /> Edit Batch Details &amp; Lot Number
           </h3>
-          <p className="subtext" style={{ marginTop: '0.15rem' }}>
-            {medName} {formula ? `(${formula})` : ''} • Item Code: <strong>{medCode}</strong>
+          <p className="mt-0.5 text-xs text-slate-500">
+            {medName} {formula ? `(${formula})` : ''} • Item Code: <strong className="text-slate-800">{medCode}</strong>
           </p>
         </div>
 
-        <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
+        <form onSubmit={handleSubmit} className="flex flex-col gap-3.5">
           <div>
-            <label className="subtext" style={{ fontWeight: 700, display: 'block', marginBottom: '0.2rem', color: '#0f172a' }}>
+            <label className="mb-1 block text-xs font-bold text-slate-900">
               Batch Number / Lot # (Strict PO Match) *:
             </label>
             <input
@@ -84,18 +92,18 @@ export const EditBatchModal = ({ isOpen, medicine, batch, onClose, onSave }) => 
               value={batchNo}
               onChange={(e) => setBatchNo(e.target.value)}
               placeholder="e.g. EN-2602, B-334, LOT-981"
-              style={{ width: '100%', padding: '0.55rem 0.75rem', borderRadius: '10px', border: '2px solid #0284c7', fontSize: '13px', fontWeight: 800, fontFamily: 'var(--font-mono)', outline: 'none', backgroundColor: '#f0f9ff' }}
+              className="w-full rounded-[10px] border-2 border-sky-600 bg-sky-50 px-3 py-2 font-mono text-[13px] font-extrabold text-slate-900 outline-none focus:ring-2 focus:ring-sky-500/20"
               required
               autoFocus
             />
-            <span style={{ fontSize: '10.5px', color: '#0284c7', display: 'block', marginTop: '0.2rem' }}>
+            <span className="mt-1 block text-[10.5px] text-sky-600">
               This batch number will appear identically in Stock, POS billing, and on generated A4/Thermal invoices.
             </span>
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
+          <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="subtext" style={{ fontWeight: 600, display: 'block', marginBottom: '0.2rem', color: '#334155' }}>
+              <label className="mb-1 block text-xs font-semibold text-slate-700">
                 Expiry Date (MM-YYYY) *:
               </label>
               <input
@@ -103,13 +111,13 @@ export const EditBatchModal = ({ isOpen, medicine, batch, onClose, onSave }) => 
                 value={expiryDate}
                 onChange={(e) => setExpiryDate(e.target.value)}
                 placeholder="MM-YYYY e.g. 12-2028"
-                style={{ width: '100%', padding: '0.5rem 0.75rem', borderRadius: '10px', border: '1px solid #cbd5e1', fontSize: '12px', fontWeight: 700, fontFamily: 'var(--font-mono)', outline: 'none' }}
+                className="w-full rounded-[10px] border border-slate-300 px-3 py-2 font-mono text-xs font-bold text-slate-900 outline-none focus:border-sky-600"
                 required
               />
             </div>
 
             <div>
-              <label className="subtext" style={{ fontWeight: 600, display: 'block', marginBottom: '0.2rem', color: '#334155' }}>
+              <label className="mb-1 block text-xs font-semibold text-slate-700">
                 Available Box Stock *:
               </label>
               <input
@@ -118,15 +126,15 @@ export const EditBatchModal = ({ isOpen, medicine, batch, onClose, onSave }) => 
                 step="any"
                 value={boxStock}
                 onChange={(e) => setBoxStock(e.target.value)}
-                style={{ width: '100%', padding: '0.5rem 0.75rem', borderRadius: '10px', border: '1px solid #cbd5e1', fontSize: '12px', fontWeight: 700, outline: 'none' }}
+                className="w-full rounded-[10px] border border-slate-300 px-3 py-2 text-xs font-bold text-slate-900 outline-none focus:border-sky-600"
                 required
               />
             </div>
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
+          <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="subtext" style={{ fontWeight: 600, display: 'block', marginBottom: '0.2rem', color: '#334155' }}>
+              <label className="mb-1 block text-xs font-semibold text-slate-700">
                 Purchase Cost / Box (Rs.) *:
               </label>
               <input
@@ -134,13 +142,13 @@ export const EditBatchModal = ({ isOpen, medicine, batch, onClose, onSave }) => 
                 step="any"
                 value={purchaseCost}
                 onChange={(e) => setPurchaseCost(e.target.value)}
-                style={{ width: '100%', padding: '0.5rem 0.75rem', borderRadius: '10px', border: '1px solid #cbd5e1', fontSize: '12px', fontWeight: 700, outline: 'none' }}
+                className="w-full rounded-[10px] border border-slate-300 px-3 py-2 text-xs font-bold text-slate-900 outline-none focus:border-sky-600"
                 required
               />
             </div>
 
             <div>
-              <label className="subtext" style={{ fontWeight: 600, display: 'block', marginBottom: '0.2rem', color: '#334155' }}>
+              <label className="mb-1 block text-xs font-semibold text-slate-700">
                 Trade Base Rate / Price (Rs.) *:
               </label>
               <input
@@ -148,14 +156,14 @@ export const EditBatchModal = ({ isOpen, medicine, batch, onClose, onSave }) => 
                 step="any"
                 value={boxPrice}
                 onChange={(e) => setBoxPrice(e.target.value)}
-                style={{ width: '100%', padding: '0.5rem 0.75rem', borderRadius: '10px', border: '1px solid #cbd5e1', fontSize: '12px', fontWeight: 700, outline: 'none' }}
+                className="w-full rounded-[10px] border border-slate-300 px-3 py-2 text-xs font-bold text-slate-900 outline-none focus:border-sky-600"
                 required
               />
             </div>
           </div>
 
           <div>
-            <label className="subtext" style={{ fontWeight: 600, display: 'block', marginBottom: '0.2rem', color: '#334155' }}>
+            <label className="mb-1 block text-xs font-semibold text-slate-700">
               Physical Shelf / Rack Location:
             </label>
             <input
@@ -163,25 +171,23 @@ export const EditBatchModal = ({ isOpen, medicine, batch, onClose, onSave }) => 
               value={rackLocation}
               onChange={(e) => setRackLocation(e.target.value)}
               placeholder="e.g. Rack B-04 / Shelf 2"
-              style={{ width: '100%', padding: '0.5rem 0.75rem', borderRadius: '10px', border: '1px solid #cbd5e1', fontSize: '12px', outline: 'none' }}
+              className="w-full rounded-[10px] border border-slate-300 px-3 py-2 text-xs text-slate-900 outline-none focus:border-sky-600"
             />
           </div>
 
-          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.65rem', marginTop: '0.5rem', paddingTop: '0.85rem', borderTop: '1px solid #f1f5f9' }}>
+          <div className="mt-2 flex justify-end gap-2.5 border-t border-slate-100 pt-3.5">
             <button
               type="button"
               onClick={onClose}
-              className="btn btn-outline"
-              style={{ padding: '0.5rem 1rem', fontSize: '12px', borderRadius: '8px' }}
+              className="btn btn-outline rounded-lg px-4 py-2 text-xs"
             >
               Cancel
             </button>
             <button
               type="submit"
-              className="btn btn-primary"
-              style={{ padding: '0.5rem 1.25rem', fontSize: '12px', borderRadius: '8px', backgroundColor: '#0284c7', display: 'inline-flex', alignItems: 'center', gap: '0.4rem', fontWeight: 700 }}
+              className="btn btn-primary inline-flex items-center gap-1.5 rounded-lg bg-sky-600 px-5 py-2 text-xs font-bold hover:bg-sky-700"
             >
-              <CheckCircle size={14} /> Update Batch & Sync
+              <CheckCircle size={14} /> Update Batch &amp; Sync
             </button>
           </div>
         </form>

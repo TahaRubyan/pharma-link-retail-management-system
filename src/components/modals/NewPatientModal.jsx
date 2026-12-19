@@ -34,85 +34,92 @@ export const NewPatientModal = ({ isOpen, onClose }) => {
   };
 
   return (
-    <div style={{ position: 'fixed', inset: 0, backgroundColor: 'rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000 }}>
-      <div className="card" style={{ width: '90%', maxWidth: '500px', padding: '1.5rem', position: 'relative' }}>
-        <button onClick={onClose} style={{ position: 'absolute', right: '1rem', top: '1rem', background: 'none', border: 'none', cursor: 'pointer' }}>
+    <div
+      role="dialog"
+      aria-modal="true"
+      className="modal-overlay fixed inset-0 z-[1000] flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4 font-sans"
+    >
+      <div className="card relative w-[90%] max-w-[500px] p-6 shadow-2xl">
+        <button
+          onClick={onClose}
+          aria-label="Close modal"
+          className="absolute top-4 right-4 cursor-pointer rounded-full p-1 text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-700"
+        >
           <X size={20} />
         </button>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', marginBottom: '1rem' }}>
-          <UserPlus size={24} color="#10B981" />
-          <h2 style={{ fontSize: '1.25rem', fontWeight: 800 }}>New Patient Registration</h2>
+        <div className="mb-4 flex items-center gap-2.5">
+          <UserPlus size={24} className="text-emerald-500" />
+          <h2 className="text-xl font-extrabold text-slate-900">New Patient Registration</h2>
         </div>
 
-        <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
+        <form onSubmit={handleSubmit} className="flex flex-col gap-3.5">
           <div>
-            <label style={{ fontSize: '0.8rem', fontWeight: 700, display: 'block', marginBottom: '0.2rem' }}>Patient Name *:</label>
+            <label className="mb-1 block text-xs font-bold text-slate-700">Patient Name *:</label>
             <input
               type="text"
               placeholder="e.g. Muhammad Ali"
               value={name}
               onChange={(e) => setName(e.target.value)}
-              style={{ width: '100%', padding: '0.5rem', borderRadius: '4px', border: '1px solid var(--color-border)' }}
+              className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm text-slate-900 outline-none focus:border-emerald-500"
               required
             />
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
+          <div className="grid grid-cols-2 gap-3">
             <div>
-              <label style={{ fontSize: '0.8rem', fontWeight: 700, display: 'block', marginBottom: '0.2rem' }}>Age (Years) *:</label>
+              <label className="mb-1 block text-xs font-bold text-slate-700">Age (Years) *:</label>
               <input
                 type="number"
                 placeholder="e.g. 45"
                 value={age}
                 onChange={(e) => setAge(e.target.value)}
-                style={{ width: '100%', padding: '0.5rem', borderRadius: '4px', border: '1px solid var(--color-border)' }}
+                className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm text-slate-900 outline-none focus:border-emerald-500"
                 required
               />
             </div>
 
             <div>
-              <label style={{ fontSize: '0.8rem', fontWeight: 700, display: 'block', marginBottom: '0.2rem' }}>Phone Number *:</label>
+              <label className="mb-1 block text-xs font-bold text-slate-700">Phone Number *:</label>
               <input
                 type="text"
                 placeholder="e.g. 0300-1234567"
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
-                style={{ width: '100%', padding: '0.5rem', borderRadius: '4px', border: '1px solid var(--color-border)' }}
+                className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm text-slate-900 outline-none focus:border-emerald-500"
                 required
               />
             </div>
           </div>
 
           <div>
-            <label style={{ fontSize: '0.8rem', fontWeight: 700, display: 'block', marginBottom: '0.2rem' }}>Prescribing Doctor Name *:</label>
+            <label className="mb-1 block text-xs font-bold text-slate-700">Prescribing Doctor Name *:</label>
             <input
               type="text"
               placeholder="e.g. Dr. Aamir Khan (PMC-45812)"
               value={prescribingDoctor}
               onChange={(e) => setPrescribingDoctor(e.target.value)}
-              style={{ width: '100%', padding: '0.5rem', borderRadius: '4px', border: '1px solid var(--color-border)' }}
+              className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm text-slate-900 outline-none focus:border-emerald-500"
               required
             />
           </div>
 
           <div>
-            <label style={{ fontSize: '0.8rem', fontWeight: 700, display: 'block', marginBottom: '0.2rem' }}>Address (Optional):</label>
+            <label className="mb-1 block text-xs font-bold text-slate-700">Address (Optional):</label>
             <input
               type="text"
               placeholder="e.g. House 45, Street 8, F-7/2, Islamabad"
               value={address}
               onChange={(e) => setAddress(e.target.value)}
-              style={{ width: '100%', padding: '0.5rem', borderRadius: '4px', border: '1px solid var(--color-border)' }}
+              className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm text-slate-900 outline-none focus:border-emerald-500"
             />
           </div>
 
           <button
             type="submit"
-            className="btn btn-primary"
-            style={{ width: '100%', padding: '0.85rem', fontWeight: 800, backgroundColor: '#10B981', color: '#FFF', marginTop: '0.5rem' }}
+            className="btn btn-primary mt-2 w-full bg-emerald-500 py-3.5 text-sm font-extrabold text-white hover:bg-emerald-600"
           >
-            <CheckCircle size={18} /> [Save & Confirm Patient]
+            <CheckCircle size={18} /> [Save &amp; Confirm Patient]
           </button>
         </form>
       </div>

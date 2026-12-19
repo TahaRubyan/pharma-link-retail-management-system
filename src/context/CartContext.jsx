@@ -3,6 +3,7 @@ import { useInventory } from './InventoryContext';
 import { useSales } from './SalesContext';
 import { AuthContext } from './AuthContext';
 import { storageManager } from '../services/storageManager';
+import { roundMoney, toPaisa, fromPaisa, safeSub } from '../utils/arithmetic';
 
 const CartContext = createContext();
 
@@ -43,7 +44,7 @@ export const CartProvider = ({ children }) => {
     storageManager.safeSetItem(`pharmalink_${activeTenantId}_pos_doc`, doctorName);
   }, [doctorName, activeTenantId]);
 
-  const round2 = (num) => Math.round((Number(num || 0) + Number.EPSILON) * 100) / 100;
+  const round2 = (num) => roundMoney(num);
 
   const getTaxSettings = useCallback(() => {
     try {
@@ -354,22 +355,24 @@ export const CartProvider = ({ children }) => {
   };
 
   const calculations = useMemo(() => {
-    const subtotal = cart.reduce((sum, item) => {
-      const rate = Number(item.boxPrice || item.price || item.unitPrice || 0);
-      const q = Number(item.qty || item.quantity || 1);
-      return sum + (rate * q);
+    const subtotalPaisa = cart.reduce((sum, item) => {
+      const rate = Math.max(0, Number(item.boxPrice || item.price || item.unitPrice || 0) || 0);
+      const q = Math.max(0, Number(item.qty || item.quantity || 1) || 0);
+      return sum + toPaisa(roundMoney(rate * q));
     }, 0);
+    const subtotal = fromPaisa(subtotalPaisa);
 
+    const safeDiscVal = Math.max(0, Number(discountValue) || 0);
     let discountAmount = 0;
     if (discountType === 'percentage') {
-      discountAmount = (subtotal * (Number(discountValue) || 0)) / 100;
+      discountAmount = roundMoney((subtotal * Math.min(100, safeDiscVal)) / 100);
     } else {
-      discountAmount = Math.min(subtotal, Number(discountValue) || 0);
+      discountAmount = Math.min(subtotal, roundMoney(safeDiscVal));
     }
 
-    const netTotal = Math.max(0, subtotal - discountAmount);
-    const tendered = Number(cashTendered) || 0;
-    const change = Math.max(0, tendered - netTotal);
+    const netTotal = Math.max(0, safeSub(subtotal, discountAmount));
+    const tendered = Math.max(0, roundMoney(cashTendered));
+    const change = tendered > netTotal ? safeSub(tendered, netTotal) : 0;
 
     return {
       subtotal,

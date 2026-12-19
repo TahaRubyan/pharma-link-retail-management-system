@@ -1,5 +1,5 @@
-// PharmaLink Offline-First Service Worker
-const CACHE_NAME = 'pharmalink-cache-v1';
+// Retail Medical Store POS — Offline-First Production Service Worker
+const CACHE_NAME = 'pharmalink-retail-cache-v2';
 const STATIC_ASSETS = [
   '/',
   '/index.html',
@@ -28,30 +28,48 @@ self.addEventListener('activate', (event) => {
 });
 
 self.addEventListener('fetch', (event) => {
+  const url = new URL(event.request.url);
+
+  // Never intercept cross-origin requests or Vite dev / HMR endpoints
+  if (
+    url.origin !== self.location.origin ||
+    url.pathname.startsWith('/@') ||
+    url.pathname.startsWith('/src/') ||
+    url.pathname.includes('node_modules')
+  ) {
+    return;
+  }
+
+  // Network-first for navigations so fresh deploys load immediately, with offline fallback
   if (event.request.mode === 'navigate') {
     event.respondWith(
-      fetch(event.request).catch(() => caches.match('/index.html'))
+      fetch(event.request)
+        .then((response) => {
+          const clone = response.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put('/index.html', clone));
+          return response;
+        })
+        .catch(() => caches.match('/index.html'))
     );
     return;
   }
 
+  // Network-first for static assets with cache fallback when offline
   event.respondWith(
-    caches.match(event.request).then((cachedResponse) => {
-      if (cachedResponse) {
-        return cachedResponse;
-      }
-      return fetch(event.request).then((networkResponse) => {
-        if (!networkResponse || networkResponse.status !== 200 || networkResponse.type !== 'basic') {
-          return networkResponse;
+    fetch(event.request)
+      .then((networkResponse) => {
+        if (networkResponse && networkResponse.status === 200 && networkResponse.type === 'basic') {
+          const responseToCache = networkResponse.clone();
+          caches.open(CACHE_NAME).then((cache) => {
+            cache.put(event.request, responseToCache);
+          });
         }
-        const responseToCache = networkResponse.clone();
-        caches.open(CACHE_NAME).then((cache) => {
-          cache.put(event.request, responseToCache);
-        });
         return networkResponse;
-      }).catch(() => {
-        return cachedResponse || new Response('Offline', { status: 503, statusText: 'Service Unavailable' });
-      });
-    })
+      })
+      .catch(() => {
+        return caches.match(event.request).then(
+          (cached) => cached || new Response('Offline', { status: 503, statusText: 'Service Unavailable' })
+        );
+      })
   );
 });

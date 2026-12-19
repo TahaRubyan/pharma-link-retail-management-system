@@ -1,7 +1,8 @@
 /**
  * Master Unified Test Runner & Quality Dashboard for PharmaLink ERP & POS
- * Aggregates all 10 testing dimensions:
- * Unit, Integration, E2E, Interface, Cross-Browser, Responsive, Visual Regression, Performance, Usability, Accessibility.
+ * Aggregates all 12 testing dimensions:
+ * Unit, Integration, E2E, Interface, Cross-Browser, Responsive, Visual Regression,
+ * Performance, Usability, Accessibility, Heavy-Load Math, and Excel Stock Import.
  */
 
 import { runUnitTests } from './unit.test.js';
@@ -14,9 +15,12 @@ import { runVisualRegressionTests } from './visual-regression.test.js';
 import { runPerformanceTests } from './performance.test.js';
 import { runUsabilityTests } from './usability.test.js';
 import { runAccessibilityTests } from './accessibility.test.js';
+import { runHeavyLoadTests } from './heavy-load.test.js';
+import { runExcelImportTests } from './excel-import.test.js';
+import { runKeyboardAndOpsTests } from './keyboard-and-ops.test.js';
 
 console.log('================================================================================');
-console.log(' 🏥 RETAIL MEDICAL STORE POS - 10-DIMENSION QUALITY & VERIFICATION SUITE');
+console.log(' 🏥 RETAIL MEDICAL STORE POS - 13-DIMENSION QUALITY & HEAVY-LOAD SUITE');
 console.log('================================================================================\n');
 
 const startTime = performance.now();
@@ -32,6 +36,9 @@ const suites = [
   { name: '8. PERFORMANCE', run: runPerformanceTests, desc: 'Search latency <15ms, cart math <5ms, bundle budget' },
   { name: '9. USABILITY (UX)', run: runUsabilityTests, desc: 'Click efficiency, field guidance, empty states, hotkeys' },
   { name: '10. ACCESSIBILITY', run: runAccessibilityTests, desc: 'WCAG 2.1 AA compliance, ARIA names, keyboard focus' },
+  { name: '11. HEAVY-LOAD & MATH', run: runHeavyLoadTests, desc: '100k arithmetic ops, 25k batches, 5k carts, sample audit' },
+  { name: '12. EXCEL IMPORT & BULK', run: runExcelImportTests, desc: '.xlsx parsing, mapping, dates, tally, 1k-item atomic bulk' },
+  { name: '13. KEYBOARD & AUDIT', run: runKeyboardAndOpsTests, desc: 'Alt/Ctrl chords, safe returns, audit log filter & CSV' },
 ];
 
 const results = [];
@@ -40,7 +47,7 @@ let totalFailed = 0;
 
 for (const suite of suites) {
   try {
-    const res = suite.run();
+    const res = await suite.run();
     results.push({ name: suite.name, desc: suite.desc, ...res });
     totalPassed += res.passedCount;
     totalFailed += res.failedCount;
@@ -57,7 +64,7 @@ console.log('===================================================================
 console.log(' 📊 EXECUTIVE QUALITY & VERIFICATION SUMMARY REPORT');
 console.log('================================================================================');
 
-results.forEach((r, idx) => {
+results.forEach((r) => {
   const status = r.failedCount === 0 ? '✅ PASS' : '❌ FAIL';
   const paddedName = r.name.padEnd(24, ' ');
   const counts = `${r.passedCount} Passed, ${r.failedCount} Failed`.padEnd(22, ' ');

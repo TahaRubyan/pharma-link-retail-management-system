@@ -32,15 +32,19 @@ export const StockOverrideModal = ({ isOpen, onClose, product, batch }) => {
         icon={ShieldAlert}
         maxWidth="480px"
       >
-        <div style={{ padding: '1rem', textAlign: 'center', color: 'var(--color-danger-text)' }}>
-          <Lock size={48} style={{ marginBottom: '1rem', opacity: 0.8 }} />
-          <h4 style={{ fontSize: '1.1rem', fontWeight: 800, marginBottom: '0.5rem' }}>
+        <div className="p-4 text-center text-red-700">
+          <Lock size={48} className="mx-auto mb-4 opacity-80" />
+          <h4 className="mb-2 text-lg font-extrabold">
             Admin Authorization Required
           </h4>
-          <p style={{ fontSize: '0.85rem', color: 'var(--color-text-muted)', marginBottom: '1.5rem' }}>
+          <p className="mb-6 text-[13.5px] text-slate-500">
             Cashiers are not permitted to manually override batch stock levels. Please contact the Managing Pharmacist or Administrator.
           </p>
-          <button className="btn btn-secondary" onClick={onClose}>
+          <button
+            type="button"
+            className="inline-flex items-center justify-center rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-50"
+            onClick={onClose}
+          >
             Close
           </button>
         </div>
@@ -76,56 +80,44 @@ export const StockOverrideModal = ({ isOpen, onClose, product, batch }) => {
       icon={Edit}
       maxWidth="540px"
     >
-      <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+      <form onSubmit={handleSubmit} className="flex flex-col gap-5">
         {/* Info Box */}
-        <div
-          style={{
-            backgroundColor: 'var(--color-background)',
-            border: '1px solid var(--color-border)',
-            borderRadius: 'var(--radius-md)',
-            padding: '0.875rem 1rem',
-            display: 'flex',
-            flexDirection: 'column',
-            gap: '0.4rem'
-          }}
-        >
-          <div style={{ fontSize: '0.9rem', fontWeight: 700, color: 'var(--color-text-main)' }}>
+        <div className="flex flex-col gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3.5">
+          <div className="text-sm font-bold text-slate-900">
             {product.name}
           </div>
-          <div style={{ fontSize: '0.8rem', color: 'var(--color-text-muted)' }}>
-            Batch #: <strong style={{ fontFamily: 'var(--font-mono)' }}>{batch.batchNumber}</strong> | Expiry: {batch.expiryDate}
+          <div className="text-[13px] text-slate-500">
+            Batch #: <strong className="font-mono text-slate-700">{batch.batchNumber}</strong> | Expiry: {batch.expiryDate}
           </div>
-          <div style={{ fontSize: '0.8rem', color: 'var(--color-text-muted)' }}>
-            Current System Qty: <strong style={{ color: 'var(--color-primary)' }}>{batch.quantity} units</strong>
+          <div className="text-[13px] text-slate-500">
+            Current System Qty: <strong className="text-sky-600">{batch.quantity} units</strong>
           </div>
         </div>
 
         {/* Form Fields */}
         <div>
-          <label style={{ display: 'block', fontSize: '0.825rem', fontWeight: 700, marginBottom: '0.35rem' }}>
+          <label className="mb-1.5 block text-[13px] font-bold text-slate-800">
             New Stock Quantity (Units) *
           </label>
           <input
             type="number"
             min="0"
             required
-            className="input"
+            className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-sky-600 focus:ring-2 focus:ring-sky-500/20"
             value={newQuantity}
             onChange={(e) => setNewQuantity(e.target.value)}
             placeholder="Enter physical count quantity"
-            style={{ width: '100%' }}
           />
         </div>
 
         <div>
-          <label style={{ display: 'block', fontSize: '0.825rem', fontWeight: 700, marginBottom: '0.35rem' }}>
+          <label className="mb-1.5 block text-[13px] font-bold text-slate-800">
             Reason for Adjustment *
           </label>
           <select
-            className="input"
+            className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-sky-600 focus:ring-2 focus:ring-sky-500/20"
             value={reason}
             onChange={(e) => setReason(e.target.value)}
-            style={{ width: '100%' }}
           >
             <option value="Physical Stock Count Adjustment">Physical Stock Count Adjustment</option>
             <option value="Damaged / Broken Vials">Damaged / Broken Vials</option>
@@ -136,25 +128,31 @@ export const StockOverrideModal = ({ isOpen, onClose, product, batch }) => {
         </div>
 
         <div>
-          <label style={{ display: 'block', fontSize: '0.825rem', fontWeight: 700, marginBottom: '0.35rem' }}>
+          <label className="mb-1.5 block text-[13px] font-bold text-slate-800">
             Audit Notes / Remarks
           </label>
           <textarea
-            className="input"
+            className="w-full resize-y rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-sky-600 focus:ring-2 focus:ring-sky-500/20"
             rows="3"
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
             placeholder="Add verification notes or invoice references for auditor records..."
-            style={{ width: '100%', resize: 'vertical' }}
           />
         </div>
 
         {/* Action Buttons */}
-        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.75rem', marginTop: '0.5rem' }}>
-          <button type="button" className="btn btn-secondary" onClick={onClose}>
+        <div className="mt-2 flex justify-end gap-3">
+          <button
+            type="button"
+            className="inline-flex items-center justify-center rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-50"
+            onClick={onClose}
+          >
             Cancel
           </button>
-          <button type="submit" className="btn btn-primary" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}>
+          <button
+            type="submit"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-gray-900 px-4 py-2 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-gray-800"
+          >
             <Check size={16} /> Confirm Stock Override
           </button>
         </div>

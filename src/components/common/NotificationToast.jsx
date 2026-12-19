@@ -8,67 +8,43 @@ export const NotificationToast = () => {
   if (!toasts || toasts.length === 0) return null;
 
   return (
-    <div
-      style={{
-        position: 'fixed',
-        bottom: '1.5rem',
-        right: '1.5rem',
-        zIndex: 2000,
-        display: 'flex',
-        flexDirection: 'column',
-        gap: '0.75rem',
-        maxWidth: '380px',
-        width: '100%',
-        pointerEvents: 'none'
-      }}
-    >
+    <div className="fixed bottom-6 right-6 z-[2000] flex flex-col gap-3 max-w-[380px] w-full pointer-events-none">
       {toasts.map((toast) => {
-        let bg = '#0284C7';
-        let borderColor = '#0369A1';
+        let accentBorder = 'border-l-sky-600';
+        let iconColor = 'text-sky-600';
         let IconComponent = Info;
 
         if (toast.type === 'success') {
-          bg = '#10B981';
-          borderColor = '#059669';
+          accentBorder = 'border-l-emerald-500';
+          iconColor = 'text-emerald-500';
           IconComponent = CheckCircle2;
         } else if (toast.type === 'warning') {
-          bg = '#F59E0B';
-          borderColor = '#D97706';
+          accentBorder = 'border-l-amber-500';
+          iconColor = 'text-amber-500';
           IconComponent = AlertTriangle;
         } else if (toast.type === 'error') {
-          bg = '#EF4444';
-          borderColor = '#DC2626';
+          accentBorder = 'border-l-red-500';
+          iconColor = 'text-red-500';
           IconComponent = AlertCircle;
         }
 
         return (
           <div
             key={toast.id}
-            style={{
-              backgroundColor: '#FFFFFF',
-              borderLeft: `4px solid ${bg}`,
-              borderRadius: 'var(--radius-md)',
-              boxShadow: 'var(--shadow-lg)',
-              padding: '0.875rem 1rem',
-              display: 'flex',
-              alignItems: 'flex-start',
-              gap: '0.75rem',
-              pointerEvents: 'auto',
-              animation: 'slideInRight 250ms cubic-bezier(0.16, 1, 0.3, 1)'
-            }}
+            className={`bg-white border border-slate-200 border-l-4 ${accentBorder} rounded-xl shadow-lg px-4 py-3.5 flex items-start gap-3 pointer-events-auto`}
           >
-            <div style={{ color: bg, marginTop: '2px' }}>
+            <div className={`${iconColor} mt-0.5 shrink-0`}>
               <IconComponent size={20} />
             </div>
 
-            <div style={{ flex: 1 }}>
+            <div className="flex-1 min-w-0">
               {toast.title && (
-                <div style={{ fontWeight: 700, fontSize: '0.875rem', color: 'var(--color-text-main)' }}>
+                <div className="font-bold text-sm text-slate-900">
                   {toast.title}
                 </div>
               )}
               {toast.message && (
-                <div style={{ fontSize: '0.8rem', color: 'var(--color-text-secondary)', marginTop: '0.15rem', lineHeight: 1.4 }}>
+                <div className="text-xs text-slate-600 mt-0.5 leading-snug">
                   {toast.message}
                 </div>
               )}
@@ -76,16 +52,9 @@ export const NotificationToast = () => {
 
             <button
               onClick={() => removeToast(toast.id)}
-              style={{
-                background: 'none',
-                border: 'none',
-                cursor: 'pointer',
-                color: 'var(--color-text-muted)',
-                padding: '0.2rem',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center'
-              }}
+              aria-label="Dismiss notification"
+              title="Dismiss notification"
+              className="bg-transparent border-0 cursor-pointer text-slate-400 hover:text-slate-700 p-1 flex items-center justify-center rounded transition-colors"
             >
               <X size={16} />
             </button>

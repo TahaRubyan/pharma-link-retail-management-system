@@ -11,87 +11,98 @@ export const StockMovementAuditModal = ({ isOpen, medicine, onClose }) => {
   };
 
   return (
-    <div style={{ position: 'fixed', inset: 0, backgroundColor: 'rgba(15, 23, 42, 0.45)', backdropFilter: 'blur(3px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000, fontFamily: 'var(--font-sans)', padding: '1rem' }}>
-      <div className="card" style={{ width: '100%', maxWidth: '880px', padding: '1.75rem', backgroundColor: '#ffffff', borderRadius: '18px', position: 'relative', boxShadow: '0 20px 40px -15px rgba(15, 23, 42, 0.25)', border: '1px solid #e2e8f0', maxHeight: '90vh', overflowY: 'auto' }}>
-        <button onClick={onClose} style={{ position: 'absolute', right: '1.25rem', top: '1.25rem', background: 'none', border: 'none', cursor: 'pointer', padding: '0.2rem', borderRadius: '50%', backgroundColor: '#f8fafc' }}>
-          <X size={18} color="#64748B" />
+    <div className="modal-overlay fixed inset-0 z-[1000] flex items-center justify-center bg-slate-900/55 p-4 font-sans backdrop-blur-xs">
+      <div className="relative max-h-[90vh] w-full max-w-[880px] overflow-y-auto rounded-[18px] border border-slate-200 bg-white p-7 shadow-2xl">
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label="Close modal"
+          className="no-print absolute top-5 right-5 rounded-full bg-slate-50 p-1 text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-700"
+        >
+          <X size={18} />
         </button>
 
-        <div className="flex-between" style={{ marginBottom: '1.25rem', borderBottom: '1px solid #f1f5f9', paddingBottom: '0.65rem' }}>
+        <div className="mb-5 flex items-center justify-between gap-4 border-b border-slate-100 pb-2.5 pr-8">
           <div>
-            <h3 className="section-title" style={{ fontSize: '17px', display: 'flex', alignItems: 'center', gap: '0.4rem', color: '#0284c7' }}>
-              <Package size={18} color="#0284c7" /> Stock Movement & Regional Distribution Audit
+            <h3 className="flex items-center gap-1.5 text-[17px] font-bold text-sky-600">
+              <Package size={18} className="text-sky-600" /> Stock Movement & Regional Distribution Audit
             </h3>
-            <p className="subtext" style={{ marginTop: '0.15rem' }}>
-              Target Medicine: <strong>{medicine.name || medicine.brandName}</strong> ({medicine.formula || medicine.genericFormula}) — [Code: {medicine.itemCode || medicine.id}]
+            <p className="mt-1 text-xs text-slate-500">
+              Target Medicine: <strong className="text-slate-800">{medicine.name || medicine.brandName}</strong> ({medicine.formula || medicine.genericFormula}) — [Code: {medicine.itemCode || medicine.id}]
             </p>
           </div>
 
-          <button onClick={handlePrint} className="btn btn-primary" style={{ borderRadius: '10px', fontSize: '12px', backgroundColor: '#0284c7' }}>
+          <button
+            type="button"
+            onClick={handlePrint}
+            className="no-print inline-flex items-center gap-1.5 rounded-[10px] bg-sky-600 px-4 py-2 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-sky-700"
+          >
             <Printer size={15} /> Print Stock Audit PDF
           </button>
         </div>
 
         {/* 4 KPI BOXES */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '0.75rem', marginBottom: '1.25rem' }}>
-          <div style={{ backgroundColor: '#f8fafc', padding: '0.85rem', borderRadius: '10px', border: '1px solid #e2e8f0', textAlign: 'center' }}>
-            <div style={{ fontSize: '10px', color: '#64748b', fontWeight: 700 }}>INITIAL INWARD STOCK</div>
-            <div style={{ fontSize: '18px', fontWeight: 800, color: '#0f172a', marginTop: '0.2rem' }}>10 Boxes</div>
-            <div style={{ fontSize: '10px', color: '#94a3b8' }}>Total inward batch inflow</div>
+        <div className="mb-5 grid grid-cols-4 gap-3">
+          <div className="rounded-[10px] border border-slate-200 bg-slate-50 p-3.5 text-center">
+            <div className="text-[10px] font-bold text-slate-500">INITIAL INWARD STOCK</div>
+            <div className="mt-1 text-lg font-extrabold text-slate-900">10 Boxes</div>
+            <div className="text-[10px] text-slate-400">Total inward batch inflow</div>
           </div>
 
-          <div style={{ backgroundColor: '#eff6ff', padding: '0.85rem', borderRadius: '10px', border: '1px solid #bfdbfe', textAlign: 'center' }}>
-            <div style={{ fontSize: '10px', color: '#1d4ed8', fontWeight: 700 }}>TOTAL QUANTITY SOLD</div>
-            <div style={{ fontSize: '18px', fontWeight: 800, color: '#1d4ed8', marginTop: '0.2rem' }}>10 Boxes</div>
-            <div style={{ fontSize: '10px', color: '#94a3b8' }}>Sum of sold invoices</div>
+          <div className="rounded-[10px] border border-blue-200 bg-blue-50 p-3.5 text-center">
+            <div className="text-[10px] font-bold text-blue-700">TOTAL QUANTITY SOLD</div>
+            <div className="mt-1 text-lg font-extrabold text-blue-700">10 Boxes</div>
+            <div className="text-[10px] text-slate-400">Sum of sold invoices</div>
           </div>
 
-          <div style={{ backgroundColor: '#f0fdf4', padding: '0.85rem', borderRadius: '10px', border: '1px solid #bbf7d0', textAlign: 'center' }}>
-            <div style={{ fontSize: '10px', color: '#16a34a', fontWeight: 700 }}>REMAINING IN STOCK</div>
-            <div style={{ fontSize: '18px', fontWeight: 800, color: '#16a34a', marginTop: '0.2rem' }}>0 Boxes</div>
-            <div style={{ fontSize: '10px', color: '#94a3b8' }}>Current available balance</div>
+          <div className="rounded-[10px] border border-green-200 bg-green-50 p-3.5 text-center">
+            <div className="text-[10px] font-bold text-green-600">REMAINING IN STOCK</div>
+            <div className="mt-1 text-lg font-extrabold text-green-600">0 Boxes</div>
+            <div className="text-[10px] text-slate-400">Current available balance</div>
           </div>
 
-          <div style={{ backgroundColor: '#fff7ed', padding: '0.85rem', borderRadius: '10px', border: '1px solid #fed7aa', textAlign: 'center' }}>
-            <div style={{ fontSize: '10px', color: '#ea580c', fontWeight: 700 }}>STOCK TURNOVER RATE</div>
-            <div style={{ fontSize: '18px', fontWeight: 800, color: '#ea580c', marginTop: '0.2rem' }}>100.0%</div>
-            <div style={{ fontSize: '10px', color: '#94a3b8' }}>Depletion velocity %</div>
+          <div className="rounded-[10px] border border-orange-200 bg-orange-50 p-3.5 text-center">
+            <div className="text-[10px] font-bold text-orange-600">STOCK TURNOVER RATE</div>
+            <div className="mt-1 text-lg font-extrabold text-orange-600">100.0%</div>
+            <div className="text-[10px] text-slate-400">Depletion velocity %</div>
           </div>
         </div>
 
         {/* REGIONAL SALES BREAKDOWN TABLE */}
-        <div style={{ marginBottom: '1.25rem' }}>
-          <div style={{ fontSize: '12px', fontWeight: 700, color: '#334155', marginBottom: '0.4rem' }}>
+        <div className="mb-5">
+          <div className="mb-1.5 text-xs font-bold text-slate-700">
             📍 Regional & Shop-Wise Sales Distribution Breakdown
           </div>
 
-          <div className="table-container">
-            <table className="table" style={{ fontSize: '11px' }}>
+          <div className="w-full overflow-x-auto rounded-2xl border border-slate-200 bg-white">
+            <table className="w-full border-collapse text-left text-[11px]">
               <thead>
                 <tr>
-                  <th>Region</th>
-                  <th>Shop / Customer Name</th>
-                  <th style={{ textAlign: 'center' }}>Purchased Boxes Qty</th>
-                  <th style={{ textAlign: 'right' }}>Total Revenue (Rs.)</th>
-                  <th style={{ textAlign: 'center' }}>Invoices</th>
-                  <th>Last Purchase Date</th>
+                  <th className="border-b border-slate-200 bg-slate-50 px-4 py-3 text-[11px] font-bold uppercase tracking-wider text-slate-600">Region</th>
+                  <th className="border-b border-slate-200 bg-slate-50 px-4 py-3 text-[11px] font-bold uppercase tracking-wider text-slate-600">Shop / Customer Name</th>
+                  <th className="border-b border-slate-200 bg-slate-50 px-4 py-3 text-center text-[11px] font-bold uppercase tracking-wider text-slate-600">Purchased Boxes Qty</th>
+                  <th className="border-b border-slate-200 bg-slate-50 px-4 py-3 text-right text-[11px] font-bold uppercase tracking-wider text-slate-600">Total Revenue (Rs.)</th>
+                  <th className="border-b border-slate-200 bg-slate-50 px-4 py-3 text-center text-[11px] font-bold uppercase tracking-wider text-slate-600">Invoices</th>
+                  <th className="border-b border-slate-200 bg-slate-50 px-4 py-3 text-[11px] font-bold uppercase tracking-wider text-slate-600">Last Purchase Date</th>
                 </tr>
               </thead>
               <tbody>
                 <tr>
-                  <td><span className="badge badge-otc">Gujrat</span></td>
-                  <td style={{ fontWeight: 700 }}>Muhammad Ali</td>
-                  <td style={{ textAlign: 'center', fontWeight: 700, color: '#0284c7' }}>10 Boxes</td>
-                  <td style={{ textAlign: 'right', fontWeight: 700 }}>Rs. 30.00</td>
-                  <td style={{ textAlign: 'center' }}>1 Orders</td>
-                  <td>2026-08-27</td>
+                  <td className="border-b border-slate-200 px-4 py-3.5 text-slate-900">
+                    <span className="inline-flex items-center rounded-full bg-slate-100 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-slate-700">Gujrat</span>
+                  </td>
+                  <td className="border-b border-slate-200 px-4 py-3.5 font-bold text-slate-900">Muhammad Ali</td>
+                  <td className="border-b border-slate-200 px-4 py-3.5 text-center font-bold text-sky-600">10 Boxes</td>
+                  <td className="border-b border-slate-200 px-4 py-3.5 text-right font-bold text-slate-900">Rs. 30.00</td>
+                  <td className="border-b border-slate-200 px-4 py-3.5 text-center text-slate-900">1 Orders</td>
+                  <td className="border-b border-slate-200 px-4 py-3.5 text-slate-900">2026-08-27</td>
                 </tr>
-                <tr style={{ fontWeight: 800, backgroundColor: '#f8fafc' }}>
-                  <td colSpan="2">DISTRIBUTION TOTALS:</td>
-                  <td style={{ textAlign: 'center', color: '#0284c7' }}>10 Boxes</td>
-                  <td style={{ textAlign: 'right' }}>Rs. 30.00</td>
-                  <td style={{ textAlign: 'center' }}>1 Orders</td>
-                  <td>✔ Verified Ledger</td>
+                <tr className="bg-slate-50 font-extrabold">
+                  <td colSpan="2" className="px-4 py-3.5 text-slate-900">DISTRIBUTION TOTALS:</td>
+                  <td className="px-4 py-3.5 text-center text-sky-600">10 Boxes</td>
+                  <td className="px-4 py-3.5 text-right text-slate-900">Rs. 30.00</td>
+                  <td className="px-4 py-3.5 text-center text-slate-900">1 Orders</td>
+                  <td className="px-4 py-3.5 text-slate-900">✔ Verified Ledger</td>
                 </tr>
               </tbody>
             </table>
@@ -100,42 +111,48 @@ export const StockMovementAuditModal = ({ isOpen, medicine, onClose }) => {
 
         {/* DRIVER AUDIT LOG TABLE */}
         <div>
-          <div style={{ fontSize: '12px', fontWeight: 700, color: '#334155', marginBottom: '0.4rem' }}>
+          <div className="mb-1.5 text-xs font-bold text-slate-700">
             🚚 Item Sales Transaction & Delivery Driver Audit Log
           </div>
 
-          <div className="table-container">
-            <table className="table" style={{ fontSize: '11px' }}>
+          <div className="w-full overflow-x-auto rounded-2xl border border-slate-200 bg-white">
+            <table className="w-full border-collapse text-left text-[11px]">
               <thead>
                 <tr>
-                  <th>Date / Time</th>
-                  <th>Invoice #</th>
-                  <th>Customer / Shop Name</th>
-                  <th>Region</th>
-                  <th style={{ textAlign: 'center' }}>Boxes Sold</th>
-                  <th style={{ textAlign: 'right' }}>Total Value (Rs.)</th>
-                  <th>Sold By (Cashier)</th>
-                  <th>Delivery Driver Name</th>
+                  <th className="border-b border-slate-200 bg-slate-50 px-4 py-3 text-[11px] font-bold uppercase tracking-wider text-slate-600">Date / Time</th>
+                  <th className="border-b border-slate-200 bg-slate-50 px-4 py-3 text-[11px] font-bold uppercase tracking-wider text-slate-600">Invoice #</th>
+                  <th className="border-b border-slate-200 bg-slate-50 px-4 py-3 text-[11px] font-bold uppercase tracking-wider text-slate-600">Customer / Shop Name</th>
+                  <th className="border-b border-slate-200 bg-slate-50 px-4 py-3 text-[11px] font-bold uppercase tracking-wider text-slate-600">Region</th>
+                  <th className="border-b border-slate-200 bg-slate-50 px-4 py-3 text-center text-[11px] font-bold uppercase tracking-wider text-slate-600">Boxes Sold</th>
+                  <th className="border-b border-slate-200 bg-slate-50 px-4 py-3 text-right text-[11px] font-bold uppercase tracking-wider text-slate-600">Total Value (Rs.)</th>
+                  <th className="border-b border-slate-200 bg-slate-50 px-4 py-3 text-[11px] font-bold uppercase tracking-wider text-slate-600">Sold By (Cashier)</th>
+                  <th className="border-b border-slate-200 bg-slate-50 px-4 py-3 text-[11px] font-bold uppercase tracking-wider text-slate-600">Delivery Driver Name</th>
                 </tr>
               </thead>
               <tbody>
                 <tr>
-                  <td>2026-08-27</td>
-                  <td style={{ fontFamily: 'var(--font-mono)', fontWeight: 700 }}>INV-20260801-001</td>
-                  <td style={{ fontWeight: 600 }}>Muhammad Ali</td>
-                  <td>Gujrat</td>
-                  <td style={{ textAlign: 'center', fontWeight: 700 }}>10 Boxes</td>
-                  <td style={{ textAlign: 'right', fontWeight: 700 }}>Rs. 30.00</td>
-                  <td>👤 Store Admin</td>
-                  <td><span className="badge badge-warning">Ayan (Driver)</span></td>
+                  <td className="px-4 py-3.5 text-slate-900">2026-08-27</td>
+                  <td className="px-4 py-3.5 font-mono font-bold text-slate-900">INV-20260801-001</td>
+                  <td className="px-4 py-3.5 font-semibold text-slate-900">Muhammad Ali</td>
+                  <td className="px-4 py-3.5 text-slate-900">Gujrat</td>
+                  <td className="px-4 py-3.5 text-center font-bold text-slate-900">10 Boxes</td>
+                  <td className="px-4 py-3.5 text-right font-bold text-slate-900">Rs. 30.00</td>
+                  <td className="px-4 py-3.5 text-slate-900">👤 Store Admin</td>
+                  <td className="px-4 py-3.5">
+                    <span className="inline-flex items-center rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-amber-700">Ayan (Driver)</span>
+                  </td>
                 </tr>
               </tbody>
             </table>
           </div>
         </div>
 
-        <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '1.25rem' }}>
-          <button onClick={onClose} className="btn btn-primary" style={{ padding: '0.55rem 1.5rem', borderRadius: '10px', backgroundColor: '#111827' }}>
+        <div className="no-print mt-5 flex justify-end">
+          <button
+            type="button"
+            onClick={onClose}
+            className="inline-flex items-center justify-center rounded-[10px] bg-gray-900 px-6 py-2 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-gray-800"
+          >
             Close Audit
           </button>
         </div>

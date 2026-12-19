@@ -1,9 +1,10 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
+import tailwindcss from '@tailwindcss/vite';
 
 // https://vitejs.dev/config/
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), tailwindcss()],
   resolve: {
     preserveSymlinks: true
   },
@@ -21,7 +22,8 @@ export default defineConfig({
     }
   },
   server: {
-    port: 3000,
+    port: 5175,
+    strictPort: false,
     open: true
   }
 });

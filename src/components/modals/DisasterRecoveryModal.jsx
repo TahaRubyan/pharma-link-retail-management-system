@@ -74,49 +74,56 @@ export const DisasterRecoveryModal = ({ isOpen, onClose }) => {
   };
 
   return (
-    <div style={{ position: 'fixed', inset: 0, backgroundColor: 'rgba(15, 23, 42, 0.45)', backdropFilter: 'blur(3px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000, fontFamily: 'var(--font-sans)', padding: '1rem' }}>
-      <div className="card" style={{ width: '100%', maxWidth: '680px', padding: '1.75rem', backgroundColor: '#ffffff', borderRadius: '20px', position: 'relative', boxShadow: '0 20px 40px -15px rgba(15, 23, 42, 0.25)', border: '1px solid #e2e8f0' }}>
-        <button onClick={onClose} style={{ position: 'absolute', right: '1.25rem', top: '1.25rem', background: 'none', border: 'none', cursor: 'pointer', padding: '0.2rem', borderRadius: '50%', backgroundColor: '#f8fafc' }}>
-          <X size={20} color="#64748B" />
+    <div
+      role="dialog"
+      aria-modal="true"
+      className="modal-overlay fixed inset-0 z-[1000] flex items-center justify-center bg-slate-900/45 backdrop-blur-xs p-4 font-sans"
+    >
+      <div className="card relative w-full max-w-[680px] rounded-[20px] border border-slate-200 bg-white p-7 shadow-2xl">
+        <button
+          onClick={onClose}
+          aria-label="Close modal"
+          className="absolute top-5 right-5 cursor-pointer rounded-full bg-slate-50 p-1 text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-700"
+        >
+          <X size={20} />
         </button>
 
-        <div style={{ marginBottom: '1.25rem', borderBottom: '1px solid #f1f5f9', paddingBottom: '0.75rem' }}>
-          <h3 className="section-title" style={{ fontSize: '18px', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-            <ShieldCheck size={20} color="#047857" /> Disaster Recovery & JSON Backup Engine
+        <div className="mb-5 border-b border-slate-100 pb-3">
+          <h3 className="flex items-center gap-2 text-lg font-extrabold text-slate-900">
+            <ShieldCheck size={20} className="text-emerald-700" /> Disaster Recovery &amp; JSON Backup Engine
           </h3>
-          <p className="subtext" style={{ marginTop: '0.15rem' }}>
+          <p className="mt-0.5 text-xs text-slate-500">
             Export complete system state or restore from an offline JSON backup file
           </p>
         </div>
 
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem', marginBottom: '1.25rem' }}>
+        <div className="mb-5 grid grid-cols-1 gap-4 sm:grid-cols-2">
           {/* EXPORT BACKUP BOX */}
-          <div style={{ backgroundColor: '#f8fafc', padding: '1.25rem', borderRadius: '14px', border: '1px solid #cbd5e1', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
+          <div className="flex flex-col justify-between rounded-[14px] border border-slate-300 bg-slate-50 p-5">
             <div>
-              <div style={{ fontSize: '13px', fontWeight: 700, color: '#0f172a', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-                <Download size={16} color="#047857" /> Export System Backup JSON
+              <div className="flex items-center gap-1.5 text-[13px] font-bold text-slate-900">
+                <Download size={16} className="text-emerald-700" /> Export System Backup JSON
               </div>
-              <p className="subtext" style={{ marginTop: '0.35rem' }}>
+              <p className="mt-1.5 text-xs leading-relaxed text-slate-500">
                 Generates an encrypted JSON file containing all wholesale catalog items, active FEFO batches, sales invoices, customer ledgers, and POs.
               </p>
             </div>
 
             <button
               onClick={handleExportBackup}
-              className="btn btn-primary"
-              style={{ width: '100%', borderRadius: '10px', marginTop: '1rem', backgroundColor: '#047857' }}
+              className="btn btn-primary mt-4 w-full rounded-[10px] bg-emerald-700 hover:bg-emerald-800"
             >
               <Download size={15} /> Download Backup JSON
             </button>
           </div>
 
           {/* RESTORE BACKUP BOX */}
-          <div style={{ backgroundColor: '#f8fafc', padding: '1.25rem', borderRadius: '14px', border: '1px solid #cbd5e1', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
+          <div className="flex flex-col justify-between rounded-[14px] border border-slate-300 bg-slate-50 p-5">
             <div>
-              <div style={{ fontSize: '13px', fontWeight: 700, color: '#0f172a', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-                <Upload size={16} color="#1d4ed8" /> Restore from JSON Backup
+              <div className="flex items-center gap-1.5 text-[13px] font-bold text-slate-900">
+                <Upload size={16} className="text-blue-700" /> Restore from JSON Backup
               </div>
-              <p className="subtext" style={{ marginTop: '0.35rem' }}>
+              <p className="mt-1.5 text-xs leading-relaxed text-slate-500">
                 Upload a previously saved JSON backup file to instantly restore database state.
               </p>
             </div>
@@ -126,12 +133,11 @@ export const DisasterRecoveryModal = ({ isOpen, onClose }) => {
                 type="file"
                 accept=".json"
                 onChange={handleFileSelect}
-                style={{ fontSize: '11px', width: '100%', marginTop: '0.5rem' }}
+                className="mt-2 w-full text-[11px] text-slate-600 file:mr-2 file:rounded-md file:border file:border-slate-300 file:bg-white file:px-2 file:py-1 file:text-[11px] file:font-semibold file:text-slate-700 hover:file:bg-slate-100"
               />
               <button
                 onClick={handleExecuteRestore}
-                className="btn btn-outline"
-                style={{ width: '100%', borderRadius: '10px', marginTop: '0.65rem', borderColor: '#cbd5e1' }}
+                className="btn btn-outline mt-2.5 w-full rounded-[10px] border-slate-300"
               >
                 <RefreshCw size={14} /> Execute System Restore
               </button>
@@ -139,8 +145,11 @@ export const DisasterRecoveryModal = ({ isOpen, onClose }) => {
           </div>
         </div>
 
-        <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
-          <button onClick={onClose} className="btn btn-primary" style={{ padding: '0.55rem 1.5rem', borderRadius: '10px', backgroundColor: '#111827' }}>
+        <div className="flex justify-end">
+          <button
+            onClick={onClose}
+            className="btn btn-primary rounded-[10px] bg-gray-900 px-6 py-2 hover:bg-gray-800"
+          >
             Close
           </button>
         </div>

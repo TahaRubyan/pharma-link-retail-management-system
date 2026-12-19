@@ -2,6 +2,14 @@ import React from 'react';
 import { X, Printer, TrendingUp, DollarSign } from 'lucide-react';
 import { useAuth, formatDateDDMMYYYY } from '../../context/AuthContext';
 
+const TOP_MED_GRID_COLS = {
+  1: 'grid-cols-1',
+  2: 'grid-cols-2',
+  3: 'grid-cols-3',
+  4: 'grid-cols-4',
+  5: 'grid-cols-5',
+};
+
 export const AnalyticsReportModal = ({ isOpen, onClose, analyticsData, invoices: propInvoices }) => {
   const { currentShop } = useAuth();
   if (!isOpen) return null;
@@ -52,69 +60,74 @@ export const AnalyticsReportModal = ({ isOpen, onClose, analyticsData, invoices:
 
   const dailySummaries = Object.values(dailyMap).sort((a, b) => b.date.localeCompare(a.date));
 
+  const topGridColsClass = TOP_MED_GRID_COLS[Math.min(topMedicines.length, 5)] || 'grid-cols-5';
+
   return (
-    <div style={{ position: 'fixed', inset: 0, backgroundColor: 'rgba(15, 23, 42, 0.45)', backdropFilter: 'blur(3px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000, fontFamily: 'var(--font-sans)', padding: '1rem' }}>
-      <div className="card" style={{ width: '100%', maxWidth: '840px', padding: '1.75rem', backgroundColor: '#ffffff', borderRadius: '18px', position: 'relative', boxShadow: '0 20px 40px -15px rgba(15, 23, 42, 0.25)', border: '1px solid #e2e8f0', maxHeight: '90vh', overflowY: 'auto' }}>
-        <button onClick={onClose} style={{ position: 'absolute', right: '1.25rem', top: '1.25rem', background: 'none', border: 'none', cursor: 'pointer', padding: '0.2rem', borderRadius: '50%', backgroundColor: '#f8fafc' }}>
-          <X size={18} color="#64748B" />
+    <div className="modal-overlay fixed inset-0 bg-slate-900/45 backdrop-blur-[3px] flex items-center justify-center z-[1000] font-sans p-4">
+      <div className="card w-full max-w-[840px] p-7 bg-white rounded-[18px] relative shadow-[0_20px_40px_-15px_rgba(15,23,42,0.25)] border border-slate-200 max-h-[90vh] overflow-y-auto">
+        <button
+          onClick={onClose}
+          className="no-print print:hidden absolute right-5 top-5 bg-slate-50 border-0 cursor-pointer p-1 rounded-full hover:bg-slate-100 transition-colors"
+        >
+          <X size={18} className="text-slate-500" />
         </button>
 
-        <div className="flex-between" style={{ marginBottom: '1.25rem', borderBottom: '1px solid #f1f5f9', paddingBottom: '0.65rem' }}>
+        <div className="flex items-center justify-between mb-5 border-b border-slate-100 pb-2.5">
           <div>
-            <h3 className="section-title" style={{ fontSize: '17px', display: 'flex', alignItems: 'center', gap: '0.4rem', color: '#0284c7' }}>
-              <TrendingUp size={18} color="#0284c7" /> Official Commercial Sales & Profit Analytics Report
+            <h3 className="text-[17px] font-extrabold flex items-center gap-1.5 text-sky-600 m-0">
+              <TrendingUp size={18} className="text-sky-600" /> Official Commercial Sales & Profit Analytics Report
             </h3>
-            <p className="subtext" style={{ marginTop: '0.15rem' }}>
+            <p className="text-xs text-slate-500 mt-0.5 mb-0">
               {currentShop ? currentShop.shopName : 'Testing Shop'} | Generated: {formatDateDDMMYYYY(new Date())}
             </p>
           </div>
 
-          <button onClick={handlePrint} className="btn btn-primary" style={{ borderRadius: '10px', fontSize: '12px', backgroundColor: '#0284c7' }}>
+          <button onClick={handlePrint} className="btn btn-primary rounded-[10px] text-xs bg-sky-600 hover:bg-sky-700 mr-8">
             <Printer size={15} /> Print Analytics PDF
           </button>
         </div>
 
         {/* 3 KPI BOXES */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '0.75rem', marginBottom: '1.25rem', textAlign: 'center' }}>
-          <div style={{ backgroundColor: '#f8fafc', padding: '0.85rem', borderRadius: '10px', border: '1px solid #e2e8f0' }}>
-            <div style={{ fontSize: '10px', color: '#64748b', fontWeight: 700 }}>GROSS WHOLESALE TURNOVER</div>
-            <div style={{ fontSize: '18px', fontWeight: 800, color: '#0f172a', marginTop: '0.2rem' }}>
+        <div className="grid grid-cols-3 gap-3 mb-5 text-center">
+          <div className="bg-slate-50 p-3.5 rounded-[10px] border border-slate-200">
+            <div className="text-[10px] text-slate-500 font-bold">GROSS WHOLESALE TURNOVER</div>
+            <div className="text-[18px] font-extrabold text-slate-900 mt-1">
               Rs. {grossTurnover.toLocaleString('en-PK', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
             </div>
           </div>
 
-          <div style={{ backgroundColor: '#f0fdf4', padding: '0.85rem', borderRadius: '10px', border: '1px solid #bbf7d0' }}>
-            <div style={{ fontSize: '10px', color: '#16a34a', fontWeight: 700 }}>ESTIMATED NET PROFIT (25%)</div>
-            <div style={{ fontSize: '18px', fontWeight: 800, color: '#16a34a', marginTop: '0.2rem' }}>
+          <div className="bg-green-50 p-3.5 rounded-[10px] border border-green-200">
+            <div className="text-[10px] text-green-600 font-bold">ESTIMATED NET PROFIT (25%)</div>
+            <div className="text-[18px] font-extrabold text-green-600 mt-1">
               Rs. {estProfit.toLocaleString('en-PK', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
             </div>
           </div>
 
-          <div style={{ backgroundColor: '#fff7ed', padding: '0.85rem', borderRadius: '10px', border: '1px solid #fed7aa' }}>
-            <div style={{ fontSize: '10px', color: '#ea580c', fontWeight: 700 }}>OUTSTANDING CUSTOMER DEBT</div>
-            <div style={{ fontSize: '18px', fontWeight: 800, color: '#ea580c', marginTop: '0.2rem' }}>
+          <div className="bg-orange-50 p-3.5 rounded-[10px] border border-orange-200">
+            <div className="text-[10px] text-orange-600 font-bold">OUTSTANDING CUSTOMER DEBT</div>
+            <div className="text-[18px] font-extrabold text-orange-600 mt-1">
               Rs. {outstandingDebt.toLocaleString('en-PK', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
             </div>
           </div>
         </div>
 
         {/* TOP 5 RANKED MEDICINES */}
-        <div style={{ marginBottom: '1.25rem' }}>
-          <div style={{ fontSize: '12px', fontWeight: 700, color: '#334155', marginBottom: '0.4rem' }}>
+        <div className="mb-5">
+          <div className="text-xs font-bold text-slate-700 mb-1.5">
             🏆 Top Fast-Moving Medicines:
           </div>
 
           {topMedicines.length === 0 ? (
-            <div style={{ padding: '1rem', backgroundColor: '#f8fafc', borderRadius: '8px', border: '1px solid #e2e8f0', textAlign: 'center', color: '#64748b', fontSize: '12px' }}>
+            <div className="p-4 bg-slate-50 rounded-lg border border-slate-200 text-center text-slate-500 text-xs">
               No medicine sales recorded for this period.
             </div>
           ) : (
-            <div style={{ display: 'grid', gridTemplateColumns: `repeat(${Math.min(topMedicines.length, 5)}, 1fr)`, gap: '0.5rem', textAlign: 'center' }}>
+            <div className={`grid ${topGridColsClass} gap-2 text-center`}>
               {topMedicines.map((med, idx) => (
-                <div key={idx} style={{ backgroundColor: '#f8fafc', padding: '0.65rem 0.4rem', borderRadius: '8px', border: '1px solid #e2e8f0' }}>
-                  <div style={{ fontSize: '10px', fontWeight: 800, color: '#0284c7' }}>Rank #{idx + 1}</div>
-                  <div style={{ fontSize: '11px', fontWeight: 700, marginTop: '0.15rem', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{med.name}</div>
-                  <div style={{ fontSize: '10px', color: '#64748b' }}>{med.qty} Units | Rs. {med.total.toFixed(2)}</div>
+                <div key={idx} className="bg-slate-50 py-2.5 px-1.5 rounded-lg border border-slate-200">
+                  <div className="text-[10px] font-extrabold text-sky-600">Rank #{idx + 1}</div>
+                  <div className="text-[11px] font-bold mt-0.5 whitespace-nowrap overflow-hidden text-ellipsis">{med.name}</div>
+                  <div className="text-[10px] text-slate-500">{med.qty} Units | Rs. {med.total.toFixed(2)}</div>
                 </div>
               ))}
             </div>
@@ -123,26 +136,26 @@ export const AnalyticsReportModal = ({ isOpen, onClose, analyticsData, invoices:
 
         {/* DAILY RECONCILIATION TABLE */}
         <div>
-          <div style={{ fontSize: '12px', fontWeight: 700, color: '#334155', marginBottom: '0.4rem' }}>
+          <div className="text-xs font-bold text-slate-700 mb-1.5">
             📅 Daily Sales Summary & Reconciliation:
           </div>
 
           <div className="table-container">
-            <table className="table" style={{ fontSize: '11px' }}>
+            <table className="table text-[11px]">
               <thead>
                 <tr>
                   <th>Date</th>
                   <th>Total Wholesale Orders</th>
-                  <th style={{ textAlign: 'right' }}>Daily Gross Turnover</th>
-                  <th style={{ textAlign: 'right' }}>Est. Daily Profit (25%)</th>
-                  <th style={{ textAlign: 'right' }}>Outstanding Credit Debt</th>
-                  <th style={{ textAlign: 'center' }}>Status</th>
+                  <th className="text-right">Daily Gross Turnover</th>
+                  <th className="text-right">Est. Daily Profit (25%)</th>
+                  <th className="text-right">Outstanding Credit Debt</th>
+                  <th className="text-center">Status</th>
                 </tr>
               </thead>
               <tbody>
                 {dailySummaries.length === 0 ? (
                   <tr>
-                    <td colSpan={6} style={{ textAlign: 'center', padding: '1.25rem', color: '#64748b' }}>
+                    <td colSpan={6} className="text-center p-5 text-slate-500">
                       No sales records found for this period.
                     </td>
                   </tr>
@@ -151,10 +164,10 @@ export const AnalyticsReportModal = ({ isOpen, onClose, analyticsData, invoices:
                     <tr key={idx}>
                       <td>{day.date}</td>
                       <td>{day.count} Orders</td>
-                      <td style={{ textAlign: 'right', fontWeight: 700 }}>Rs. {day.turnover.toLocaleString('en-PK', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
-                      <td style={{ textAlign: 'right', fontWeight: 700, color: '#16a34a' }}>Rs. {day.profit.toLocaleString('en-PK', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
-                      <td style={{ textAlign: 'right', color: day.debt > 0 ? '#ea580c' : '#64748b' }}>Rs. {day.debt.toLocaleString('en-PK', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
-                      <td style={{ textAlign: 'center' }}>
+                      <td className="text-right font-bold">Rs. {day.turnover.toLocaleString('en-PK', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+                      <td className="text-right font-bold text-green-600">Rs. {day.profit.toLocaleString('en-PK', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+                      <td className={`text-right ${day.debt > 0 ? 'text-orange-600' : 'text-slate-500'}`}>Rs. {day.debt.toLocaleString('en-PK', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+                      <td className="text-center">
                         <span className={`badge ${day.debt === 0 ? 'badge-success' : 'badge-warning'}`}>
                           {day.debt === 0 ? 'RECONCILED' : 'OUTSTANDING'}
                         </span>
@@ -167,8 +180,8 @@ export const AnalyticsReportModal = ({ isOpen, onClose, analyticsData, invoices:
           </div>
         </div>
 
-        <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '1.25rem' }}>
-          <button onClick={onClose} className="btn btn-primary" style={{ padding: '0.55rem 1.5rem', borderRadius: '10px', backgroundColor: '#111827' }}>
+        <div className="flex justify-end mt-5 no-print print:hidden">
+          <button onClick={onClose} className="btn btn-primary py-2 px-6 rounded-[10px] bg-gray-900 hover:bg-gray-800">
             Close Report
           </button>
         </div>

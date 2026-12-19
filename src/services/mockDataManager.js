@@ -1,7 +1,7 @@
 /**
  * Retail Mock Data Manager
  * Allows testing users to load rich Pakistani retail pharmaceutical sample data
- * (medicines, batches, customer khata, invoices, suppliers, and patients)
+ * (medicines, batches, customer khata, invoices, suppliers, patients, and shift history)
  * and cleanly wipe it back to an absolute empty slate when testing is finished.
  */
 
@@ -14,6 +14,7 @@ import {
   DEMO_PURCHASE_ORDERS,
   DEMO_PATIENTS,
   DEMO_VENDOR_RETURNS,
+  getPastDate,
 } from '../data/mockData.js';
 import { storageManager } from './storageManager.js';
 
@@ -26,7 +27,8 @@ export const RETAIL_STORAGE_KEYS = {
   PURCHASE_ORDERS: 'pharmalink_retail_purchase_orders',
   PATIENTS: 'pharmalink_retail_patients',
   VENDOR_RETURNS: 'pharmalink_retail_vendor_returns',
-  EXPENSES: 'pharmalink_retail_expenses',
+  RETURNS: 'pharmalink_retail_returns',
+  AUDIT_LOGS: 'pharmalink_retail_audit_logs',
   ACTIVE_SHIFT: 'pharmalink_retail_active_shift',
   SHIFT_HISTORY: 'pharmalink_retail_shift_history',
   CLEARED_FLAG: 'pharmalink_retail_cleared',
@@ -76,6 +78,39 @@ export const getRetailDataStats = () => {
 };
 
 /**
+ * Build realistic sample closed shifts for testing Daily Shift Closing & Z-Reports
+ */
+export const buildSampleShiftHistory = () => {
+  const yesterday = getPastDate(1);
+  return [
+    {
+      id: 'SHF-880101',
+      shiftLabel: 'Morning Shift',
+      date: yesterday,
+      openedAt: `${yesterday}T08:00:00.000Z`,
+      openedTime: '08:00 AM',
+      openedBy: 'Store Admin',
+      openingFloat: 5000,
+      openingNotes: 'Verified opening drawer float',
+      status: 'CLOSED',
+      closedAt: `${yesterday}T16:00:00.000Z`,
+      closedDate: yesterday,
+      closedTime: '04:00 PM',
+      closedBy: 'Store Admin',
+      cashSalesTotal: 18450.5,
+      creditSalesTotal: 2650,
+      khataCashTotal: 3200,
+      cashReturnsTotal: 450.5,
+      billsCount: 24,
+      expectedCash: 26200,
+      actualCashCounted: 26200,
+      variance: 0,
+      closingNotes: 'Balanced handover to evening cashier',
+    },
+  ];
+};
+
+/**
  * Load complete Pakistani retail pharmacy sample dataset
  */
 export const loadRetailMockData = (reload = true) => {
@@ -87,41 +122,8 @@ export const loadRetailMockData = (reload = true) => {
   storageManager.safeSetItem(RETAIL_STORAGE_KEYS.PURCHASE_ORDERS, DEMO_PURCHASE_ORDERS);
   storageManager.safeSetItem(RETAIL_STORAGE_KEYS.PATIENTS, DEMO_PATIENTS);
   storageManager.safeSetItem(RETAIL_STORAGE_KEYS.VENDOR_RETURNS, DEMO_VENDOR_RETURNS);
-
-  const todayStr = new Date().toISOString().split('T')[0];
-  const nowIso = new Date().toISOString();
-  storageManager.safeSetItem(RETAIL_STORAGE_KEYS.EXPENSES, [
-    {
-      id: 'EXP-100101',
-      title: 'Thermal Receipt Rolls (Pack of 10)',
-      category: 'Packaging & Stationery',
-      amount: 450,
-      paymentSource: 'Cash Drawer',
-      date: todayStr,
-      time: '10:30 AM',
-      referenceNo: 'VCH-01',
-      notes: 'Counter receipt printer paper restock',
-      loggedBy: 'Store Admin',
-      shiftId: null,
-      createdAt: nowIso,
-    },
-    {
-      id: 'EXP-100102',
-      title: 'Shop Electricity Bill (LESCO)',
-      category: 'Utilities & Electricity',
-      amount: 4500,
-      paymentSource: 'Bank / Online',
-      date: todayStr,
-      time: '11:45 AM',
-      referenceNo: 'BILL-8842',
-      notes: 'Monthly pharmacy electricity bill paid online',
-      loggedBy: 'Store Admin',
-      shiftId: null,
-      createdAt: nowIso,
-    },
-  ]);
   storageManager.safeRemoveItem(RETAIL_STORAGE_KEYS.ACTIVE_SHIFT);
-  storageManager.safeSetItem(RETAIL_STORAGE_KEYS.SHIFT_HISTORY, []);
+  storageManager.safeSetItem(RETAIL_STORAGE_KEYS.SHIFT_HISTORY, buildSampleShiftHistory());
 
   storageManager.safeRemoveItem(RETAIL_STORAGE_KEYS.CLEARED_FLAG);
 
@@ -149,7 +151,8 @@ export const clearRetailMockData = (reload = true) => {
   storageManager.safeSetItem(RETAIL_STORAGE_KEYS.PURCHASE_ORDERS, []);
   storageManager.safeSetItem(RETAIL_STORAGE_KEYS.PATIENTS, []);
   storageManager.safeSetItem(RETAIL_STORAGE_KEYS.VENDOR_RETURNS, []);
-  storageManager.safeSetItem(RETAIL_STORAGE_KEYS.EXPENSES, []);
+  storageManager.safeSetItem(RETAIL_STORAGE_KEYS.RETURNS, []);
+  storageManager.safeSetItem(RETAIL_STORAGE_KEYS.AUDIT_LOGS, []);
   storageManager.safeRemoveItem(RETAIL_STORAGE_KEYS.ACTIVE_SHIFT);
   storageManager.safeSetItem(RETAIL_STORAGE_KEYS.SHIFT_HISTORY, []);
 

@@ -97,6 +97,7 @@ const SAMPLE_TEST_INVOICE = {
 
 export const SettingsPage = ({ storeMode }) => {
   const { currentShop, updateStoreProfile, user } = useAuth();
+  const { addAuditLog } = useInventory();
   const isRetail = true;
   const tenantId = currentShop?.shopId || 'TEN-TESTING-SHOP';
   const [activeSection, setActiveSection] = useState('STORE_DETAILS');
@@ -592,6 +593,15 @@ export const SettingsPage = ({ storeMode }) => {
     };
 
     setStaffAccounts((prev) => [...prev, newStaff]);
+    if (typeof addAuditLog === 'function') {
+      addAuditLog(
+        'Staff Account Created',
+        `${newStaff.name} (${newStaff.username})`,
+        `Created ${newStaff.role} staff account for retail portal.`,
+        'SECURITY',
+        user?.name || user?.username || 'Store Admin'
+      );
+    }
     try {
       dbSyncService.saveStaffAccount({
         id: newStaff.id,
@@ -611,8 +621,18 @@ export const SettingsPage = ({ storeMode }) => {
   };
 
   const handleDeleteStaff = (id) => {
+    const target = staffAccounts.find((s) => s.id === id);
     if (window.confirm('Delete this staff account?')) {
       setStaffAccounts((prev) => prev.filter((s) => s.id !== id));
+      if (typeof addAuditLog === 'function') {
+        addAuditLog(
+          'Staff Account Deleted',
+          target ? `${target.name} (${target.username})` : id,
+          `Removed ${target?.role || 'Staff'} login account from system.`,
+          'SECURITY',
+          user?.name || user?.username || 'Store Admin'
+        );
+      }
     }
   };
 
@@ -640,7 +660,8 @@ export const SettingsPage = ({ storeMode }) => {
       purchaseOrders: JSON.parse(localStorage.getItem(poKey) || '[]'),
       patients: JSON.parse(localStorage.getItem(patKey) || '[]'),
       vendorReturns: JSON.parse(localStorage.getItem(vRetKey) || '[]'),
-      expenses: JSON.parse(localStorage.getItem('pharmalink_retail_expenses') || '[]'),
+      salesReturns: JSON.parse(localStorage.getItem('pharmalink_retail_returns') || '[]'),
+      auditLogs: JSON.parse(localStorage.getItem('pharmalink_retail_audit_logs') || '[]'),
       activeShift: JSON.parse(localStorage.getItem('pharmalink_retail_active_shift') || 'null'),
       shiftHistory: JSON.parse(localStorage.getItem('pharmalink_retail_shift_history') || '[]'),
     };
@@ -682,7 +703,8 @@ export const SettingsPage = ({ storeMode }) => {
         if (Array.isArray(imported.purchaseOrders)) localStorage.setItem(poKey, JSON.stringify(imported.purchaseOrders));
         if (Array.isArray(imported.patients)) localStorage.setItem(patKey, JSON.stringify(imported.patients));
         if (Array.isArray(imported.vendorReturns)) localStorage.setItem(vRetKey, JSON.stringify(imported.vendorReturns));
-        if (Array.isArray(imported.expenses)) localStorage.setItem('pharmalink_retail_expenses', JSON.stringify(imported.expenses));
+        if (Array.isArray(imported.salesReturns)) localStorage.setItem('pharmalink_retail_returns', JSON.stringify(imported.salesReturns));
+        if (Array.isArray(imported.auditLogs)) localStorage.setItem('pharmalink_retail_audit_logs', JSON.stringify(imported.auditLogs));
         if (imported.activeShift && typeof imported.activeShift === 'object') {
           localStorage.setItem('pharmalink_retail_active_shift', JSON.stringify(imported.activeShift));
         } else if (imported.activeShift === null) {
@@ -720,10 +742,19 @@ export const SettingsPage = ({ storeMode }) => {
       localStorage.setItem(invKey, JSON.stringify([]));
       localStorage.setItem(debtKey, JSON.stringify([]));
       localStorage.setItem(patKey, JSON.stringify([]));
-      localStorage.setItem('pharmalink_retail_expenses', JSON.stringify([]));
+      localStorage.setItem('pharmalink_retail_returns', JSON.stringify([]));
       localStorage.removeItem('pharmalink_retail_active_shift');
       localStorage.setItem('pharmalink_retail_shift_history', JSON.stringify([]));
-      alert('Test transactions, debts, expenses, shift logs, and patient files purged! System is ready for Day 1 production sales.');
+      if (typeof addAuditLog === 'function') {
+        addAuditLog(
+          'Test Transactions Purged',
+          'System Production Reset',
+          'Cleared test invoices, returns, Khata debts, patient logs, and shift history while preserving stock.',
+          'SECURITY',
+          user?.name || user?.username || 'Store Admin'
+        );
+      }
+      alert('Test transactions, returns, debts, shift logs, and patient files purged! System is ready for Day 1 production sales.');
       window.location.reload();
     }
   };
@@ -742,81 +773,41 @@ export const SettingsPage = ({ storeMode }) => {
   };
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '1.15rem', fontFamily: 'var(--font-sans)' }}>
+    <div className="flex flex-col gap-5 font-sans">
       {/* REDESIGNED HORIZONTAL MULTI-OPTION SETTINGS NAVBAR WITH DROPDOWN MENUS */}
       <div
         ref={navbarRef}
-        className="card"
-        style={{
-          padding: '0.6rem 0.85rem',
-          backgroundColor: '#ffffff',
-          border: '1px solid #e2e8f0',
-          borderRadius: '14px',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          flexWrap: 'wrap',
-          gap: '0.65rem',
-          position: 'relative',
-          zIndex: 40,
-        }}
+        className="relative z-40 bg-white border border-slate-200 rounded-[14px] px-3.5 py-2.5 shadow-xs flex items-center justify-between flex-wrap gap-2.5"
       >
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', flexWrap: 'wrap' }}>
+        <div className="flex items-center gap-2 flex-wrap">
           {SETTINGS_NAV_GROUPS.map((group) => {
             const GroupIcon = group.icon;
             const isGroupActive = activeGroup.id === group.id;
             const isDropdownOpen = openDropdown === group.id;
 
             return (
-              <div key={group.id} style={{ position: 'relative' }}>
+              <div key={group.id} className="relative">
                 <button
                   type="button"
                   onClick={() => setOpenDropdown(isDropdownOpen ? null : group.id)}
-                  style={{
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '0.45rem',
-                    padding: '0.5rem 0.9rem',
-                    borderRadius: '10px',
-                    border: isGroupActive ? '1px solid #0284c7' : '1px solid #e2e8f0',
-                    backgroundColor: isGroupActive ? '#0284c7' : isDropdownOpen ? '#f0f9ff' : '#f8fafc',
-                    color: isGroupActive ? '#ffffff' : '#334155',
-                    fontSize: '12px',
-                    fontWeight: 700,
-                    cursor: 'pointer',
-                    transition: 'all 0.15s ease',
-                  }}
+                  className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-[10px] border text-xs font-bold cursor-pointer transition-all duration-150 ${
+                    isGroupActive
+                      ? 'border-sky-600 bg-sky-600 text-white shadow-xs'
+                      : isDropdownOpen
+                      ? 'border-slate-200 bg-sky-50 text-slate-700'
+                      : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-sky-50 hover:border-sky-200'
+                  }`}
                 >
-                  <GroupIcon size={14} color={isGroupActive ? '#ffffff' : '#0284c7'} />
+                  <GroupIcon size={14} className={isGroupActive ? 'text-white' : 'text-sky-600'} />
                   <span>{group.label}</span>
                   <ChevronDown
                     size={14}
-                    style={{
-                      transform: isDropdownOpen ? 'rotate(180deg)' : 'rotate(0deg)',
-                      transition: 'transform 0.15s ease',
-                      opacity: 0.85,
-                    }}
+                    className={`opacity-85 transition-transform duration-150 ${isDropdownOpen ? 'rotate-180' : 'rotate-0'}`}
                   />
                 </button>
 
                 {isDropdownOpen && (
-                  <div
-                    style={{
-                      position: 'absolute',
-                      top: 'calc(100% + 0.4rem)',
-                      left: 0,
-                      minWidth: '255px',
-                      backgroundColor: '#ffffff',
-                      border: '1px solid #cbd5e1',
-                      borderRadius: '12px',
-                      boxShadow: '0 14px 30px -8px rgba(15, 23, 42, 0.18)',
-                      padding: '0.4rem',
-                      zIndex: 60,
-                      display: 'flex',
-                      flexDirection: 'column',
-                      gap: '0.2rem',
-                    }}
-                  >
+                  <div className="absolute top-[calc(100%+0.4rem)] left-0 min-w-[255px] bg-white border border-slate-300 rounded-xl shadow-xl p-1.5 z-[60] flex flex-col gap-1">
                     {group.items.map((item) => {
                       const isItemActive = activeSection === item.id;
                       return (
@@ -827,29 +818,17 @@ export const SettingsPage = ({ storeMode }) => {
                             setActiveSection(item.id);
                             setOpenDropdown(null);
                           }}
-                          style={{
-                            width: '100%',
-                            textAlign: 'left',
-                            padding: '0.55rem 0.7rem',
-                            borderRadius: '8px',
-                            border: 'none',
-                            backgroundColor: isItemActive ? '#e0f2fe' : 'transparent',
-                            color: isItemActive ? '#0369a1' : '#0f172a',
-                            cursor: 'pointer',
-                            transition: 'background-color 0.12s ease',
-                          }}
-                          onMouseEnter={(e) => {
-                            if (!isItemActive) e.currentTarget.style.backgroundColor = '#f8fafc';
-                          }}
-                          onMouseLeave={(e) => {
-                            if (!isItemActive) e.currentTarget.style.backgroundColor = 'transparent';
-                          }}
+                          className={`w-full text-left px-3 py-2 rounded-lg border-0 cursor-pointer transition-colors duration-150 ${
+                            isItemActive
+                              ? 'bg-sky-100 text-sky-700'
+                              : 'bg-transparent text-slate-900 hover:bg-slate-50'
+                          }`}
                         >
-                          <div style={{ fontSize: '12px', fontWeight: isItemActive ? 800 : 700, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                          <div className={`text-xs flex items-center justify-between ${isItemActive ? 'font-extrabold' : 'font-bold'}`}>
                             <span>{item.label}</span>
-                            {isItemActive && <span style={{ fontSize: '10px', color: '#0284c7' }}>●</span>}
+                            {isItemActive && <span className="text-[10px] text-sky-600">●</span>}
                           </div>
-                          <div style={{ fontSize: '10.5px', color: '#64748b', marginTop: '0.1rem' }}>
+                          <div className="text-[10.5px] text-slate-500 mt-0.5">
                             {item.desc}
                           </div>
                         </button>
@@ -863,90 +842,77 @@ export const SettingsPage = ({ storeMode }) => {
         </div>
 
         {/* Active Breadcrumb Indicator */}
-        <div
-          style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: '0.35rem',
-            padding: '0.35rem 0.75rem',
-            borderRadius: '999px',
-            backgroundColor: '#f0f9ff',
-            border: '1px solid #bae6fd',
-            fontSize: '11px',
-            fontWeight: 700,
-            color: '#0369a1',
-          }}
-        >
+        <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-sky-50 border border-sky-200 text-[11px] font-bold text-sky-700">
           <span>{activeGroup.label}</span>
           <ChevronRight size={12} />
-          <span style={{ color: '#0f172a' }}>{activeSubItem.label}</span>
+          <span className="text-slate-900">{activeSubItem.label}</span>
         </div>
       </div>
 
       {/* SECTION 1A: STORE DETAILS & DRUG LICENSE */}
       {activeSection === 'STORE_DETAILS' && (
-        <div className="card" style={{ padding: '1.5rem', backgroundColor: '#ffffff', border: '1px solid #e2e8f0' }}>
-          <div style={{ marginBottom: '1.25rem', borderBottom: '1px solid #f1f5f9', paddingBottom: '0.65rem' }}>
-            <h3 className="section-title" style={{ fontSize: '16px', color: '#0284c7', margin: 0 }}>
+        <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-xs">
+          <div className="mb-5 border-b border-slate-100 pb-2.5">
+            <h3 className="text-base font-extrabold text-sky-600 m-0">
               Retail Pharmacy Store Profile &amp; Drug License
             </h3>
-            <p className="subtext" style={{ marginTop: '0.2rem' }}>
+            <p className="text-xs text-slate-500 mt-1">
               Configure store name, contact number, address, tax numbers &amp; Drug License Form 20/21 printed on POS receipts
             </p>
           </div>
 
-          <form onSubmit={handleSaveProfile} style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-            <div style={{ display: 'grid', gridTemplateColumns: '1.2fr 1fr', gap: '0.75rem' }}>
+          <form onSubmit={handleSaveProfile} className="flex flex-col gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-[1.2fr_1fr] gap-3">
               <div>
-                <label className="subtext" style={{ fontWeight: 600, display: 'block', marginBottom: '0.2rem' }}>Store / Pharmacy Trade Name *:</label>
-                <input type="text" value={storeName} onChange={(e) => setStoreName(e.target.value)} style={{ width: '100%', padding: '0.5rem 0.75rem', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '12px', outline: 'none' }} required />
+                <label className="text-xs font-semibold text-slate-500 block mb-1">Store / Pharmacy Trade Name *:</label>
+                <input type="text" value={storeName} onChange={(e) => setStoreName(e.target.value)} className="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs text-slate-900 bg-white focus:border-sky-600 focus:outline-none transition-colors" required />
               </div>
 
               <div>
-                <label className="subtext" style={{ fontWeight: 600, display: 'block', marginBottom: '0.2rem' }}>Contact Phone Number(s) *:</label>
-                <input type="text" value={storePhone} onChange={(e) => setStorePhone(e.target.value)} style={{ width: '100%', padding: '0.5rem 0.75rem', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '12px', outline: 'none' }} required />
+                <label className="text-xs font-semibold text-slate-500 block mb-1">Contact Phone Number(s) *:</label>
+                <input type="text" value={storePhone} onChange={(e) => setStorePhone(e.target.value)} className="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs text-slate-900 bg-white focus:border-sky-600 focus:outline-none transition-colors" required />
               </div>
             </div>
 
             <div>
-              <label className="subtext" style={{ fontWeight: 600, display: 'block', marginBottom: '0.2rem' }}>Full Business &amp; Store Address *:</label>
-              <input type="text" value={storeAddress} onChange={(e) => setStoreAddress(e.target.value)} style={{ width: '100%', padding: '0.5rem 0.75rem', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '12px', outline: 'none' }} required />
+              <label className="text-xs font-semibold text-slate-500 block mb-1">Full Business &amp; Store Address *:</label>
+              <input type="text" value={storeAddress} onChange={(e) => setStoreAddress(e.target.value)} className="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs text-slate-900 bg-white focus:border-sky-600 focus:outline-none transition-colors" required />
             </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '0.75rem' }}>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
               <div>
-                <label className="subtext" style={{ fontWeight: 600, display: 'block', marginBottom: '0.2rem' }}>STN Registration # (Optional):</label>
-                <input type="text" value={stnReg} onChange={(e) => setStnReg(e.target.value)} style={{ width: '100%', padding: '0.5rem 0.75rem', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '12px', outline: 'none' }} />
+                <label className="text-xs font-semibold text-slate-500 block mb-1">STN Registration # (Optional):</label>
+                <input type="text" value={stnReg} onChange={(e) => setStnReg(e.target.value)} className="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs text-slate-900 bg-white focus:border-sky-600 focus:outline-none transition-colors" />
               </div>
 
               <div>
-                <label className="subtext" style={{ fontWeight: 600, display: 'block', marginBottom: '0.2rem' }}>NTN Tax Number (Optional):</label>
-                <input type="text" value={ntnTax} onChange={(e) => setNtnTax(e.target.value)} style={{ width: '100%', padding: '0.5rem 0.75rem', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '12px', outline: 'none' }} />
+                <label className="text-xs font-semibold text-slate-500 block mb-1">NTN Tax Number (Optional):</label>
+                <input type="text" value={ntnTax} onChange={(e) => setNtnTax(e.target.value)} className="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs text-slate-900 bg-white focus:border-sky-600 focus:outline-none transition-colors" />
               </div>
 
               <div>
-                <label className="subtext" style={{ fontWeight: 600, display: 'block', marginBottom: '0.2rem' }}>GSTIN / Tax Reg # (Optional):</label>
-                <input type="text" value={gstinTax} onChange={(e) => setGstinTax(e.target.value)} style={{ width: '100%', padding: '0.5rem 0.75rem', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '12px', outline: 'none' }} />
-              </div>
-            </div>
-
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
-              <div>
-                <label className="subtext" style={{ fontWeight: 600, display: 'block', marginBottom: '0.2rem' }}>Drug License (Form 20):</label>
-                <input type="text" value={dslForm20} onChange={(e) => setDslForm20(e.target.value)} style={{ width: '100%', padding: '0.5rem 0.75rem', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '12px', outline: 'none' }} />
-              </div>
-
-              <div>
-                <label className="subtext" style={{ fontWeight: 600, display: 'block', marginBottom: '0.2rem' }}>Drug License (Form 21):</label>
-                <input type="text" value={dslForm21} onChange={(e) => setDslForm21(e.target.value)} style={{ width: '100%', padding: '0.5rem 0.75rem', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '12px', outline: 'none' }} />
+                <label className="text-xs font-semibold text-slate-500 block mb-1">GSTIN / Tax Reg # (Optional):</label>
+                <input type="text" value={gstinTax} onChange={(e) => setGstinTax(e.target.value)} className="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs text-slate-900 bg-white focus:border-sky-600 focus:outline-none transition-colors" />
               </div>
             </div>
 
-            <div style={{ display: 'flex', gap: '0.75rem', marginTop: '0.35rem' }}>
-              <button type="submit" className="btn btn-primary" style={{ borderRadius: '10px', backgroundColor: '#0284c7', padding: '0.6rem 1.25rem' }}>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+              <div>
+                <label className="text-xs font-semibold text-slate-500 block mb-1">Drug License (Form 20):</label>
+                <input type="text" value={dslForm20} onChange={(e) => setDslForm20(e.target.value)} className="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs text-slate-900 bg-white focus:border-sky-600 focus:outline-none transition-colors" />
+              </div>
+
+              <div>
+                <label className="text-xs font-semibold text-slate-500 block mb-1">Drug License (Form 21):</label>
+                <input type="text" value={dslForm21} onChange={(e) => setDslForm21(e.target.value)} className="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs text-slate-900 bg-white focus:border-sky-600 focus:outline-none transition-colors" />
+              </div>
+            </div>
+
+            <div className="flex items-center gap-3 mt-1.5 flex-wrap">
+              <button type="submit" className="inline-flex items-center justify-center gap-1.5 px-5 py-2.5 rounded-[10px] bg-brand hover:bg-brand-hover text-white text-xs font-semibold shadow-xs transition-colors cursor-pointer select-none">
                 <CheckCircle size={15} /> Save Store Profile
               </button>
-              <button type="button" onClick={() => setActiveSection('SIGNATURE')} className="btn btn-outline" style={{ borderRadius: '10px' }}>
+              <button type="button" onClick={() => setActiveSection('SIGNATURE')} className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-[10px] bg-white hover:bg-slate-50 text-slate-900 border border-slate-200 text-xs font-semibold transition-colors cursor-pointer select-none">
                 Manage Signature &amp; Stamp →
               </button>
             </div>
@@ -956,57 +922,57 @@ export const SettingsPage = ({ storeMode }) => {
 
       {/* SECTION 1B: PHARMACIST SIGNATURE & STAMP */}
       {activeSection === 'SIGNATURE' && (
-        <div className="card" style={{ padding: '1.5rem', backgroundColor: '#ffffff', border: '1px solid #e2e8f0' }}>
-          <div style={{ marginBottom: '1.25rem', borderBottom: '1px solid #f1f5f9', paddingBottom: '0.65rem' }}>
-            <h3 className="section-title" style={{ fontSize: '16px', color: '#0284c7', margin: 0 }}>
+        <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-xs">
+          <div className="mb-5 border-b border-slate-100 pb-2.5">
+            <h3 className="text-base font-extrabold text-sky-600 m-0">
               Pharmacist Digital Signature &amp; Official Stamp
             </h3>
-            <p className="subtext" style={{ marginTop: '0.2rem' }}>
+            <p className="text-xs text-slate-500 mt-1">
               Upload a PNG signature image or configure authorized signatory details printed on statements and PDF reports
             </p>
           </div>
 
-          <form onSubmit={handleSaveProfile} style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-            <div style={{ backgroundColor: '#f8fafc', padding: '1rem', borderRadius: '12px', border: '1px solid #e2e8f0' }}>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem', marginBottom: '0.75rem' }}>
+          <form onSubmit={handleSaveProfile} className="flex flex-col gap-4">
+            <div className="bg-slate-50 p-4 rounded-xl border border-slate-200">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mb-3">
                 <div>
-                  <label className="subtext" style={{ fontWeight: 600, display: 'block', marginBottom: '0.2rem' }}>Authorized Signatory Name:</label>
-                  <input type="text" value={signatoryName} onChange={(e) => setSignatoryName(e.target.value)} style={{ width: '100%', padding: '0.45rem 0.65rem', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '12px', outline: 'none' }} />
+                  <label className="text-xs font-semibold text-slate-500 block mb-1">Authorized Signatory Name:</label>
+                  <input type="text" value={signatoryName} onChange={(e) => setSignatoryName(e.target.value)} className="w-full px-2.5 py-2 rounded-lg border border-slate-300 text-xs text-slate-900 bg-white focus:border-sky-600 focus:outline-none transition-colors" />
                 </div>
 
                 <div>
-                  <label className="subtext" style={{ fontWeight: 600, display: 'block', marginBottom: '0.2rem' }}>Authorized Designation / Role:</label>
-                  <input type="text" value={signatoryRole} onChange={(e) => setSignatoryRole(e.target.value)} style={{ width: '100%', padding: '0.45rem 0.65rem', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '12px', outline: 'none' }} />
+                  <label className="text-xs font-semibold text-slate-500 block mb-1">Authorized Designation / Role:</label>
+                  <input type="text" value={signatoryRole} onChange={(e) => setSignatoryRole(e.target.value)} className="w-full px-2.5 py-2 rounded-lg border border-slate-300 text-xs text-slate-900 bg-white focus:border-sky-600 focus:outline-none transition-colors" />
                 </div>
               </div>
 
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.75rem' }}>
+              <div className="flex items-center justify-between flex-wrap gap-3">
                 <div>
-                  <label className="subtext" style={{ fontWeight: 600, display: 'block', marginBottom: '0.2rem' }}>Upload New PNG Signature Image:</label>
-                  <input type="file" accept="image/png, image/jpeg" onChange={handleImageUpload} style={{ fontSize: '11px' }} />
+                  <label className="text-xs font-semibold text-slate-500 block mb-1">Upload New PNG Signature Image:</label>
+                  <input type="file" accept="image/png, image/jpeg" onChange={handleImageUpload} className="text-[11px] text-slate-600 file:mr-2 file:py-1 file:px-2.5 file:rounded-md file:border file:border-slate-300 file:text-[11px] file:font-semibold file:bg-white file:text-slate-700 hover:file:bg-slate-100" />
                 </div>
 
-                <button type="button" onClick={handleResetSignature} className="btn btn-outline" style={{ fontSize: '11px', padding: '0.3rem 0.65rem' }}>
+                <button type="button" onClick={handleResetSignature} className="inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-white hover:bg-slate-50 text-slate-900 border border-slate-200 text-[11px] font-semibold transition-colors cursor-pointer select-none">
                   Reset Default PNG
                 </button>
               </div>
 
               {/* SIGNATURE PREVIEW */}
-              <div style={{ marginTop: '0.85rem', border: '1px dashed #cbd5e1', padding: '0.75rem', borderRadius: '8px', backgroundColor: '#ffffff', textAlign: 'center' }}>
-                <div style={{ fontSize: '10px', color: '#64748b', marginBottom: '0.25rem' }}>Signature Preview:</div>
+              <div className="mt-3.5 border border-dashed border-slate-300 p-3 rounded-lg bg-white text-center">
+                <div className="text-[10px] text-slate-500 mb-1">Signature Preview:</div>
                 {signatureImage ? (
-                  <img src={signatureImage} alt="Signature Preview" style={{ height: '48px', objectFit: 'contain' }} />
+                  <img src={signatureImage} alt="Signature Preview" className="h-12 object-contain mx-auto" />
                 ) : (
-                  <div style={{ fontFamily: 'cursive', fontSize: '1.4rem', color: '#0f172a', fontWeight: 'bold' }}>{signatoryName}</div>
+                  <div className="font-[cursive] text-[1.4rem] text-slate-900 font-bold">{signatoryName}</div>
                 )}
-                <div style={{ fontSize: '10px', fontWeight: 700, color: '#16a34a', marginTop: '0.25rem' }}>
+                <div className="text-[10px] font-bold text-green-600 mt-1">
                   ✔ Automatically rendered on Printable PDF Reports, Stock Exports, and Customer Khata Statements.
                 </div>
               </div>
             </div>
 
             <div>
-              <button type="submit" className="btn btn-primary" style={{ borderRadius: '10px', backgroundColor: '#0284c7', padding: '0.6rem 1.25rem' }}>
+              <button type="submit" className="inline-flex items-center justify-center gap-1.5 px-5 py-2.5 rounded-[10px] bg-brand hover:bg-brand-hover text-white text-xs font-semibold shadow-xs transition-colors cursor-pointer select-none">
                 <CheckCircle size={15} /> Save Signature &amp; Signatory
               </button>
             </div>
@@ -1016,16 +982,16 @@ export const SettingsPage = ({ storeMode }) => {
 
       {/* SECTION 2A: 80MM THERMAL PRINTER & FOOTER */}
       {activeSection === 'PRINTER' && (
-        <div className="card" style={{ padding: '1.5rem', backgroundColor: '#ffffff', border: '1px solid #e2e8f0' }}>
-          <div style={{ marginBottom: '1.25rem', borderBottom: '1px solid #f1f5f9', paddingBottom: '0.75rem', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '0.75rem' }}>
+        <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-xs">
+          <div className="mb-5 border-b border-slate-100 pb-3 flex justify-between items-start flex-wrap gap-3">
             <div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                <Printer size={18} color="#0284c7" />
-                <h3 className="section-title" style={{ fontSize: '16px', color: '#0284c7', margin: 0 }}>
+              <div className="flex items-center gap-2">
+                <Printer size={18} className="text-sky-600" />
+                <h3 className="text-base font-extrabold text-sky-600 m-0">
                   80mm Thermal Receipt Printer &amp; POS Hardware Selection
                 </h3>
               </div>
-              <p className="subtext" style={{ marginTop: '0.25rem' }}>
+              <p className="text-xs text-slate-500 mt-1">
                 Select your counter receipt printer, test print alignment on 80mm thermal paper, and customize return policy footer notes.
               </p>
             </div>
@@ -1033,140 +999,117 @@ export const SettingsPage = ({ storeMode }) => {
             <button
               type="button"
               onClick={() => setIsTestReceiptOpen(true)}
-              className="btn btn-primary"
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '0.4rem',
-                backgroundColor: '#10b981',
-                borderColor: '#10b981',
-                fontSize: '12px',
-                fontWeight: 700,
-                borderRadius: '8px',
-                padding: '0.5rem 0.9rem'
-              }}
+              className="inline-flex items-center justify-center gap-1.5 bg-emerald-500 hover:bg-emerald-600 text-white border border-emerald-500 text-xs font-bold rounded-lg px-3.5 py-2 shadow-xs transition-colors cursor-pointer select-none"
             >
               <Printer size={15} />
               <span>Test Print 80mm Receipt</span>
             </button>
           </div>
 
-          <div style={{ marginBottom: '1.25rem' }}>
-            <label className="subtext" style={{ fontWeight: 700, display: 'block', marginBottom: '0.5rem', color: '#334155' }}>
+          <div className="mb-5">
+            <label className="text-xs font-bold block mb-2 text-slate-700">
               Select Active Receipt Printer Type:
             </label>
 
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '0.85rem' }}>
+            <div className="grid grid-cols-[repeat(auto-fit,minmax(240px,1fr))] gap-3.5">
               <div
                 onClick={() => handleSelectPrinter('80MM')}
-                style={{
-                  border: printerType === '80MM' ? '2px solid #0284c7' : '1px solid #cbd5e1',
-                  backgroundColor: printerType === '80MM' ? '#f0f9ff' : '#ffffff',
-                  borderRadius: '12px',
-                  padding: '1rem',
-                  cursor: 'pointer',
-                  transition: 'all 0.15s ease',
-                  boxShadow: printerType === '80MM' ? '0 2px 8px rgba(2, 132, 199, 0.15)' : 'none'
-                }}
+                className={`rounded-xl p-4 cursor-pointer transition-all duration-150 ${
+                  printerType === '80MM'
+                    ? 'border-2 border-sky-600 bg-sky-50 shadow-sm shadow-sky-600/15'
+                    : 'border border-slate-300 bg-white hover:border-sky-300'
+                }`}
               >
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.35rem' }}>
-                  <span style={{ fontWeight: 800, fontSize: '13px', color: printerType === '80MM' ? '#0284c7' : '#1e293b' }}>
+                <div className="flex justify-between items-center mb-1.5">
+                  <span className={`font-extrabold text-[13px] ${printerType === '80MM' ? 'text-sky-600' : 'text-slate-800'}`}>
                     🖨️ 80mm Thermal Receipt Printer
                   </span>
                   {printerType === '80MM' && (
-                    <span style={{ backgroundColor: '#0284c7', color: '#ffffff', fontSize: '10px', fontWeight: 700, padding: '0.15rem 0.45rem', borderRadius: '6px' }}>
+                    <span className="bg-sky-600 text-white text-[10px] font-bold px-2 py-0.5 rounded-md">
                       SELECTED
                     </span>
                   )}
                 </div>
-                <div style={{ fontSize: '11px', color: '#64748b', marginBottom: '0.5rem', lineHeight: 1.4 }}>
+                <div className="text-[11px] text-slate-500 mb-2 leading-snug">
                   Standard thermal roll (3-inch). Ideal for high-speed pharmacy POS counter billing &amp; itemized slips.
                 </div>
-                <div style={{ display: 'flex', gap: '0.35rem', flexWrap: 'wrap' }}>
-                  <span className="badge badge-success" style={{ fontSize: '10px' }}>Default / Recommended</span>
-                  <span style={{ fontSize: '10px', color: '#0284c7', fontWeight: 600 }}>Hotkey F9</span>
+                <div className="flex items-center gap-1.5 flex-wrap">
+                  <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-emerald-50 text-emerald-700">Default / Recommended</span>
+                  <span className="text-[10px] text-sky-600 font-semibold">Hotkey F9</span>
                 </div>
               </div>
 
               <div
                 onClick={() => handleSelectPrinter('58MM')}
-                style={{
-                  border: printerType === '58MM' ? '2px solid #0284c7' : '1px solid #cbd5e1',
-                  backgroundColor: printerType === '58MM' ? '#f0f9ff' : '#ffffff',
-                  borderRadius: '12px',
-                  padding: '1rem',
-                  cursor: 'pointer',
-                  transition: 'all 0.15s ease',
-                  boxShadow: printerType === '58MM' ? '0 2px 8px rgba(2, 132, 199, 0.15)' : 'none'
-                }}
+                className={`rounded-xl p-4 cursor-pointer transition-all duration-150 ${
+                  printerType === '58MM'
+                    ? 'border-2 border-sky-600 bg-sky-50 shadow-sm shadow-sky-600/15'
+                    : 'border border-slate-300 bg-white hover:border-sky-300'
+                }`}
               >
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.35rem' }}>
-                  <span style={{ fontWeight: 800, fontSize: '13px', color: printerType === '58MM' ? '#0284c7' : '#1e293b' }}>
+                <div className="flex justify-between items-center mb-1.5">
+                  <span className={`font-extrabold text-[13px] ${printerType === '58MM' ? 'text-sky-600' : 'text-slate-800'}`}>
                     🧾 58mm Compact Receipt Printer
                   </span>
                   {printerType === '58MM' && (
-                    <span style={{ backgroundColor: '#0284c7', color: '#ffffff', fontSize: '10px', fontWeight: 700, padding: '0.15rem 0.45rem', borderRadius: '6px' }}>
+                    <span className="bg-sky-600 text-white text-[10px] font-bold px-2 py-0.5 rounded-md">
                       SELECTED
                     </span>
                   )}
                 </div>
-                <div style={{ fontSize: '11px', color: '#64748b', marginBottom: '0.5rem', lineHeight: 1.4 }}>
+                <div className="text-[11px] text-slate-500 mb-2 leading-snug">
                   Compact 2-inch mini thermal roll. Suitable for small Bluetooth POS terminals and kiosks.
                 </div>
                 <div>
-                  <span className="badge badge-otc" style={{ fontSize: '10px' }}>Compact 2-Inch</span>
+                  <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-slate-100 text-slate-700">Compact 2-Inch</span>
                 </div>
               </div>
 
               <div
                 onClick={() => handleSelectPrinter('A4')}
-                style={{
-                  border: printerType === 'A4' ? '2px solid #0284c7' : '1px solid #cbd5e1',
-                  backgroundColor: printerType === 'A4' ? '#f0f9ff' : '#ffffff',
-                  borderRadius: '12px',
-                  padding: '1rem',
-                  cursor: 'pointer',
-                  transition: 'all 0.15s ease',
-                  boxShadow: printerType === 'A4' ? '0 2px 8px rgba(2, 132, 199, 0.15)' : 'none'
-                }}
+                className={`rounded-xl p-4 cursor-pointer transition-all duration-150 ${
+                  printerType === 'A4'
+                    ? 'border-2 border-sky-600 bg-sky-50 shadow-sm shadow-sky-600/15'
+                    : 'border border-slate-300 bg-white hover:border-sky-300'
+                }`}
               >
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.35rem' }}>
-                  <span style={{ fontWeight: 800, fontSize: '13px', color: printerType === 'A4' ? '#0284c7' : '#1e293b' }}>
+                <div className="flex justify-between items-center mb-1.5">
+                  <span className={`font-extrabold text-[13px] ${printerType === 'A4' ? 'text-sky-600' : 'text-slate-800'}`}>
                     📄 A4 Laser / Inkjet Invoice
                   </span>
                   {printerType === 'A4' && (
-                    <span style={{ backgroundColor: '#0284c7', color: '#ffffff', fontSize: '10px', fontWeight: 700, padding: '0.15rem 0.45rem', borderRadius: '6px' }}>
+                    <span className="bg-sky-600 text-white text-[10px] font-bold px-2 py-0.5 rounded-md">
                       SELECTED
                     </span>
                   )}
                 </div>
-                <div style={{ fontSize: '11px', color: '#64748b', marginBottom: '0.5rem', lineHeight: 1.4 }}>
+                <div className="text-[11px] text-slate-500 mb-2 leading-snug">
                   Full-page A4 invoice &amp; stock report print format with store details and authorized signature.
                 </div>
                 <div>
-                  <span className="badge" style={{ backgroundColor: '#f1f5f9', color: '#475569', fontSize: '10px' }}>A4 Format / Hotkey F10</span>
+                  <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-slate-100 text-slate-600">A4 Format / Hotkey F10</span>
                 </div>
               </div>
             </div>
           </div>
 
-          <div style={{ backgroundColor: '#f8fafc', padding: '1rem', borderRadius: '12px', border: '1px solid #e2e8f0', display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
-            <div style={{ fontSize: '12px', fontWeight: 800, color: '#334155' }}>
+          <div className="bg-slate-50 p-4 rounded-xl border border-slate-200 flex flex-col gap-3.5">
+            <div className="text-xs font-extrabold text-slate-700">
               ⚙️ 80mm POS Print Settings &amp; Store Return Policy
             </div>
 
-            <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', cursor: 'pointer', fontSize: '12px', fontWeight: 600, color: '#1e293b' }}>
+            <label className="flex items-center gap-2 cursor-pointer text-xs font-semibold text-slate-800">
               <input
                 type="checkbox"
                 checked={autoPrintOnCheckout}
                 onChange={(e) => handleToggleAutoPrint(e.target.checked)}
-                style={{ width: '16px', height: '16px', accentColor: '#0284c7' }}
+                className="w-4 h-4 accent-sky-600 cursor-pointer"
               />
               <span>Automatically trigger 80mm print spooler on Cash POS checkout</span>
             </label>
 
             <div>
-              <label className="subtext" style={{ fontWeight: 600, display: 'block', marginBottom: '0.25rem' }}>
+              <label className="text-xs font-semibold text-slate-500 block mb-1">
                 Custom 80mm Receipt Footer Note (Returns &amp; Exchanges):
               </label>
               <textarea
@@ -1174,14 +1117,13 @@ export const SettingsPage = ({ storeMode }) => {
                 onChange={(e) => setReceiptFooterNote(e.target.value)}
                 rows={2}
                 placeholder="e.g. * Medicines once sold can be returned/exchanged within 7 days with original receipt. *"
-                style={{ width: '100%', padding: '0.5rem 0.75rem', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '11px', outline: 'none' }}
+                className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-[11px] text-slate-900 focus:border-sky-600 focus:outline-none transition-colors"
               />
-              <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '0.35rem' }}>
+              <div className="flex justify-end mt-1.5">
                 <button
                   type="button"
                   onClick={handleSaveFooterNote}
-                  className="btn btn-outline"
-                  style={{ fontSize: '11px', padding: '0.25rem 0.65rem', borderRadius: '6px' }}
+                  className="inline-flex items-center justify-center px-2.5 py-1 rounded-md bg-white hover:bg-slate-100 text-slate-900 border border-slate-200 text-[11px] font-semibold transition-colors cursor-pointer select-none"
                 >
                   Save Footer Note
                 </button>
@@ -1193,53 +1135,53 @@ export const SettingsPage = ({ storeMode }) => {
 
       {/* SECTION 2B: PWA & OFFLINE DESKTOP ENGINE */}
       {activeSection === 'PWA' && (
-        <div className="card" style={{ padding: '1.5rem', backgroundColor: '#ffffff', border: '1px solid #e2e8f0' }}>
-          <div style={{ marginBottom: '1.25rem', borderBottom: '1px solid #f1f5f9', paddingBottom: '0.75rem' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-              <Laptop size={18} color="#0284c7" />
-              <h3 className="section-title" style={{ fontSize: '16px', color: '#0284c7', margin: 0 }}>
+        <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-xs">
+          <div className="mb-5 border-b border-slate-100 pb-3">
+            <div className="flex items-center gap-2">
+              <Laptop size={18} className="text-sky-600" />
+              <h3 className="text-base font-extrabold text-sky-600 m-0">
                 Progressive Web App (PWA) &amp; Offline Desktop Engine
               </h3>
             </div>
-            <p className="subtext" style={{ marginTop: '0.25rem' }}>
+            <p className="text-xs text-slate-500 mt-1">
               Install the Retail Medical Store POS onto Windows, macOS, or Android as a standalone desktop app that works offline.
             </p>
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '0.85rem', marginBottom: '1.25rem' }}>
-            <div style={{ border: '1px solid #e2e8f0', borderRadius: '10px', padding: '0.85rem', backgroundColor: '#f8fafc' }}>
-              <div style={{ fontSize: '10.5px', color: '#64748b', fontWeight: 600 }}>APPLICATION RUNTIME</div>
-              <div style={{ fontSize: '13px', fontWeight: 800, color: isInstalled ? '#16a34a' : '#0284c7', marginTop: '0.2rem', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
+          <div className="grid grid-cols-[repeat(auto-fit,minmax(240px,1fr))] gap-3.5 mb-5">
+            <div className="border border-slate-200 rounded-[10px] p-3.5 bg-slate-50">
+              <div className="text-[10.5px] text-slate-500 font-semibold">APPLICATION RUNTIME</div>
+              <div className={`text-[13px] font-extrabold mt-1 flex items-center gap-1.5 ${isInstalled ? 'text-green-600' : 'text-sky-600'}`}>
                 {isInstalled ? (
                   <>
-                    <CheckCircle2 size={15} color="#16a34a" />
+                    <CheckCircle2 size={15} className="text-green-600" />
                     <span>Standalone Desktop App</span>
                   </>
                 ) : (
                   <>
-                    <Laptop size={15} color="#0284c7" />
+                    <Laptop size={15} className="text-sky-600" />
                     <span>Web Browser Window</span>
                   </>
                 )}
               </div>
-              <div style={{ fontSize: '10px', color: '#94a3b8', marginTop: '0.2rem' }}>
+              <div className="text-[10px] text-slate-400 mt-1">
                 {isInstalled ? 'Running natively without browser URL bar' : 'Installable via Chrome/Edge address bar'}
               </div>
             </div>
 
-            <div style={{ border: '1px solid #e2e8f0', borderRadius: '10px', padding: '0.85rem', backgroundColor: '#f8fafc' }}>
-              <div style={{ fontSize: '10.5px', color: '#64748b', fontWeight: 600 }}>OFFLINE SERVICE WORKER CACHE</div>
-              <div style={{ fontSize: '13px', fontWeight: 800, color: swRegistered ? '#16a34a' : '#d97706', marginTop: '0.2rem', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
-                <CheckCircle2 size={15} color={swRegistered ? '#16a34a' : '#d97706'} />
+            <div className="border border-slate-200 rounded-[10px] p-3.5 bg-slate-50">
+              <div className="text-[10.5px] text-slate-500 font-semibold">OFFLINE SERVICE WORKER CACHE</div>
+              <div className={`text-[13px] font-extrabold mt-1 flex items-center gap-1.5 ${swRegistered ? 'text-green-600' : 'text-amber-600'}`}>
+                <CheckCircle2 size={15} className={swRegistered ? 'text-green-600' : 'text-amber-600'} />
                 <span>{swRegistered ? 'Active & Ready for Offline POS' : 'Registering Service Worker...'}</span>
               </div>
-              <div style={{ fontSize: '10px', color: '#94a3b8', marginTop: '0.2rem' }}>
+              <div className="text-[10px] text-slate-400 mt-1">
                 Caches app shell, fonts, and assets for zero-delay counter checkout
               </div>
             </div>
           </div>
 
-          <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap', marginBottom: '1.25rem' }}>
+          <div className="flex gap-3 flex-wrap mb-5">
             <button
               type="button"
               onClick={async () => {
@@ -1253,17 +1195,7 @@ export const SettingsPage = ({ storeMode }) => {
                   );
                 }
               }}
-              className="btn btn-primary"
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '0.4rem',
-                backgroundColor: '#0284c7',
-                borderRadius: '8px',
-                padding: '0.6rem 1.15rem',
-                fontSize: '12px',
-                fontWeight: 700
-              }}
+              className="inline-flex items-center justify-center gap-1.5 bg-brand hover:bg-brand-hover text-white rounded-lg px-4.5 py-2.5 text-xs font-bold shadow-xs transition-colors cursor-pointer select-none"
             >
               <Download size={15} />
               <span>{isInstalled ? 'App Already Installed (Reinstall / Update)' : 'Install Desktop / Mobile App'}</span>
@@ -1284,34 +1216,25 @@ export const SettingsPage = ({ storeMode }) => {
                   setTimeout(() => setCacheUpdating(false), 800);
                 }
               }}
-              className="btn btn-outline"
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '0.4rem',
-                borderRadius: '8px',
-                padding: '0.6rem 1.15rem',
-                fontSize: '12px',
-                fontWeight: 700
-              }}
+              className="inline-flex items-center justify-center gap-1.5 bg-white hover:bg-slate-50 text-slate-900 border border-slate-200 rounded-lg px-4.5 py-2.5 text-xs font-bold transition-colors cursor-pointer select-none disabled:opacity-60 disabled:cursor-not-allowed"
             >
-              <RefreshCw size={15} className={cacheUpdating ? 'spin' : ''} />
+              <RefreshCw size={15} className={cacheUpdating ? 'animate-spin' : ''} />
               <span>{cacheUpdating ? 'Verifying...' : 'Verify & Refresh Offline Cache'}</span>
             </button>
           </div>
 
           {cacheMessage && (
-            <div style={{ fontSize: '11px', color: '#16a34a', fontWeight: 600, marginBottom: '1rem' }}>
+            <div className="text-[11px] text-green-600 font-semibold mb-4">
               ✔ {cacheMessage}
             </div>
           )}
 
-          <div style={{ border: '1px solid #bfdbfe', backgroundColor: '#eff6ff', borderRadius: '10px', padding: '0.85rem' }}>
-            <div style={{ fontSize: '11.5px', fontWeight: 800, color: '#1e40af', marginBottom: '0.35rem', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
-              <HelpCircle size={14} color="#1e40af" />
+          <div className="border border-blue-200 bg-blue-50 rounded-[10px] p-3.5">
+            <div className="text-[11.5px] font-extrabold text-blue-800 mb-1.5 flex items-center gap-1.5">
+              <HelpCircle size={14} className="text-blue-800" />
               <span>PWA Quick Setup Tips for Retail Counters:</span>
             </div>
-            <ul style={{ margin: 0, paddingLeft: '1.25rem', fontSize: '11px', color: '#1e3a8a', lineHeight: 1.5 }}>
+            <ul className="m-0 pl-5 list-disc text-[11px] text-blue-900 leading-relaxed space-y-0.5">
               <li><strong>Windows / Edge / Chrome:</strong> Install for a dedicated full-screen POS window without browser toolbars.</li>
               <li><strong>Offline Counter Resilience:</strong> Counter billing, catalog search, and 80mm receipts continue working if internet drops.</li>
             </ul>
@@ -1321,89 +1244,89 @@ export const SettingsPage = ({ storeMode }) => {
 
       {/* SECTION 3A: CASHIER & STAFF DIRECTORY */}
       {activeSection === 'STAFF_ACCOUNTS' && (
-        <div className="card" style={{ padding: '1.5rem', backgroundColor: '#ffffff', border: '1px solid #e2e8f0' }}>
-          <div style={{ marginBottom: '1.15rem', borderBottom: '1px solid #f1f5f9', paddingBottom: '0.65rem' }}>
-            <h3 className="section-title" style={{ fontSize: '16px', color: '#0284c7', margin: 0 }}>
+        <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-xs">
+          <div className="mb-4 border-b border-slate-100 pb-2.5">
+            <h3 className="text-base font-extrabold text-sky-600 m-0">
               Cashier &amp; Staff Accounts Directory
             </h3>
-            <p className="subtext" style={{ marginTop: '0.2rem' }}>
+            <p className="text-xs text-slate-500 mt-1">
               Create cashier or staff logins and manage individual access credentials
             </p>
           </div>
 
-          <div style={{ border: '1px solid #cbd5e1', padding: '1rem', borderRadius: '12px', backgroundColor: '#f8fafc', marginBottom: '1.25rem' }}>
-            <div style={{ fontSize: '12px', fontWeight: 800, color: '#0284c7', marginBottom: '0.2rem' }}>
+          <div className="border border-slate-300 p-4 rounded-xl bg-slate-50 mb-5">
+            <div className="text-xs font-extrabold text-sky-600 mb-1">
               + Create New Cashier or Employee Account
             </div>
-            <div style={{ fontSize: '10px', color: '#64748b', marginBottom: '0.65rem' }}>
+            <div className="text-[10px] text-slate-500 mb-2.5">
               Security Policy: Admins can create Counter Cashiers or Store Staff accounts with encrypted login credentials.
             </div>
 
-            <form onSubmit={handleAddStaff} style={{ display: 'grid', gridTemplateColumns: '1.5fr 1.2fr 1fr auto', gap: '0.65rem', alignItems: 'flex-end' }}>
+            <form onSubmit={handleAddStaff} className="grid grid-cols-1 md:grid-cols-[1.5fr_1.2fr_1fr_auto] gap-2.5 items-end">
               <div>
-                <label className="subtext" style={{ fontWeight: 600, display: 'block', marginBottom: '0.15rem' }}>Staff Name *:</label>
-                <input type="text" placeholder="Enter Full Name (e.g. Bilal Ahmed)" value={newStaffName} onChange={(e) => setNewStaffName(e.target.value)} style={{ width: '100%', padding: '0.45rem', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '11px', outline: 'none' }} required />
+                <label className="text-xs font-semibold text-slate-500 block mb-0.5">Staff Name *:</label>
+                <input type="text" placeholder="Enter Full Name (e.g. Bilal Ahmed)" value={newStaffName} onChange={(e) => setNewStaffName(e.target.value)} className="w-full p-2 rounded-lg border border-slate-300 bg-white text-[11px] text-slate-900 focus:border-sky-600 focus:outline-none transition-colors" required />
               </div>
 
               <div>
-                <label className="subtext" style={{ fontWeight: 600, display: 'block', marginBottom: '0.15rem' }}>Role *:</label>
-                <select value={newStaffRole} onChange={(e) => setNewStaffRole(e.target.value)} style={{ width: '100%', padding: '0.45rem', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '11px', outline: 'none' }}>
+                <label className="text-xs font-semibold text-slate-500 block mb-0.5">Role *:</label>
+                <select value={newStaffRole} onChange={(e) => setNewStaffRole(e.target.value)} className="w-full p-2 rounded-lg border border-slate-300 bg-white text-[11px] text-slate-900 focus:border-sky-600 focus:outline-none transition-colors">
                   <option value="Cashier (POS & Invoicing)">Cashier (POS &amp; Invoicing)</option>
                   <option value="Admin">Admin</option>
                 </select>
               </div>
 
               <div>
-                <label className="subtext" style={{ fontWeight: 600, display: 'block', marginBottom: '0.15rem' }}>Phone #:</label>
-                <input type="text" placeholder="+92 300 1234567" value={newStaffPhone} onChange={(e) => setNewStaffPhone(e.target.value)} style={{ width: '100%', padding: '0.45rem', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '11px', outline: 'none' }} />
+                <label className="text-xs font-semibold text-slate-500 block mb-0.5">Phone #:</label>
+                <input type="text" placeholder="+92 300 1234567" value={newStaffPhone} onChange={(e) => setNewStaffPhone(e.target.value)} className="w-full p-2 rounded-lg border border-slate-300 bg-white text-[11px] text-slate-900 focus:border-sky-600 focus:outline-none transition-colors" />
               </div>
 
-              <button type="submit" className="btn btn-primary" style={{ borderRadius: '8px', backgroundColor: '#0284c7', fontSize: '11px', padding: '0.45rem 0.85rem' }}>
+              <button type="submit" className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-brand hover:bg-brand-hover text-white text-[11px] font-semibold px-3.5 py-2 shadow-xs transition-colors cursor-pointer select-none">
                 <Plus size={13} /> Add Staff
               </button>
             </form>
           </div>
 
           <div>
-            <div style={{ fontSize: '12px', fontWeight: 800, color: '#334155', marginBottom: '0.45rem' }}>
+            <div className="text-xs font-extrabold text-slate-700 mb-2">
               Registered Staff Accounts ({staffAccounts.length})
             </div>
 
-            <div className="table-container">
-              <table className="table" style={{ fontSize: '11px' }}>
+            <div className="w-full overflow-x-auto border border-slate-200 rounded-2xl bg-white">
+              <table className="w-full border-collapse text-left text-[11px]">
                 <thead>
                   <tr>
-                    <th>Employee ID</th>
-                    <th>Staff Name</th>
-                    <th>Username</th>
-                    <th>Phone</th>
-                    <th>Role</th>
-                    <th>Status</th>
-                    <th style={{ textAlign: 'center' }}>Action</th>
+                    <th className="bg-slate-50 text-slate-600 font-bold px-4 py-3 border-b border-slate-200 text-[11px] uppercase tracking-wider">Employee ID</th>
+                    <th className="bg-slate-50 text-slate-600 font-bold px-4 py-3 border-b border-slate-200 text-[11px] uppercase tracking-wider">Staff Name</th>
+                    <th className="bg-slate-50 text-slate-600 font-bold px-4 py-3 border-b border-slate-200 text-[11px] uppercase tracking-wider">Username</th>
+                    <th className="bg-slate-50 text-slate-600 font-bold px-4 py-3 border-b border-slate-200 text-[11px] uppercase tracking-wider">Phone</th>
+                    <th className="bg-slate-50 text-slate-600 font-bold px-4 py-3 border-b border-slate-200 text-[11px] uppercase tracking-wider">Role</th>
+                    <th className="bg-slate-50 text-slate-600 font-bold px-4 py-3 border-b border-slate-200 text-[11px] uppercase tracking-wider">Status</th>
+                    <th className="text-center bg-slate-50 text-slate-600 font-bold px-4 py-3 border-b border-slate-200 text-[11px] uppercase tracking-wider">Action</th>
                   </tr>
                 </thead>
                 <tbody>
                   {staffAccounts.map((s, idx) => (
-                    <tr key={s.id || idx}>
-                      <td style={{ fontFamily: 'var(--font-mono)', fontWeight: 700 }}>{s.id}</td>
-                      <td style={{ fontWeight: 700 }}>{s.name}</td>
-                      <td style={{ fontFamily: 'var(--font-mono)', color: '#0284c7' }}>{s.username || '-'}</td>
-                      <td style={{ fontFamily: 'var(--font-mono)' }}>{s.phone || '-'}</td>
-                      <td><span className="badge badge-otc">{s.role}</span></td>
-                      <td><span className="badge badge-success">{s.status || 'Active'}</span></td>
-                      <td style={{ textAlign: 'center' }}>
-                        <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
+                    <tr key={s.id || idx} className="border-b border-slate-200 last:border-b-0 hover:bg-slate-50/60 transition-colors">
+                      <td className="px-4 py-3.5 text-slate-900 font-mono font-bold">{s.id}</td>
+                      <td className="px-4 py-3.5 text-slate-900 font-bold">{s.name}</td>
+                      <td className="px-4 py-3.5 font-mono text-sky-600">{s.username || '-'}</td>
+                      <td className="px-4 py-3.5 text-slate-900 font-mono">{s.phone || '-'}</td>
+                      <td className="px-4 py-3.5"><span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-slate-100 text-slate-700">{s.role}</span></td>
+                      <td className="px-4 py-3.5"><span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-emerald-50 text-emerald-700">{s.status || 'Active'}</span></td>
+                      <td className="px-4 py-3.5 text-center">
+                        <div className="inline-flex items-center gap-1.5">
                           <button
                             onClick={() => handleOpenStaffCredentials(s)}
                             title="Manage Credentials & Reset Password"
-                            style={{ background: 'none', border: 'none', color: '#0284c7', cursor: 'pointer', padding: '0.2rem' }}
+                            className="bg-transparent border-0 text-sky-600 hover:bg-sky-50 hover:text-sky-700 cursor-pointer p-1 rounded-md transition-colors"
                           >
                             <KeyRound size={14} />
                           </button>
                           <button
                             onClick={() => handleDeleteStaff(s.id)}
                             title="Delete Staff Account"
-                            style={{ background: 'none', border: 'none', color: '#dc2626', cursor: 'pointer', padding: '0.2rem' }}
+                            className="bg-transparent border-0 text-red-600 hover:bg-red-50 hover:text-red-700 cursor-pointer p-1 rounded-md transition-colors"
                           >
                             <Trash2 size={14} />
                           </button>
@@ -1420,63 +1343,60 @@ export const SettingsPage = ({ storeMode }) => {
 
       {/* SECTION 3B: PASSWORD & ROLE SECURITY */}
       {activeSection === 'STAFF_SECURITY' && (
-        <div className="card" style={{ padding: '1.5rem', backgroundColor: '#ffffff', border: '1px solid #e2e8f0', display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
-          <div style={{ borderBottom: '1px solid #f1f5f9', paddingBottom: '0.65rem' }}>
-            <h3 className="section-title" style={{ fontSize: '16px', color: '#0284c7', margin: 0 }}>
+        <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-xs flex flex-col gap-5">
+          <div className="border-b border-slate-100 pb-2.5">
+            <h3 className="text-base font-extrabold text-sky-600 m-0">
               Account Password &amp; Role Access Policy
             </h3>
-            <p className="subtext" style={{ marginTop: '0.2rem' }}>
+            <p className="text-xs text-slate-500 mt-1">
               Update your login password and review role-based permission boundaries across the retail pharmacy
             </p>
           </div>
 
-          <div style={{ border: '1.5px solid #bfdbfe', padding: '1.15rem', borderRadius: '12px', backgroundColor: '#eff6ff' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', marginBottom: '0.25rem' }}>
-              <KeyRound size={16} color="#0284c7" />
-              <span style={{ fontSize: '13px', fontWeight: 800, color: '#0369a1' }}>
+          <div className="border-[1.5px] border-blue-200 p-[1.15rem] rounded-xl bg-blue-50">
+            <div className="flex items-center gap-1.5 mb-1">
+              <KeyRound size={16} className="text-sky-600" />
+              <span className="text-[13px] font-extrabold text-sky-700">
                 Change My Account Password (SHA-256 Encrypted)
               </span>
             </div>
-            <div style={{ fontSize: '11px', color: '#475569', marginBottom: '0.75rem' }}>
+            <div className="text-[11px] text-slate-600 mb-3">
               Logged in as: <strong>{user?.name || 'Retail Store Admin'}</strong> ({user?.role || 'Admin'}) • Enter a new password to encrypt and update your credentials.
             </div>
 
             {pwdMsg.text && (
-              <div style={{
-                padding: '0.5rem 0.75rem',
-                borderRadius: '8px',
-                fontSize: '11.5px',
-                fontWeight: 600,
-                marginBottom: '0.75rem',
-                backgroundColor: pwdMsg.type === 'success' ? '#dcfce7' : '#fee2e2',
-                color: pwdMsg.type === 'success' ? '#166534' : '#991b1b',
-                border: `1px solid ${pwdMsg.type === 'success' ? '#86efac' : '#fca5a5'}`
-              }}>
+              <div
+                className={`px-3 py-2 rounded-lg text-[11.5px] font-semibold mb-3 border ${
+                  pwdMsg.type === 'success'
+                    ? 'bg-green-100 text-green-800 border-green-300'
+                    : 'bg-red-100 text-red-800 border-red-300'
+                }`}
+              >
                 {pwdMsg.text}
               </div>
             )}
 
-            <form onSubmit={handleChangeMyPassword} style={{ display: 'grid', gridTemplateColumns: '1fr 1fr auto', gap: '0.75rem', alignItems: 'flex-end' }}>
+            <form onSubmit={handleChangeMyPassword} className="grid grid-cols-1 md:grid-cols-[1fr_1fr_auto] gap-3 items-end">
               <div>
-                <label className="subtext" style={{ fontWeight: 600, display: 'block', marginBottom: '0.2rem' }}>New Password (min 6 chars) *:</label>
+                <label className="text-xs font-semibold text-slate-500 block mb-1">New Password (min 6 chars) *:</label>
                 <input
                   type="password"
                   placeholder="Enter new password"
                   value={newPasswordInput}
                   onChange={(e) => setNewPasswordInput(e.target.value)}
-                  style={{ width: '100%', padding: '0.5rem 0.65rem', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '12px', outline: 'none', backgroundColor: '#ffffff' }}
+                  className="w-full px-2.5 py-2 rounded-lg border border-slate-300 text-xs text-slate-900 bg-white focus:border-sky-600 focus:outline-none transition-colors"
                   required
                 />
               </div>
 
               <div>
-                <label className="subtext" style={{ fontWeight: 600, display: 'block', marginBottom: '0.2rem' }}>Confirm New Password *:</label>
+                <label className="text-xs font-semibold text-slate-500 block mb-1">Confirm New Password *:</label>
                 <input
                   type="password"
                   placeholder="Re-enter new password"
                   value={confirmPasswordInput}
                   onChange={(e) => setConfirmPasswordInput(e.target.value)}
-                  style={{ width: '100%', padding: '0.5rem 0.65rem', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '12px', outline: 'none', backgroundColor: '#ffffff' }}
+                  className="w-full px-2.5 py-2 rounded-lg border border-slate-300 text-xs text-slate-900 bg-white focus:border-sky-600 focus:outline-none transition-colors"
                   required
                 />
               </div>
@@ -1484,28 +1404,27 @@ export const SettingsPage = ({ storeMode }) => {
               <button
                 type="submit"
                 disabled={isUpdatingPwd}
-                className="btn btn-primary"
-                style={{ borderRadius: '8px', backgroundColor: '#0284c7', fontSize: '11.5px', padding: '0.55rem 1rem', display: 'flex', alignItems: 'center', gap: '0.35rem', fontWeight: 700 }}
+                className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-brand hover:bg-brand-hover text-white text-[11.5px] px-4 py-2 font-bold shadow-xs transition-colors cursor-pointer select-none disabled:opacity-60 disabled:cursor-not-allowed"
               >
                 <CheckCircle size={14} /> {isUpdatingPwd ? 'Encrypting...' : 'Update & Encrypt Password'}
               </button>
             </form>
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '0.85rem' }}>
-            <div style={{ border: '1px solid #bbf7d0', backgroundColor: '#f0fdf4', borderRadius: '12px', padding: '1rem' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', fontSize: '12.5px', fontWeight: 800, color: '#166534', marginBottom: '0.35rem' }}>
-                <ShieldCheck size={16} color="#16a34a" /> Retail Admin / Pharmacist
+          <div className="grid grid-cols-[repeat(auto-fit,minmax(240px,1fr))] gap-3.5">
+            <div className="border border-green-200 bg-green-50 rounded-xl p-4">
+              <div className="flex items-center gap-1.5 text-[12.5px] font-extrabold text-green-800 mb-1.5">
+                <ShieldCheck size={16} className="text-green-600" /> Retail Admin / Pharmacist
               </div>
-              <p style={{ fontSize: '11px', color: '#15803d', margin: 0, lineHeight: 1.5 }}>
+              <p className="text-[11px] text-green-700 m-0 leading-relaxed">
                 Full access to Dashboard, POS Counter, Stock &amp; Inventory, Customer Khata, Patients &amp; Rx Logs, Narcotics Register, Analytics, Expiry Radar, Suppliers &amp; System Settings.
               </p>
             </div>
-            <div style={{ border: '1px solid #cbd5e1', backgroundColor: '#f8fafc', borderRadius: '12px', padding: '1rem' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', fontSize: '12.5px', fontWeight: 800, color: '#334155', marginBottom: '0.35rem' }}>
-                <Users size={16} color="#0284c7" /> Counter Cashier
+            <div className="border border-slate-300 bg-slate-50 rounded-xl p-4">
+              <div className="flex items-center gap-1.5 text-[12.5px] font-extrabold text-slate-700 mb-1.5">
+                <Users size={16} className="text-sky-600" /> Counter Cashier
               </div>
-              <p style={{ fontSize: '11px', color: '#475569', margin: 0, lineHeight: 1.5 }}>
+              <p className="text-[11px] text-slate-600 m-0 leading-relaxed">
                 Restricted to operational counter workflows: Dashboard, POS Billing, Stock Lookup, Suppliers, Sales Analytics, and Expiry Radar. Settings &amp; staff controls are locked.
               </p>
             </div>
@@ -1515,37 +1434,37 @@ export const SettingsPage = ({ storeMode }) => {
 
       {/* SECTION 4A: BACKUP & RESTORE SNAPSHOT */}
       {activeSection === 'BACKUP_RESTORE' && (
-        <div className="card" style={{ padding: '1.5rem', backgroundColor: '#ffffff', border: '1px solid #e2e8f0' }}>
-          <div style={{ marginBottom: '1.25rem', borderBottom: '1px solid #f1f5f9', paddingBottom: '0.65rem' }}>
-            <h3 className="section-title" style={{ fontSize: '16px', color: '#0284c7', margin: 0 }}>
+        <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-xs">
+          <div className="mb-5 border-b border-slate-100 pb-2.5">
+            <h3 className="text-base font-extrabold text-sky-600 m-0">
               System Data Backup &amp; Restore Utility
             </h3>
-            <p className="subtext" style={{ marginTop: '0.2rem' }}>
+            <p className="text-xs text-slate-500 mt-1">
               Export a complete JSON snapshot of your retail pharmacy inventory, invoices, Khata ledgers, and store profile
             </p>
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '1rem' }}>
-            <div style={{ border: '1px solid #cbd5e1', padding: '1.25rem', borderRadius: '12px', backgroundColor: '#f8fafc' }}>
-              <div style={{ fontSize: '12px', fontWeight: 800, color: '#0f172a', display: 'flex', alignItems: 'center', gap: '0.35rem', marginBottom: '0.35rem' }}>
-                <Download size={15} color="#0284c7" /> Export Complete System Backup (JSON)
+          <div className="grid grid-cols-[repeat(auto-fit,minmax(260px,1fr))] gap-4">
+            <div className="border border-slate-300 p-5 rounded-xl bg-slate-50">
+              <div className="text-xs font-extrabold text-slate-900 flex items-center gap-1.5 mb-1.5">
+                <Download size={15} className="text-sky-600" /> Export Complete System Backup (JSON)
               </div>
-              <div style={{ fontSize: '11px', color: '#64748b', marginBottom: '0.85rem' }}>
+              <div className="text-[11px] text-slate-500 mb-3.5">
                 Exports all medicines, batches, sales invoices, customer debt khata, suppliers, patients, staff, and store profile into a secure JSON backup file.
               </div>
-              <button onClick={handleExportBackup} className="btn btn-primary" style={{ fontSize: '11px', borderRadius: '8px', backgroundColor: '#0284c7', display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
+              <button onClick={handleExportBackup} className="inline-flex items-center justify-center gap-1.5 px-4 py-2 text-[11px] font-semibold rounded-lg bg-brand hover:bg-brand-hover text-white shadow-xs transition-colors cursor-pointer select-none">
                 <Download size={13} /> Export Backup (.json)
               </button>
             </div>
 
-            <div style={{ border: '1px solid #cbd5e1', padding: '1.25rem', borderRadius: '12px', backgroundColor: '#f8fafc' }}>
-              <div style={{ fontSize: '12px', fontWeight: 800, color: '#0f172a', display: 'flex', alignItems: 'center', gap: '0.35rem', marginBottom: '0.35rem' }}>
-                <Upload size={15} color="#16a34a" /> Restore Complete System Backup
+            <div className="border border-slate-300 p-5 rounded-xl bg-slate-50">
+              <div className="text-xs font-extrabold text-slate-900 flex items-center gap-1.5 mb-1.5">
+                <Upload size={15} className="text-green-600" /> Restore Complete System Backup
               </div>
-              <div style={{ fontSize: '11px', color: '#64748b', marginBottom: '0.85rem' }}>
+              <div className="text-[11px] text-slate-500 mb-3.5">
                 Restores a previously exported backup file to recover all store records, inventory, and customer ledgers safely.
               </div>
-              <input type="file" accept=".json" onChange={handleRestoreFile} style={{ fontSize: '11px' }} />
+              <input type="file" accept=".json" onChange={handleRestoreFile} className="text-[11px] text-slate-600 file:mr-2 file:py-1 file:px-2.5 file:rounded-md file:border file:border-slate-300 file:text-[11px] file:font-semibold file:bg-white file:text-slate-700 hover:file:bg-slate-100" />
             </div>
           </div>
         </div>
@@ -1553,41 +1472,40 @@ export const SettingsPage = ({ storeMode }) => {
 
       {/* SECTION 4B: SAMPLE DATA (LOAD / CLEAR) */}
       {activeSection === 'SAMPLE_DATA' && (
-        <div className="card" style={{ padding: '1.5rem', backgroundColor: '#ffffff', border: '1px solid #e2e8f0' }}>
-          <div style={{ marginBottom: '1.25rem', borderBottom: '1px solid #f1f5f9', paddingBottom: '0.65rem' }}>
-            <h3 className="section-title" style={{ fontSize: '16px', color: '#0284c7', margin: 0 }}>
+        <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-xs">
+          <div className="mb-5 border-b border-slate-100 pb-2.5">
+            <h3 className="text-base font-extrabold text-sky-600 m-0">
               Retail Testing &amp; Sample Data Controls
             </h3>
-            <p className="subtext" style={{ marginTop: '0.2rem' }}>
+            <p className="text-xs text-slate-500 mt-1">
               Load realistic Pakistani retail pharmacy sample data for demonstrations or wipe it cleanly back to an empty store
             </p>
           </div>
 
-          <div style={{ border: '1.5px solid #38bdf8', backgroundColor: '#f0f9ff', borderRadius: '14px', padding: '1.25rem' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '1rem' }}>
+          <div className="border-[1.5px] border-sky-400 bg-sky-50 rounded-[14px] p-5">
+            <div className="flex justify-between items-start flex-wrap gap-4">
               <div>
-                <div style={{ fontSize: '13.5px', fontWeight: 800, color: '#0369a1', display: 'flex', alignItems: 'center', gap: '0.45rem', marginBottom: '0.35rem' }}>
-                  <Sparkles size={16} color="#0284c7" /> One-Click Sample Dataset Manager
+                <div className="text-[13.5px] font-extrabold text-sky-700 flex items-center gap-2 mb-1.5">
+                  <Sparkles size={16} className="text-sky-600" /> One-Click Sample Dataset Manager
                 </div>
-                <p style={{ fontSize: '12px', color: '#0c4a6e', margin: '0 0 0.5rem 0', maxWidth: '620px', lineHeight: 1.5 }}>
+                <p className="text-xs text-sky-900 m-0 mb-2 max-w-[620px] leading-relaxed">
                   Populates realistic Pakistani retail medicines (Panadol, Augmentin, Risek, Brufen, Xanax, etc.), active &amp; near-expiry batches, customer Khata accounts, patients, and 7-day sales invoices.
                 </p>
-                <div style={{ fontSize: '11px', fontWeight: 600, color: '#0284c7', display: 'flex', alignItems: 'center', gap: '0.75rem', marginTop: '0.4rem' }}>
+                <div className="text-[11px] font-semibold text-sky-600 flex items-center gap-3 mt-1.5">
                   <span>Catalog Status: <strong>{medicines.length} Medicines</strong></span>
                   <span>•</span>
                   <span>Batches: <strong>{batches.length} Lots</strong></span>
                 </div>
               </div>
 
-              <div style={{ display: 'flex', gap: '0.65rem', flexWrap: 'wrap', alignItems: 'center' }}>
+              <div className="flex gap-2.5 flex-wrap items-center">
                 <button
                   onClick={() => {
                     if (window.confirm('📥 LOAD RETAIL SAMPLE DATA:\n\nThis will populate your retail store with sample medicines, batches, customer credit khata, and sample sales.\n\nProceed to load sample data?')) {
                       loadRetailMockData(true);
                     }
                   }}
-                  className="btn btn-primary"
-                  style={{ backgroundColor: '#0284c7', fontSize: '12px', borderRadius: '9px', padding: '0.55rem 1rem', display: 'inline-flex', alignItems: 'center', gap: '0.4rem', fontWeight: 700 }}
+                  className="inline-flex items-center justify-center gap-1.5 bg-brand hover:bg-brand-hover text-white text-xs rounded-[9px] px-4 py-2 font-bold shadow-xs transition-colors cursor-pointer select-none"
                 >
                   <Sparkles size={14} /> Load Mock Data
                 </button>
@@ -1598,8 +1516,7 @@ export const SettingsPage = ({ storeMode }) => {
                       clearRetailMockData(true);
                     }
                   }}
-                  className="btn btn-outline"
-                  style={{ backgroundColor: '#ffffff', color: '#dc2626', border: '1px solid #fca5a5', fontSize: '12px', borderRadius: '9px', padding: '0.55rem 1rem', display: 'inline-flex', alignItems: 'center', gap: '0.4rem', fontWeight: 700 }}
+                  className="inline-flex items-center justify-center gap-1.5 bg-white hover:bg-red-50 text-red-600 border border-red-300 text-xs rounded-[9px] px-4 py-2 font-bold transition-colors cursor-pointer select-none"
                 >
                   <Trash2 size={14} /> Clear Mock Data
                 </button>
@@ -1611,46 +1528,43 @@ export const SettingsPage = ({ storeMode }) => {
 
       {/* SECTION 4C: PURGE & FACTORY RESET */}
       {activeSection === 'DANGER_ZONE' && (
-        <div className="card" style={{ padding: '1.5rem', backgroundColor: '#ffffff', border: '1px solid #e2e8f0' }}>
-          <div style={{ marginBottom: '1.25rem', borderBottom: '1px solid #f1f5f9', paddingBottom: '0.65rem' }}>
-            <h3 className="section-title" style={{ fontSize: '16px', color: '#dc2626', margin: 0 }}>
+        <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-xs">
+          <div className="mb-5 border-b border-slate-100 pb-2.5">
+            <h3 className="text-base font-extrabold text-red-600 m-0">
               Purge Transactions &amp; Factory Reset
             </h3>
-            <p className="subtext" style={{ marginTop: '0.2rem' }}>
+            <p className="text-xs text-slate-500 mt-1">
               Safely clear test sales while preserving your stock catalog, or wipe all local storage to start fresh
             </p>
           </div>
 
-          <div style={{ border: '1px solid #fecaca', backgroundColor: '#fff5f5', borderRadius: '14px', padding: '1.25rem' }}>
-            <div style={{ fontSize: '13px', fontWeight: 800, color: '#991b1b', display: 'flex', alignItems: 'center', gap: '0.4rem', marginBottom: '0.35rem' }}>
-              <RefreshCw size={15} color="#dc2626" /> Production Clean-Slate Tools
+          <div className="border border-red-200 bg-red-50/70 rounded-[14px] p-5">
+            <div className="text-[13px] font-extrabold text-red-800 flex items-center gap-1.5 mb-1.5">
+              <RefreshCw size={15} className="text-red-600" /> Production Clean-Slate Tools
             </div>
-            <p style={{ fontSize: '11.5px', color: '#7f1d1d', margin: '0 0 1rem 0' }}>
+            <p className="text-[11.5px] text-red-900 m-0 mb-4">
               Use these controls when transitioning from testing into live store operation. Actions below cannot be undone unless you have exported a JSON backup first.
             </p>
 
-            <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap' }}>
+            <div className="flex gap-3 flex-wrap">
               <button
                 type="button"
                 onClick={handlePurgeMockDataCleanSlate}
-                className="btn btn-outline"
-                style={{ backgroundColor: '#dc2626', color: '#ffffff', border: 'none', fontSize: '11.5px', borderRadius: '8px', padding: '0.55rem 1rem', fontWeight: 800, display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}
+                className="inline-flex items-center justify-center gap-1.5 bg-red-600 hover:bg-red-700 text-white border-0 text-[11.5px] rounded-lg px-4 py-2 font-extrabold shadow-xs transition-colors cursor-pointer select-none"
               >
                 <Trash2 size={14} /> Purge All Mock Data &amp; Clean Store
               </button>
 
               <button
                 onClick={handlePurgeTransactionsOnly}
-                className="btn btn-outline"
-                style={{ backgroundColor: '#ffffff', color: '#b91c1c', border: '1px solid #f87171', fontSize: '11px', borderRadius: '8px', padding: '0.45rem 0.85rem', fontWeight: 700 }}
+                className="inline-flex items-center justify-center gap-1.5 bg-white hover:bg-red-50 text-red-700 border border-red-400 text-[11px] rounded-lg px-3.5 py-2 font-bold transition-colors cursor-pointer select-none"
               >
                 Purge Test Transactions (Keep Inventory)
               </button>
 
               <button
                 onClick={handleFactoryReset}
-                className="btn btn-outline"
-                style={{ backgroundColor: '#ffffff', color: '#64748b', border: '1px solid #cbd5e1', fontSize: '11px', borderRadius: '8px', padding: '0.45rem 0.85rem', fontWeight: 700 }}
+                className="inline-flex items-center justify-center gap-1.5 bg-white hover:bg-slate-100 text-slate-500 border border-slate-300 text-[11px] rounded-lg px-3.5 py-2 font-bold transition-colors cursor-pointer select-none"
               >
                 Factory Reset (Blank Slate)
               </button>

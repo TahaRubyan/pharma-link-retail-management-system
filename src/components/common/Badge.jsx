@@ -16,21 +16,8 @@ export const Badge = ({
   if (type === 'rx') {
     return (
       <span
-        className={`badge badge-rx ${className}`}
-        style={{
-          display: 'inline-flex',
-          alignItems: 'center',
-          gap: '0.25rem',
-          backgroundColor: '#FEE2E2',
-          color: '#991B1B',
-          border: '1px solid #FCA5A5',
-          borderRadius: 'var(--radius-full)',
-          padding: '0.2rem 0.55rem',
-          fontSize: '0.725rem',
-          fontWeight: 700,
-          lineHeight: 1,
-          ...style
-        }}
+        className={`inline-flex items-center gap-1 bg-red-100 text-red-800 border border-red-300 rounded-full px-2 py-0.5 text-[11.5px] font-bold leading-none ${className}`}
+        style={style}
       >
         <ShieldAlert size={12} />
         {label || children || 'Rx Schedule H'}
@@ -39,25 +26,21 @@ export const Badge = ({
   }
 
   if (type === 'expiry') {
-    let bg = '#E2E8F0';
-    let color = '#334155';
+    let colorClass = 'bg-slate-200 text-slate-700';
     let icon = <Clock size={12} />;
     let text = label || expiryDate || '';
 
     if (daysRemaining !== undefined && daysRemaining !== null) {
       if (daysRemaining <= 0) {
-        bg = '#FEE2E2';
-        color = '#991B1B';
+        colorClass = 'bg-red-100 text-red-800';
         text = `EXPIRED (${Math.abs(daysRemaining)}d ago)`;
         icon = <AlertCircle size={12} />;
       } else if (daysRemaining <= 90) {
-        bg = '#FEF3C7';
-        color = '#92400E';
+        colorClass = 'bg-amber-100 text-amber-800';
         text = `Expiring in ${daysRemaining}d (${expiryDate || ''})`;
         icon = <AlertCircle size={12} />;
       } else {
-        bg = '#D1FAE5';
-        color = '#065F46';
+        colorClass = 'bg-emerald-100 text-emerald-800';
         text = `Exp: ${expiryDate}`;
         icon = <CheckCircle2 size={12} />;
       }
@@ -65,20 +48,8 @@ export const Badge = ({
 
     return (
       <span
-        style={{
-          display: 'inline-flex',
-          alignItems: 'center',
-          gap: '0.25rem',
-          backgroundColor: bg,
-          color: color,
-          borderRadius: 'var(--radius-full)',
-          padding: '0.2rem 0.55rem',
-          fontSize: '0.725rem',
-          fontWeight: 600,
-          lineHeight: 1,
-          ...style
-        }}
-        className={className}
+        className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11.5px] font-semibold leading-none ${colorClass} ${className}`}
+        style={style}
       >
         {icon}
         {text}
@@ -87,36 +58,21 @@ export const Badge = ({
   }
 
   if (type === 'stock') {
-    let bg = '#D1FAE5';
-    let color = '#065F46';
+    let colorClass = 'bg-emerald-100 text-emerald-800';
     let text = `In Stock (${quantity})`;
 
     if (quantity === 0) {
-      bg = '#FEE2E2';
-      color = '#991B1B';
+      colorClass = 'bg-red-100 text-red-800';
       text = 'Out of Stock';
     } else if (quantity <= minStockLevel) {
-      bg = '#FEF3C7';
-      color = '#92400E';
+      colorClass = 'bg-amber-100 text-amber-800';
       text = `Low Stock (${quantity})`;
     }
 
     return (
       <span
-        style={{
-          display: 'inline-flex',
-          alignItems: 'center',
-          gap: '0.25rem',
-          backgroundColor: bg,
-          color: color,
-          borderRadius: 'var(--radius-full)',
-          padding: '0.2rem 0.55rem',
-          fontSize: '0.725rem',
-          fontWeight: 600,
-          lineHeight: 1,
-          ...style
-        }}
-        className={className}
+        className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11.5px] font-semibold leading-none ${colorClass} ${className}`}
+        style={style}
       >
         {text}
       </span>
@@ -126,32 +82,31 @@ export const Badge = ({
   if (type === 'location') {
     return (
       <span
-        style={{
-          display: 'inline-flex',
-          alignItems: 'center',
-          gap: '0.25rem',
-          backgroundColor: '#F1F5F9',
-          color: '#475569',
-          border: '1px solid #CBD5E1',
-          borderRadius: 'var(--radius-sm)',
-          padding: '0.15rem 0.45rem',
-          fontSize: '0.7rem',
-          fontWeight: 600,
-          fontFamily: 'var(--font-mono)',
-          ...style
-        }}
-        className={className}
+        className={`inline-flex items-center gap-1 bg-slate-100 text-slate-600 border border-slate-300 rounded px-1.5 py-0.5 text-[11px] font-semibold font-mono ${className}`}
+        style={style}
       >
-        <MapPin size={11} color="#64748B" />
+        <MapPin size={11} className="text-slate-500" />
         {label || children || 'Rack General'}
       </span>
     );
   }
 
-  // Fallback custom variant
-  const variantClass = variant ? `badge-${variant}` : 'badge-primary';
+  const variantClasses = {
+    success: 'bg-emerald-50 text-emerald-700',
+    warning: 'bg-amber-50 text-amber-700 border border-amber-200',
+    danger: 'bg-red-50 text-red-600',
+    otc: 'bg-slate-100 text-slate-700',
+    rx: 'bg-red-50 text-red-600',
+    narcotic: 'bg-red-50 text-red-700',
+    supplement: 'bg-blue-50 text-blue-700',
+    primary: 'bg-sky-50 text-sky-700',
+  };
+
   return (
-    <span className={`badge ${variantClass} ${className}`} style={style}>
+    <span
+      className={`badge ${variantClasses[variant] || variantClasses.primary} ${className}`}
+      style={style}
+    >
       {children || label}
     </span>
   );

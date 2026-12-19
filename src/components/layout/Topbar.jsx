@@ -1,11 +1,13 @@
 import React from 'react';
-import { 
-  ShieldCheck, 
-  UserCheck, 
-  Store, 
-  LogOut, 
-  Download, 
-  Laptop
+import {
+  ShieldCheck,
+  UserCheck,
+  Store,
+  LogOut,
+  Download,
+  Laptop,
+  Command,
+  Keyboard
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { usePWA } from '../../context/PWAContext';
@@ -15,79 +17,80 @@ const SCREEN_TITLES = {
   dashboard: 'Executive Dashboard',
   pos: 'POS & Cart Checkout',
   inventory: 'Stock & Inventory',
+  'sales-history': 'Sales History, Reprints & Returns',
   'customer-debt': 'Customer Debt (Khata)',
   expiry: 'Expiry Radar & Quality Audit',
   controlled: 'Controlled Substances Registers',
   suppliers: 'Supplier Directory & Inward POs',
   patients: 'Patient Management',
   analytics: 'Financial Analytics',
-  expenses: 'Expense Tracking',
   'shift-closing': 'Daily Shift Closing',
+  'audit-logs': 'Activity & Security Audit Logs',
   settings: 'System Settings'
 };
 
-export const Topbar = ({ currentScreen, onNavigate }) => {
-  const { 
-    user, 
-    isAdmin, 
-    isCashier,
-    currentShop, 
+export const Topbar = ({ currentScreen, onOpenCommandPalette, onOpenShortcuts }) => {
+  const {
+    isAdmin,
+    currentShop,
     logout
   } = useAuth();
-  const { isInstallable, isInstalled, triggerInstall } = usePWA();
+  const { isInstalled, triggerInstall } = usePWA();
 
   return (
-    <header style={{
-      backgroundColor: '#ffffff',
-      borderBottom: '1px solid #f3f4f6',
-      display: 'flex',
-      flexDirection: 'column',
-      fontFamily: 'var(--font-sans)',
-      zIndex: 10
-    }}>
+    <header className="bg-white border-b border-gray-100 flex flex-col font-sans z-10">
       {/* Main Header Bar (56px height) */}
-      <div style={{
-        height: '56px',
-        padding: '0 1.5rem',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-      }}>
+      <div className="h-14 px-6 flex items-center justify-between">
         {/* Active Page Info */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem' }}>
-          <h2 className="page-title" style={{ fontSize: '18px', fontWeight: 800, color: '#0f172a', margin: 0 }}>
+        <div className="flex items-center gap-3.5">
+          <h2 className="page-title text-lg font-extrabold text-slate-900 m-0">
             {SCREEN_TITLES[currentScreen] || 'Dashboard'}
           </h2>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', fontSize: '11px', color: '#6b7280', paddingLeft: '0.75rem', borderLeft: '1px solid #e5e7eb' }}>
-            <Store size={13} color="#0284c7" />
-            <span style={{ fontWeight: 700, color: '#0284c7' }}>{currentShop ? currentShop.shopName : 'Retail Medical Store'}</span>
+          <div className="flex items-center gap-1.5 text-[11px] text-gray-500 pl-3 border-l border-gray-200">
+            <Store size={13} className="text-sky-600" />
+            <span className="font-bold text-sky-600">
+              {currentShop ? currentShop.shopName : 'Retail Medical Store'}
+            </span>
           </div>
         </div>
 
-        {/* Right Controls: Prominent Logout Button & Actions */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
+        {/* Right Controls: Keyboard Engine, PWA, Role Badge & Logout */}
+        <div className="flex items-center gap-2">
+          {typeof onOpenCommandPalette === 'function' && (
+            <button
+              type="button"
+              onClick={onOpenCommandPalette}
+              title="Quick Command & Screen Jump (Ctrl+K)"
+              className="hidden md:flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-50 hover:bg-sky-50 border border-slate-200 hover:border-sky-300 text-slate-700 hover:text-sky-700 text-[11px] font-bold cursor-pointer transition-colors"
+            >
+              <Command size={12} className="text-sky-600" />
+              <span>Jump</span>
+              <kbd className="rounded bg-white border border-slate-300 px-1 py-0.2 font-mono text-[9.5px] text-slate-500">Ctrl+K</kbd>
+            </button>
+          )}
+
+          {typeof onOpenShortcuts === 'function' && (
+            <button
+              type="button"
+              onClick={onOpenShortcuts}
+              title="Keyboard Shortcuts Guide (Ctrl+/)"
+              className="hidden sm:flex items-center gap-1 px-2 py-1.5 rounded-lg bg-slate-50 hover:bg-sky-50 border border-slate-200 hover:border-sky-300 text-slate-600 hover:text-sky-700 text-[11px] font-bold cursor-pointer transition-colors"
+            >
+              <Keyboard size={13} className="text-sky-600" />
+              <kbd className="font-mono text-[9.5px]">Ctrl+/</kbd>
+            </button>
+          )}
+
           <NetworkStatusBadge />
 
           {/* PWA App State or Install Action */}
           {isInstalled ? (
             <div
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: '0.35rem',
-                padding: '0.35rem 0.65rem',
-                borderRadius: '8px',
-                backgroundColor: '#eff6ff',
-                border: '1px solid #bfdbfe',
-                color: '#1d4ed8',
-                fontSize: '11px',
-                fontWeight: 700,
-                userSelect: 'none'
-              }}
+              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-blue-50 border border-blue-200 text-blue-700 text-[11px] font-bold select-none"
               title="PharmaLink is running as an installed standalone Desktop / PWA app"
             >
-              <Laptop size={13} color="#2563eb" />
+              <Laptop size={13} className="text-blue-600" />
               <span>Desktop App</span>
             </div>
           ) : (
@@ -104,59 +107,30 @@ export const Topbar = ({ currentScreen, onNavigate }) => {
                   );
                 }
               }}
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: '0.35rem',
-                padding: '0.35rem 0.65rem',
-                borderRadius: '8px',
-                backgroundColor: '#f0f9ff',
-                border: '1px solid #bae6fd',
-                color: '#0284c7',
-                fontSize: '11px',
-                fontWeight: 700,
-                cursor: 'pointer',
-                transition: 'all 0.15s ease'
-              }}
-              onMouseEnter={(e) => {
-                e.currentTarget.style.backgroundColor = '#e0f2fe';
-                e.currentTarget.style.borderColor = '#7dd3fc';
-              }}
-              onMouseLeave={(e) => {
-                e.currentTarget.style.backgroundColor = '#f0f9ff';
-                e.currentTarget.style.borderColor = '#bae6fd';
-              }}
+              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-sky-50 hover:bg-sky-100 border border-sky-200 hover:border-sky-300 text-sky-600 text-[11px] font-bold cursor-pointer transition-colors"
               title="Install PharmaLink as a Standalone Desktop / PWA App"
             >
-              <Download size={13} color="#0284c7" />
+              <Download size={13} className="text-sky-600" />
               <span>Install PWA</span>
             </button>
           )}
 
-          {/* Authenticated User Role Badge (Production Static Badge) */}
+          {/* Authenticated User Role Badge */}
           <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: '0.35rem',
-              padding: '0.35rem 0.75rem',
-              borderRadius: '9999px',
-              border: isAdmin ? '1px solid #bbf7d0' : '1px solid #e2e8f0',
-              backgroundColor: isAdmin ? '#f0fdf4' : '#f8fafc',
-              color: isAdmin ? '#15803d' : '#475569',
-              fontWeight: 700,
-              fontSize: '11px',
-              userSelect: 'none'
-            }}
+            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full font-bold text-[11px] select-none border ${
+              isAdmin
+                ? 'border-green-200 bg-green-50 text-green-700'
+                : 'border-slate-200 bg-slate-50 text-slate-600'
+            }`}
           >
             {isAdmin ? (
               <>
-                <ShieldCheck size={14} color="#16a34a" />
+                <ShieldCheck size={14} className="text-green-600" />
                 <span>Admin</span>
               </>
             ) : (
               <>
-                <UserCheck size={14} color="#64748b" />
+                <UserCheck size={14} className="text-slate-500" />
                 <span>Cashier</span>
               </>
             )}
@@ -165,32 +139,10 @@ export const Topbar = ({ currentScreen, onNavigate }) => {
           {/* Prominent Logout Button */}
           <button
             onClick={logout}
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: '0.35rem',
-              padding: '0.4rem 0.85rem',
-              borderRadius: '10px',
-              border: '1px solid #fca5a5',
-              backgroundColor: '#fef2f2',
-              color: '#b91c1c',
-              fontWeight: 700,
-              fontSize: '12px',
-              cursor: 'pointer',
-              boxShadow: '0 1px 2px rgba(220, 38, 38, 0.05)',
-              transition: 'all 0.15s ease'
-            }}
-            onMouseEnter={(e) => {
-              e.currentTarget.style.backgroundColor = '#fee2e2';
-              e.currentTarget.style.borderColor = '#f87171';
-            }}
-            onMouseLeave={(e) => {
-              e.currentTarget.style.backgroundColor = '#fef2f2';
-              e.currentTarget.style.borderColor = '#fca5a5';
-            }}
+            className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-[10px] border border-red-300 hover:border-red-400 bg-red-50 hover:bg-red-100 text-red-700 font-bold text-xs cursor-pointer shadow-2xs transition-colors"
             title="Sign out of system and return to login screen"
           >
-            <LogOut size={14} color="#b91c1c" />
+            <LogOut size={14} className="text-red-700" />
             <span>Log Out</span>
           </button>
         </div>

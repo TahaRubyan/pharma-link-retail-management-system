@@ -1,2 +1,388 @@
-@import './styles/theme.css';
-@import './styles/global.css';
+@import "tailwindcss";
+
+/* ==========================================================================
+   TAILWIND CSS v4 — DESIGN TOKENS (@theme)
+   ========================================================================== */
+@theme {
+  --font-sans: "Plus Jakarta Sans", "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-mono: "JetBrains Mono", "Fira Code", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --color-surface: #f4f5f7;
+  --color-brand: #0284c7;
+  --color-brand-hover: #0369a1;
+  --color-brand-tint: #e0f2fe;
+}
+
+/* ==========================================================================
+   BASE LAYER — CANVAS, TYPOGRAPHY & SCROLLBARS
+   ========================================================================== */
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+    width: 100%;
+    font-family: var(--font-sans);
+    background-color: var(--color-surface);
+    color: #0f172a;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  button,
+  input,
+  select,
+  textarea {
+    font-family: inherit;
+  }
+
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+
+  ::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: #cbd5e1;
+    border-radius: 9999px;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background: #94a3b8;
+  }
+}
+
+/* ==========================================================================
+   COMPONENT LAYER — SHARED TAILWIND PATTERNS & ANIMATIONS
+   ========================================================================== */
+@layer components {
+  .card {
+    @apply bg-white border border-slate-200 rounded-2xl p-5 shadow-xs;
+  }
+
+  .kpi-card,
+  .ksi-card,
+  .card-kpi {
+    @apply relative cursor-pointer transition-all duration-200 hover:-translate-y-1 hover:border-sky-600 hover:shadow-lg active:-translate-y-0.5 active:scale-[0.995];
+  }
+
+  .sidebar-nav-btn {
+    @apply relative flex items-center overflow-hidden cursor-pointer transition-all duration-200 hover:translate-x-1 hover:bg-sky-50 hover:text-sky-600 active:translate-x-0.5 active:scale-[0.98];
+  }
+
+  .sidebar-nav-btn.active {
+    @apply bg-sky-100 text-sky-600 font-extrabold border-l-[3px] border-l-sky-600;
+  }
+
+  .btn {
+    @apply inline-flex items-center justify-center gap-1.5 px-4 py-2 font-semibold text-xs rounded-xl border border-transparent cursor-pointer select-none transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900;
+  }
+
+  .btn-primary {
+    @apply bg-gray-900 text-white shadow-xs hover:bg-gray-800;
+  }
+
+  .btn-outline {
+    @apply bg-white border-slate-200 text-slate-900 hover:bg-slate-50;
+  }
+
+  .btn-danger {
+    @apply bg-red-500 text-white shadow-xs hover:bg-red-600;
+  }
+
+  .badge {
+    @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold leading-tight uppercase tracking-wider;
+  }
+
+  .badge-success {
+    @apply bg-emerald-50 text-emerald-700;
+  }
+
+  .badge-warning {
+    @apply bg-amber-50 text-amber-700 border border-amber-200;
+  }
+
+  .badge-danger {
+    @apply bg-red-50 text-red-500;
+  }
+
+  .badge-otc {
+    @apply bg-slate-100 text-slate-700;
+  }
+
+  .badge-rx {
+    @apply bg-red-50 text-red-500;
+  }
+
+  .badge-narcotic {
+    @apply bg-red-50 text-red-700;
+  }
+
+  .badge-supplement {
+    @apply bg-blue-50 text-blue-700;
+  }
+
+  .table-container {
+    @apply w-full overflow-x-auto border border-slate-200 rounded-2xl bg-white;
+  }
+
+  .table {
+    @apply w-full border-collapse text-left text-xs;
+  }
+
+  .table th {
+    @apply bg-slate-50 text-slate-600 font-bold px-4 py-3 border-b border-slate-200 text-[11px] uppercase tracking-wider;
+  }
+
+  .table td {
+    @apply px-4 py-3.5 border-b border-slate-200 text-slate-900;
+  }
+
+  .table tr:last-child td {
+    @apply border-b-0;
+  }
+}
+
+/* ==========================================================================
+   80MM POS THERMAL RECEIPT & A4 PRINT ENGINE (ISOLATED PORTAL PRINT)
+   ========================================================================== */
+@media screen {
+  #thermal-print-mount,
+  .thermal-print-only,
+  #a4-print-mount,
+  .a4-print-only {
+    display: none !important;
+    visibility: hidden !important;
+    height: 0 !important;
+    width: 0 !important;
+    overflow: hidden !important;
+  }
+}
+
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 8mm 10mm;
+  }
+
+  html,
+  body {
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #ffffff !important;
+    color: #000000 !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  /* 1. 80mm POS Thermal Receipt Mode */
+  body.printing-thermal #root,
+  body:has(#thermal-print-mount > *) #root {
+    display: none !important;
+    height: 0 !important;
+    max-height: 0 !important;
+    overflow: hidden !important;
+    visibility: hidden !important;
+  }
+
+  body.printing-thermal > *:not(#thermal-print-mount) {
+    display: none !important;
+  }
+
+  #thermal-print-mount,
+  .thermal-print-only {
+    display: block !important;
+    visibility: visible !important;
+    width: 100% !important;
+    max-width: 80mm !important;
+    margin: 0 auto !important;
+    padding: 0 !important;
+    background: #ffffff !important;
+    color: #000000 !important;
+  }
+
+  #thermal-print-mount * {
+    visibility: visible !important;
+    color: #000000 !important;
+    box-sizing: border-box !important;
+  }
+
+  #thermal-print-mount table {
+    width: 100% !important;
+    border-collapse: collapse !important;
+    page-break-inside: auto !important;
+  }
+
+  #thermal-print-mount tr {
+    page-break-inside: avoid !important;
+    break-inside: avoid !important;
+  }
+
+  /* 2. A4 Commercial Invoice & Document Print Engine */
+  body:has(#a4-print-mount > *) #root,
+  body.printing-a4:has(#a4-print-mount > *) #root {
+    display: none !important;
+    height: 0 !important;
+    max-height: 0 !important;
+    overflow: hidden !important;
+    visibility: hidden !important;
+  }
+
+  body:has(#a4-print-mount > *) > *:not(#a4-print-mount),
+  body.printing-a4:has(#a4-print-mount > *) > *:not(#a4-print-mount) {
+    display: none !important;
+  }
+
+  #a4-print-mount,
+  .a4-print-only {
+    display: block !important;
+    visibility: visible !important;
+    width: 100% !important;
+    max-width: 210mm !important;
+    margin: 0 auto !important;
+    padding: 0 !important;
+    background: #ffffff !important;
+    color: #000000 !important;
+  }
+
+  #a4-print-mount * {
+    visibility: visible !important;
+    box-sizing: border-box !important;
+  }
+
+  body.printing-a4,
+  body:has(#printable-a4-invoice),
+  body:has(#printable-customer-statement),
+  body:has(#printable-controlled-register),
+  body:has(#printable-govt-invoice),
+  body:has(#printable-fbr-report),
+  body:has(#printable-debit-note) {
+    background: #ffffff !important;
+    color: #000000 !important;
+  }
+
+  body.printing-a4 aside,
+  body.printing-a4 nav,
+  body.printing-a4 header,
+  body:has(#printable-a4-invoice) aside,
+  body:has(#printable-a4-invoice) nav,
+  body:has(#printable-a4-invoice) header {
+    display: none !important;
+  }
+
+  /* Flatten modal overlays & fixed wrappers for clean multi-page print */
+  div[style*="position: fixed"],
+  div[style*="position:fixed"],
+  .modal-overlay,
+  .modal-backdrop,
+  .fixed {
+    position: static !important;
+    inset: auto !important;
+    background: transparent !important;
+    backdrop-filter: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    max-height: none !important;
+    height: auto !important;
+    overflow: visible !important;
+    box-shadow: none !important;
+    width: 100% !important;
+    display: block !important;
+  }
+
+  div[style*="overflow-y: auto"],
+  div[style*="overflowY: auto"],
+  .overflow-y-auto,
+  .card {
+    position: static !important;
+    max-height: none !important;
+    height: auto !important;
+    overflow: visible !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    border: none !important;
+    box-shadow: none !important;
+    border-radius: 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+
+  button,
+  .btn,
+  .no-print,
+  .thermal-no-print,
+  .a4-no-print {
+    display: none !important;
+  }
+
+  #printable-a4-invoice,
+  #printable-customer-statement,
+  #printable-controlled-register,
+  #printable-govt-invoice,
+  #printable-fbr-report,
+  #printable-debit-note {
+    display: block !important;
+    visibility: visible !important;
+    width: 100% !important;
+    max-width: 195mm !important;
+    margin: 0 auto !important;
+    padding: 0 !important;
+    background: #ffffff !important;
+    box-shadow: none !important;
+    border: none !important;
+  }
+
+  #printable-a4-invoice *,
+  #printable-customer-statement *,
+  #printable-controlled-register *,
+  #printable-govt-invoice *,
+  #printable-fbr-report *,
+  #printable-debit-note * {
+    visibility: visible !important;
+    box-sizing: border-box !important;
+  }
+
+  .a4-page-container {
+    page-break-after: always !important;
+    break-after: page !important;
+    page-break-inside: avoid !important;
+    break-inside: avoid !important;
+    min-height: 260mm !important;
+    max-height: 275mm !important;
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: space-between !important;
+    box-sizing: border-box !important;
+    border: 2px solid #000000 !important;
+    padding: 1rem !important;
+    background: #ffffff !important;
+    margin: 0 0 10mm 0 !important;
+  }
+
+  .a4-page-container:last-child {
+    page-break-after: auto !important;
+    break-after: auto !important;
+    margin-bottom: 0 !important;
+  }
+
+  #printable-a4-invoice table,
+  #printable-customer-statement table,
+  #printable-controlled-register table {
+    width: 100% !important;
+    border-collapse: collapse !important;
+  }
+
+  #printable-a4-invoice tr,
+  #printable-customer-statement tr,
+  #printable-controlled-register tr {
+    page-break-inside: avoid !important;
+    break-inside: avoid !important;
+  }
+}

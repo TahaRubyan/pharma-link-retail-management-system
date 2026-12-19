@@ -1,47 +1,52 @@
 import { useEffect } from 'react';
+import { resolveGlobalShortcut, stepScreenId } from '../utils/keyboardShortcuts';
 
 /**
- * Custom hook to register global function key hotkeys for PharmaLink ERP & POS.
- * 
- * @param {Object} handlers - Map of key handlers
- * @param {Function} handlers.onNavigate - Callback when F1-F4 screen navigation is triggered
- * @param {Function} handlers.onThermalReceipt - Callback when F9 is pressed
- * @param {Function} handlers.onA4Invoice - Callback when F10 is pressed
+ * Unified Global Keyboard Shortcut Engine
+ * Coordinates role-aware navigation (Alt+1..0, Alt+Up/Down),
+ * Command Palette (Ctrl+K), Cheat Sheet (Ctrl+/), Search Focus (Alt+S),
+ * and Print triggers without conflicting with browser or POS keys.
  */
 export const useHotkeys = ({
+  currentScreen = 'dashboard',
+  isCashier = false,
   onNavigate,
   onThermalReceipt,
-  onA4Invoice
+  onA4Invoice,
+  onOpenCommandPalette,
+  onOpenShortcuts,
 }) => {
   useEffect(() => {
     const handleKeyDown = (event) => {
-      // Ignore if user is inside an editable input/textarea unless specifically handled
-      const targetTag = event.target.tagName.toLowerCase();
-      const isInput = targetTag === 'input' || targetTag === 'textarea' || targetTag === 'select';
+      const action = resolveGlobalShortcut(event, { currentScreen, isCashier });
+      if (!action) return;
 
-      switch (event.key) {
-        case 'F1':
-          event.preventDefault();
-          if (onNavigate) onNavigate('dashboard');
+      event.preventDefault();
+
+      switch (action.type) {
+        case 'NAVIGATE':
+          if (onNavigate) onNavigate(action.screen);
           break;
-        case 'F2':
-          event.preventDefault();
-          if (onNavigate) onNavigate('pos');
+        case 'STEP_SCREEN':
+          if (onNavigate) {
+            onNavigate(stepScreenId(currentScreen, action.direction, isCashier));
+          }
           break;
-        case 'F3':
-          event.preventDefault();
-          if (onNavigate) onNavigate('inventory');
+        case 'OPEN_COMMAND_PALETTE':
+          if (onOpenCommandPalette) onOpenCommandPalette();
           break;
-        case 'F4':
-          event.preventDefault();
-          if (onNavigate) onNavigate('expiry');
+        case 'OPEN_SHORTCUTS_MODAL':
+          if (onOpenShortcuts) onOpenShortcuts();
           break;
-        case 'F9':
-          event.preventDefault();
+        case 'FOCUS_SEARCH':
+          if (typeof window !== 'undefined') {
+            window.dispatchEvent(new CustomEvent('pharmalink:focus-search'));
+          }
+          break;
+        case 'OPEN_THERMAL':
           if (onThermalReceipt) onThermalReceipt();
           break;
-        case 'F10':
-          event.preventDefault();
+        case 'OPEN_A4':
           if (onA4Invoice) onA4Invoice();
           break;
         default:
@@ -53,7 +58,15 @@ export const useHotkeys = ({
     return () => {
       window.removeEventListener('keydown', handleKeyDown);
     };
-  }, [onNavigate, onThermalReceipt, onA4Invoice]);
+  }, [
+    currentScreen,
+    isCashier,
+    onNavigate,
+    onThermalReceipt,
+    onA4Invoice,
+    onOpenCommandPalette,
+    onOpenShortcuts,
+  ]);
 };
 
 export default useHotkeys;

@@ -1,25 +1,27 @@
 import React from 'react';
-import { Wifi, WifiOff, RefreshCw } from 'lucide-react';
+import { Wifi, WifiOff, RefreshCw, Database } from 'lucide-react';
 import { useNetworkStatus } from '../../hooks/useNetworkStatus';
+import { isSupabaseConfigured } from '../../services/supabaseClient';
 
 export const NetworkStatusBadge = () => {
   const { isOnline, isSyncing, pendingSyncCount } = useNetworkStatus();
 
+  if (!isSupabaseConfigured) {
+    return (
+      <div
+        className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-bold bg-sky-50 text-sky-700 border border-sky-200 select-none"
+        title="Running on Local Browser Database (offline-first). Cloud sync via Supabase can be enabled anytime by configuring .env."
+      >
+        <Database size={12} className="text-sky-600" />
+        <span>Local DB</span>
+      </div>
+    );
+  }
+
   if (isSyncing) {
     return (
-      <div style={{
-        display: 'inline-flex',
-        alignItems: 'center',
-        gap: '0.35rem',
-        padding: '0.25rem 0.65rem',
-        borderRadius: '8px',
-        fontSize: '11px',
-        fontWeight: 700,
-        backgroundColor: '#eff6ff',
-        color: '#1d4ed8',
-        border: '1px solid #bfdbfe'
-      }}>
-        <RefreshCw size={12} className="animate-spin" style={{ animation: 'spin 1s linear infinite' }} />
+      <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-bold bg-blue-50 text-blue-700 border border-blue-200">
+        <RefreshCw size={12} className="animate-spin" />
         Syncing to Cloud...
       </div>
     );
@@ -27,18 +29,10 @@ export const NetworkStatusBadge = () => {
 
   if (!isOnline) {
     return (
-      <div style={{
-        display: 'inline-flex',
-        alignItems: 'center',
-        gap: '0.35rem',
-        padding: '0.25rem 0.65rem',
-        borderRadius: '8px',
-        fontSize: '11px',
-        fontWeight: 700,
-        backgroundColor: '#fffbeb',
-        color: '#b45309',
-        border: '1px solid #fde68a'
-      }} title="Internet disconnected. Local counter continues to work offline; sales will sync once connection returns.">
+      <div
+        className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-bold bg-amber-50 text-amber-700 border border-amber-200"
+        title="Internet disconnected. Local counter continues to work offline; sales will sync once connection returns."
+      >
         <WifiOff size={12} />
         Offline Mode {pendingSyncCount > 0 ? `(${pendingSyncCount} queued)` : ''}
       </div>
@@ -46,18 +40,10 @@ export const NetworkStatusBadge = () => {
   }
 
   return (
-    <div style={{
-      display: 'inline-flex',
-      alignItems: 'center',
-      gap: '0.35rem',
-      padding: '0.25rem 0.65rem',
-      borderRadius: '8px',
-      fontSize: '11px',
-      fontWeight: 700,
-      backgroundColor: '#f0fdf4',
-      color: '#15803d',
-      border: '1px solid #bbf7d0'
-    }} title="Connected to Cloud. Data synchronized in real-time.">
+    <div
+      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-bold bg-green-50 text-green-700 border border-green-200"
+      title="Connected to Cloud. Data synchronized in real-time."
+    >
       <Wifi size={12} />
       Online
     </div>

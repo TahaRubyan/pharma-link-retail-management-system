@@ -14,64 +14,26 @@ export const PatientHistoryDrawer = ({
 
   return (
     <div
+      role="dialog"
+      aria-modal="true"
       onClick={onClose}
-      style={{
-        position: 'fixed',
-        top: 0,
-        left: 0,
-        right: 0,
-        bottom: 0,
-        backgroundColor: 'rgba(15, 23, 42, 0.65)',
-        backdropFilter: 'blur(4px)',
-        zIndex: 1000,
-        display: 'flex',
-        justifyContent: 'flex-end'
-      }}
+      className="modal-overlay fixed inset-0 z-[1000] flex justify-end bg-slate-900/65 backdrop-blur-xs font-sans"
     >
       <div
-        className="card"
+        className="card flex h-screen w-full max-w-[520px] flex-col overflow-y-auto rounded-none border-0 border-l border-slate-200 p-6 shadow-2xl transition-transform duration-200 ease-out"
         onClick={(e) => e.stopPropagation()}
-        style={{
-          width: '100%',
-          maxWidth: '520px',
-          height: '100vh',
-          borderRadius: 0,
-          display: 'flex',
-          flexDirection: 'column',
-          padding: '1.5rem',
-          boxShadow: 'var(--shadow-xl)',
-          animation: 'slideInRight 250ms ease-out',
-          overflowY: 'auto'
-        }}
       >
         {/* Drawer Header */}
-        <div
-          className="flex-between"
-          style={{
-            paddingBottom: '1rem',
-            borderBottom: '1px solid var(--color-border)',
-            marginBottom: '1rem'
-          }}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-            <div
-              style={{
-                backgroundColor: 'var(--color-primary-light)',
-                color: 'var(--color-primary)',
-                padding: '0.5rem',
-                borderRadius: 'var(--radius-md)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center'
-              }}
-            >
+        <div className="mb-4 flex items-center justify-between border-b border-slate-200 pb-4">
+          <div className="flex items-center gap-3">
+            <div className="flex items-center justify-center rounded-xl bg-sky-100 p-2 text-sky-600">
               <FileText size={22} />
             </div>
             <div>
-              <h3 style={{ fontSize: '1.125rem', fontWeight: 800, color: 'var(--color-text-main)' }}>
-                Prescription History & Dispensing Log
+              <h3 className="text-lg font-extrabold text-slate-900">
+                Prescription History &amp; Dispensing Log
               </h3>
-              <p style={{ fontSize: '0.775rem', color: 'var(--color-text-muted)', marginTop: '0.1rem' }}>
+              <p className="mt-0.5 text-xs text-slate-500">
                 Schedule H logs and Rx records for patient
               </p>
             </div>
@@ -79,64 +41,46 @@ export const PatientHistoryDrawer = ({
           <button
             onClick={onClose}
             aria-label="Close drawer"
-            style={{
-              background: 'none',
-              border: 'none',
-              cursor: 'pointer',
-              color: 'var(--color-text-muted)',
-              padding: '0.35rem',
-              borderRadius: 'var(--radius-md)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center'
-            }}
+            className="flex cursor-pointer items-center justify-center rounded-lg p-1.5 text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-700"
           >
             <X size={20} />
           </button>
         </div>
 
         {/* Patient Profile Card Header */}
-        <div
-          style={{
-            backgroundColor: 'var(--color-primary-subtle)',
-            border: '1px solid var(--color-border)',
-            borderRadius: 'var(--radius-md)',
-            padding: '1rem',
-            marginBottom: '1.25rem'
-          }}
-        >
-          <div className="flex-between" style={{ marginBottom: '0.5rem' }}>
-            <span style={{ fontSize: '1.1rem', fontWeight: 800, color: 'var(--color-primary)' }}>
+        <div className="mb-5 rounded-xl border border-slate-200 bg-sky-50/60 p-4">
+          <div className="mb-2 flex items-center justify-between">
+            <span className="text-[17px] font-extrabold text-sky-600">
               {patient.name}
             </span>
-            <span className="badge badge-primary" style={{ fontSize: '0.75rem' }}>
+            <span className="badge bg-sky-100 text-xs text-sky-700">
               ID: {patient.id}
             </span>
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.5rem', fontSize: '0.8rem', color: 'var(--color-text-main)' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
-              <Phone size={14} color="var(--color-text-muted)" />
+          <div className="grid grid-cols-2 gap-2 text-[13px] text-slate-900">
+            <div className="flex items-center gap-1.5">
+              <Phone size={14} className="text-slate-500" />
               <span>{patient.phone || 'No phone'}</span>
             </div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
-              <User size={14} color="var(--color-text-muted)" />
+            <div className="flex items-center gap-1.5">
+              <User size={14} className="text-slate-500" />
               <span>{patient.gender || 'Unspecified'}, {patient.age ? `${patient.age} yrs` : '-'}</span>
             </div>
-            <div style={{ gridColumn: 'span 2', display: 'flex', alignItems: 'center', gap: '0.35rem', marginTop: '0.2rem' }}>
-              <Stethoscope size={14} color="var(--color-primary)" />
+            <div className="col-span-2 mt-0.5 flex items-center gap-1.5">
+              <Stethoscope size={14} className="text-sky-600" />
               <strong>Doctor:</strong> {patient.doctorName || 'Not recorded'}
             </div>
           </div>
 
           {chronicConditions.length > 0 && (
-            <div style={{ marginTop: '0.75rem', paddingTop: '0.5rem', borderTop: '1px solid var(--color-border)' }}>
-              <div style={{ fontSize: '0.725rem', fontWeight: 700, color: 'var(--color-text-muted)', marginBottom: '0.35rem', display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
-                <Activity size={12} /> Chronic Conditions & Long-Term Meds:
+            <div className="mt-3 border-t border-slate-200 pt-2">
+              <div className="mb-1.5 flex items-center gap-1 text-[11.5px] font-bold text-slate-500">
+                <Activity size={12} /> Chronic Conditions &amp; Long-Term Meds:
               </div>
-              <div style={{ display: 'flex', gap: '0.25rem', flexWrap: 'wrap' }}>
+              <div className="flex flex-wrap gap-1">
                 {chronicConditions.map((cond, idx) => (
-                  <span key={idx} className="badge badge-outline" style={{ fontSize: '0.7rem' }}>
+                  <span key={idx} className="badge border border-slate-300 bg-white text-[11px] text-slate-700">
                     {cond}
                   </span>
                 ))}
@@ -146,58 +90,52 @@ export const PatientHistoryDrawer = ({
         </div>
 
         {/* Prescription Logs List */}
-        <div style={{ flex: 1, overflowY: 'auto' }}>
-          <h4 style={{ fontSize: '0.9rem', fontWeight: 700, marginBottom: '0.75rem', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+        <div className="flex-1 overflow-y-auto">
+          <h4 className="mb-3 flex items-center justify-between text-sm font-bold text-slate-900">
             <span>Dispensed Rx History ({rxLogs.length})</span>
-            <span style={{ fontSize: '0.75rem', fontWeight: 400, color: 'var(--color-text-muted)' }}>
+            <span className="text-xs font-normal text-slate-500">
               Total Visits: {patient.totalVisits || 1}
             </span>
           </h4>
 
           {rxLogs.length > 0 ? (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.875rem' }}>
+            <div className="flex flex-col gap-3.5">
               {rxLogs.map((log) => (
                 <div
                   key={log.id || log.invoiceNo}
-                  style={{
-                    backgroundColor: '#FFFFFF',
-                    border: '1px solid var(--color-border)',
-                    borderRadius: 'var(--radius-md)',
-                    padding: '1rem',
-                    boxShadow: 'var(--shadow-sm)'
-                  }}
+                  className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs"
                 >
                   {/* Log Card Top Row */}
-                  <div className="flex-between" style={{ marginBottom: '0.5rem', borderBottom: '1px solid #F1F5F9', paddingBottom: '0.4rem' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', fontSize: '0.8rem', fontWeight: 700 }}>
-                      <Calendar size={14} color="var(--color-primary)" />
+                  <div className="mb-2 flex items-center justify-between border-b border-slate-100 pb-1.5">
+                    <div className="flex items-center gap-1.5 text-[13px] font-bold text-slate-900">
+                      <Calendar size={14} className="text-sky-600" />
                       <span>{log.date}</span>
                     </div>
                     {log.invoiceNo && (
-                      <span className="badge badge-success" style={{ fontSize: '0.75rem', fontFamily: 'var(--font-mono)' }}>
+                      <span className="badge badge-success font-mono text-xs">
                         #{log.invoiceNo}
                       </span>
                     )}
                   </div>
 
                   {/* Doctor Info */}
-                  <div style={{ fontSize: '0.775rem', color: 'var(--color-text-main)', marginBottom: '0.5rem' }}>
+                  <div className="mb-2 text-xs text-slate-900">
                     <strong>Prescribed by:</strong> {log.doctorName || patient.doctorName || 'Registered Medical Practitioner'}
                     {log.doctorRegNo && (
-                      <span style={{ fontSize: '0.7rem', color: 'var(--color-text-muted)', marginLeft: '0.5rem' }}>
+                      <span className="ml-2 text-[11px] text-slate-500">
                         (Reg: {log.doctorRegNo})
                       </span>
                     )}
                   </div>
 
                   {/* Medicines Dispensed */}
-                  <div style={{ marginBottom: '0.5rem' }}>
-                    <div style={{ fontSize: '0.725rem', fontWeight: 700, color: 'var(--color-text-muted)', marginBottom: '0.25rem' }}>
+                  <div className="mb-2">
+                    <div className="mb-1 text-[11.5px] font-bold text-slate-500">
                       Medicines Dispensed:
                     </div>
-                    <div style={{ display: 'flex', gap: '0.3rem', flexWrap: 'wrap' }}>
+                    <div className="flex flex-wrap gap-1.5">
                       {(log.medicines || []).map((med, i) => (
-                        <span key={i} className="badge badge-primary" style={{ fontSize: '0.725rem' }}>
+                        <span key={i} className="badge bg-sky-100 text-[11.5px] text-sky-700">
                           {med}
                         </span>
                       ))}
@@ -206,18 +144,17 @@ export const PatientHistoryDrawer = ({
 
                   {/* Notes if present */}
                   {log.notes && (
-                    <div style={{ fontSize: '0.725rem', color: '#475569', backgroundColor: '#F8FAFC', padding: '0.4rem 0.6rem', borderRadius: '4px', marginBottom: '0.5rem', fontStyle: 'italic' }}>
+                    <div className="mb-2 rounded bg-slate-50 px-2.5 py-1.5 text-[11.5px] italic text-slate-600">
                       "{log.notes}"
                     </div>
                   )}
 
                   {/* View Invoice Button */}
                   {log.invoiceNo && onSelectTransaction && (
-                    <div style={{ textAlign: 'right', marginTop: '0.5rem' }}>
+                    <div className="mt-2 text-right">
                       <button
                         type="button"
-                        className="btn btn-outline"
-                        style={{ fontSize: '0.75rem', padding: '0.3rem 0.6rem', display: 'inline-flex', alignItems: 'center', gap: '0.3rem' }}
+                        className="btn btn-outline inline-flex items-center gap-1 px-2.5 py-1 text-xs"
                         onClick={() => onSelectTransaction(log.invoiceNo)}
                       >
                         <ExternalLink size={12} /> View Invoice #{log.invoiceNo}
@@ -228,19 +165,10 @@ export const PatientHistoryDrawer = ({
               ))}
             </div>
           ) : (
-            <div
-              style={{
-                textAlign: 'center',
-                padding: '2.5rem 1rem',
-                backgroundColor: 'var(--color-surface-hover)',
-                borderRadius: 'var(--radius-md)',
-                border: '1px dashed var(--color-border)',
-                color: 'var(--color-text-muted)'
-              }}
-            >
-              <FileText size={36} style={{ opacity: 0.4, marginBottom: '0.5rem' }} />
-              <p style={{ fontSize: '0.875rem', fontWeight: 600 }}>No Prescription History Logs</p>
-              <p style={{ fontSize: '0.75rem', marginTop: '0.25rem' }}>
+            <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50 px-4 py-10 text-center text-slate-500">
+              <FileText size={36} className="mx-auto mb-2 opacity-40" />
+              <p className="text-sm font-semibold text-slate-700">No Prescription History Logs</p>
+              <p className="mt-1 text-xs">
                 This patient does not have any recorded Schedule H dispensing history yet.
               </p>
             </div>
@@ -248,7 +176,7 @@ export const PatientHistoryDrawer = ({
         </div>
 
         {/* Footer Close */}
-        <div style={{ marginTop: '1rem', paddingTop: '1rem', borderTop: '1px solid var(--color-border)', textAlign: 'right' }}>
+        <div className="mt-4 border-t border-slate-200 pt-4 text-right">
           <button type="button" className="btn btn-outline" onClick={onClose}>
             Close History (Esc)
           </button>

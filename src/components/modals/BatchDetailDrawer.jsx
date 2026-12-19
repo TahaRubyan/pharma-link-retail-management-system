@@ -28,87 +28,71 @@ export const BatchDetailDrawer = ({ isOpen, onClose, product, onOpenOverride }) 
       icon={Layers}
       maxWidth="780px"
     >
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+      <div className="flex flex-col gap-5">
         {/* Product Meta Header Card */}
-        <div
-          style={{
-            backgroundColor: 'var(--color-background)',
-            border: '1px solid var(--color-border)',
-            borderRadius: 'var(--radius-md)',
-            padding: '1rem',
-            display: 'flex',
-            flexDirection: 'column',
-            gap: '0.75rem'
-          }}
-        >
-          <div className="flex-between" style={{ flexWrap: 'wrap', gap: '0.5rem' }}>
+        <div className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <div style={{ fontSize: '1.1rem', fontWeight: 800, color: 'var(--color-text-main)' }}>
+              <div className="text-lg font-extrabold text-slate-900">
                 {product.name}
               </div>
-              <div style={{ fontSize: '0.825rem', color: 'var(--color-text-muted)', marginTop: '0.15rem' }}>
+              <div className="mt-0.5 text-[13px] text-slate-500">
                 {product.genericName} • Manufacturer: {product.manufacturer || 'N/A'}
               </div>
             </div>
 
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
+            <div className="flex flex-wrap items-center gap-2">
               {product.isScheduleH ? (
                 <Badge type="rx" />
               ) : (
-                <span className="badge" style={{ backgroundColor: '#F1F5F9', color: '#64748B' }}>
+                <span className="badge bg-slate-100 text-slate-500">
                   OTC Medicine
                 </span>
               )}
-              <span className="badge badge-info">HSN: {product.hsnCode || '3004'}</span>
-              <span className="badge badge-secondary">GST: {product.gstPercentage || 12}%</span>
+              <span className="badge border border-sky-200 bg-sky-50 text-sky-700">
+                HSN: {product.hsnCode || '3004'}
+              </span>
+              <span className="badge bg-slate-100 text-slate-700">
+                GST: {product.gstPercentage || 12}%
+              </span>
             </div>
           </div>
 
-          <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))',
-              gap: '0.75rem',
-              paddingTop: '0.75rem',
-              borderTop: '1px dashed var(--color-border)'
-            }}
-          >
+          <div className="grid grid-cols-[repeat(auto-fit,minmax(140px,1fr))] gap-3 border-t border-dashed border-slate-200 pt-3">
             <div>
-              <span style={{ fontSize: '0.725rem', color: 'var(--color-text-muted)', display: 'block' }}>
+              <span className="block text-[11.5px] text-slate-500">
                 Storage Location
               </span>
               <Badge type="location" label={product.location || 'Rack Unassigned'} />
             </div>
 
             <div>
-              <span style={{ fontSize: '0.725rem', color: 'var(--color-text-muted)', display: 'block' }}>
+              <span className="block text-[11.5px] text-slate-500">
                 Total Catalog Stock
               </span>
               <span
-                style={{
-                  fontSize: '0.95rem',
-                  fontWeight: 800,
-                  color: totalStock <= product.minStockLevel ? 'var(--color-danger-text)' : 'var(--color-success-text)'
-                }}
+                className={`text-[15px] font-extrabold ${
+                  totalStock <= product.minStockLevel ? 'text-red-600' : 'text-emerald-700'
+                }`}
               >
                 {totalStock} units
               </span>
             </div>
 
             <div>
-              <span style={{ fontSize: '0.725rem', color: 'var(--color-text-muted)', display: 'block' }}>
+              <span className="block text-[11.5px] text-slate-500">
                 Min Threshold Level
               </span>
-              <span style={{ fontSize: '0.9rem', fontWeight: 700, color: 'var(--color-text-main)' }}>
+              <span className="text-sm font-bold text-slate-900">
                 {product.minStockLevel} units
               </span>
             </div>
 
             <div>
-              <span style={{ fontSize: '0.725rem', color: 'var(--color-text-muted)', display: 'block' }}>
+              <span className="block text-[11.5px] text-slate-500">
                 Active Batches
               </span>
-              <span style={{ fontSize: '0.9rem', fontWeight: 700, color: 'var(--color-primary)' }}>
+              <span className="text-sm font-bold text-sky-600">
                 {activeBatches.length} / {product.batches?.length || 0} Available
               </span>
             </div>
@@ -117,11 +101,11 @@ export const BatchDetailDrawer = ({ isOpen, onClose, product, onOpenOverride }) 
 
         {/* Batches Table */}
         <div>
-          <div className="flex-between" style={{ marginBottom: '0.75rem' }}>
-            <h4 style={{ fontSize: '0.95rem', fontWeight: 700, color: 'var(--color-text-main)' }}>
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <h4 className="text-[15px] font-bold text-slate-900">
               Available Stock Batches (FEFO Sorted)
             </h4>
-            <span style={{ fontSize: '0.75rem', color: 'var(--color-text-muted)' }}>
+            <span className="text-xs text-slate-500">
               Earliest expiring batches are dispatched first in POS
             </span>
           </div>
@@ -133,7 +117,7 @@ export const BatchDetailDrawer = ({ isOpen, onClose, product, onOpenOverride }) 
                   <th>Batch #</th>
                   <th>Expiry Date</th>
                   <th>Expiry Status</th>
-                  <th>MRP (₹)</th>
+                  <th>MRP (Rs.)</th>
                   <th>Purchase Price</th>
                   <th>Stock Qty</th>
                   <th>Action</th>
@@ -142,7 +126,7 @@ export const BatchDetailDrawer = ({ isOpen, onClose, product, onOpenOverride }) 
               <tbody>
                 {(!product.batches || product.batches.length === 0) ? (
                   <tr>
-                    <td colSpan={7} style={{ textAlign: 'center', padding: '1.5rem', color: 'var(--color-text-muted)' }}>
+                    <td colSpan={7} className="py-6 text-center text-slate-500">
                       No stock batches found for this medicine.
                     </td>
                   </tr>
@@ -151,31 +135,30 @@ export const BatchDetailDrawer = ({ isOpen, onClose, product, onOpenOverride }) 
                     const daysLeft = getDaysRemaining(b.expiryDate);
                     return (
                       <tr key={`${b.batchNumber}-${idx}`}>
-                        <td style={{ fontFamily: 'var(--font-mono)', fontWeight: 700, color: 'var(--color-text-main)' }}>
+                        <td className="font-mono font-bold text-slate-900">
                           {b.batchNumber}
                         </td>
-                        <td style={{ fontWeight: 600 }}>{b.expiryDate}</td>
+                        <td className="font-semibold">{b.expiryDate}</td>
                         <td>
                           <Badge type="expiry" daysRemaining={daysLeft} expiryDate={b.expiryDate} />
                         </td>
-                        <td style={{ fontWeight: 700 }}>₹{Number(b.mrp).toFixed(2)}</td>
+                        <td className="font-bold">Rs. {Number(b.mrp).toFixed(2)}</td>
                         <td>
                           {isAdmin ? (
-                            <span style={{ fontWeight: 600, color: 'var(--color-text-main)' }}>
-                              ₹{Number(b.purchasePrice).toFixed(2)}
+                            <span className="font-semibold text-slate-900">
+                              Rs. {Number(b.purchasePrice).toFixed(2)}
                             </span>
                           ) : (
-                            <span style={{ fontSize: '0.75rem', color: 'var(--color-text-muted)' }}>
+                            <span className="text-xs text-slate-500">
                               🔒 Locked
                             </span>
                           )}
                         </td>
                         <td>
                           <span
-                            style={{
-                              fontWeight: 800,
-                              color: b.quantity === 0 ? 'var(--color-danger-text)' : 'var(--color-text-main)'
-                            }}
+                            className={`font-extrabold ${
+                              b.quantity === 0 ? 'text-red-600' : 'text-slate-900'
+                            }`}
                           >
                             {b.quantity} units
                           </span>
@@ -183,31 +166,18 @@ export const BatchDetailDrawer = ({ isOpen, onClose, product, onOpenOverride }) 
                         <td>
                           {permissions.canOverrideStock ? (
                             <button
-                              className="btn btn-outline"
+                              className="btn btn-outline inline-flex items-center gap-1.5 px-2 py-1 text-[11.5px]"
                               onClick={() => {
                                 onClose();
                                 if (onOpenOverride) onOpenOverride(product, b);
-                              }}
-                              style={{
-                                fontSize: '0.725rem',
-                                padding: '0.25rem 0.5rem',
-                                display: 'inline-flex',
-                                alignItems: 'center',
-                                gap: '0.35rem'
                               }}
                             >
                               <Edit size={12} /> Override
                             </button>
                           ) : (
                             <button
-                              className="btn btn-outline"
+                              className="btn btn-outline cursor-not-allowed px-2 py-1 text-[11.5px] opacity-50"
                               disabled
-                              style={{
-                                fontSize: '0.725rem',
-                                padding: '0.25rem 0.5rem',
-                                opacity: 0.5,
-                                cursor: 'not-allowed'
-                              }}
                             >
                               <Lock size={12} /> Locked
                             </button>
@@ -222,8 +192,11 @@ export const BatchDetailDrawer = ({ isOpen, onClose, product, onOpenOverride }) 
           </div>
         </div>
 
-        <div style={{ display: 'flex', justifyContent: 'flex-end', paddingTop: '0.5rem' }}>
-          <button className="btn btn-secondary" onClick={onClose}>
+        <div className="flex justify-end pt-2">
+          <button
+            className="btn btn-outline bg-slate-100 text-slate-700 hover:bg-slate-200"
+            onClick={onClose}
+          >
             Close Drawer
           </button>
         </div>

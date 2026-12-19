@@ -1,7 +1,7 @@
 {
-  "name": "PharmaLink ERP & Medical Store POS",
-  "short_name": "PharmaLink",
-  "description": "Intelligent Pharmacy POS, FEFO Inventory, Narcotics Register, and Customer Khata Management",
+  "name": "Retail Medical Store POS",
+  "short_name": "Retail POS",
+  "description": "Standalone Retail Pharmacy POS, FEFO Inventory, Customer Khata & Daily Shift Closing",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#ffffff",

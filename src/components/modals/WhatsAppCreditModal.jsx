@@ -38,69 +38,74 @@ export const WhatsAppCreditModal = ({ isOpen, onClose, customer, saleData, shopN
   };
 
   return (
-    <div style={{ position: 'fixed', inset: 0, backgroundColor: 'rgba(15, 23, 42, 0.55)', backdropFilter: 'blur(3px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1100, padding: '1rem', fontFamily: 'var(--font-sans)' }}>
-      <div className="card" style={{ width: '100%', maxWidth: '480px', padding: '1.5rem', backgroundColor: '#ffffff', borderRadius: '18px', position: 'relative', border: '1px solid #e2e8f0', boxShadow: '0 20px 40px -15px rgba(0,0,0,0.2)' }}>
-        <button onClick={onClose} style={{ position: 'absolute', right: '1rem', top: '1rem', background: 'none', border: 'none', cursor: 'pointer' }}>
-          <X size={18} color="#64748b" />
+    <div className="modal-overlay fixed inset-0 z-[1100] flex items-center justify-center bg-slate-900/55 p-4 font-sans backdrop-blur-xs">
+      <div className="relative w-full max-w-[480px] rounded-[18px] border border-slate-200 bg-white p-6 shadow-2xl">
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label="Close modal"
+          className="absolute top-4 right-4 rounded-lg p-1 text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-700"
+        >
+          <X size={18} />
         </button>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', marginBottom: '1rem' }}>
-          <div style={{ width: '36px', height: '36px', borderRadius: '50%', backgroundColor: '#dcfce7', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-            <MessageSquare size={20} color="#16a34a" />
+        <div className="mb-4 flex items-center gap-2.5 pr-6">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-green-100 text-green-600">
+            <MessageSquare size={20} />
           </div>
           <div>
-            <h3 style={{ fontSize: '15px', fontWeight: 800, margin: 0, color: '#0f172a' }}>
+            <h3 className="m-0 text-[15px] font-extrabold text-slate-900">
               Send Credit Slip on WhatsApp
             </h3>
-            <div style={{ fontSize: '11px', color: '#64748b' }}>
+            <div className="text-[11px] text-slate-500">
               Instantly notify customer of added purchase & current debt balance
             </div>
           </div>
         </div>
 
         {/* Customer & Bill Summary Card */}
-        <div style={{ backgroundColor: '#f0fdf4', border: '1px solid #bbf7d0', padding: '0.85rem', borderRadius: '12px', marginBottom: '1rem', fontSize: '11.5px', display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-            <span style={{ color: '#166534', fontWeight: 700 }}>Customer:</span>
-            <strong style={{ color: '#0f172a' }}>{customer.name}</strong>
+        <div className="mb-4 flex flex-col gap-1.5 rounded-xl border border-green-200 bg-green-50 p-3.5 text-[11.5px]">
+          <div className="flex justify-between">
+            <span className="font-bold text-green-800">Customer:</span>
+            <strong className="text-slate-900">{customer.name}</strong>
           </div>
-          <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-            <span style={{ color: '#166534', fontWeight: 700 }}>WhatsApp Phone:</span>
-            <span style={{ fontFamily: 'var(--font-mono)', fontWeight: 600 }}>{customer.phone}</span>
+          <div className="flex justify-between">
+            <span className="font-bold text-green-800">WhatsApp Phone:</span>
+            <span className="font-mono font-semibold text-slate-900">{customer.phone}</span>
           </div>
-          <div style={{ display: 'flex', justifyContent: 'space-between', borderTop: '1px dashed #86efac', paddingTop: '0.35rem', marginTop: '0.2rem' }}>
-            <span style={{ color: '#166534', fontWeight: 700 }}>Bill Added to Khata:</span>
-            <strong style={{ color: '#0284c7' }}>Rs. {Number(saleData.netTotal).toFixed(2)}</strong>
+          <div className="mt-1 flex justify-between border-t border-dashed border-green-300 pt-1.5">
+            <span className="font-bold text-green-800">Bill Added to Khata:</span>
+            <strong className="text-sky-600">Rs. {Number(saleData.netTotal).toFixed(2)}</strong>
           </div>
-          <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-            <span style={{ color: '#166534', fontWeight: 700 }}>Total Balance Due:</span>
-            <strong style={{ color: '#dc2626' }}>Rs. {newTotalBalance.toFixed(2)}</strong>
+          <div className="flex justify-between">
+            <span className="font-bold text-green-800">Total Balance Due:</span>
+            <strong className="text-red-600">Rs. {newTotalBalance.toFixed(2)}</strong>
           </div>
         </div>
 
         {/* Preview of WhatsApp Message */}
-        <div style={{ marginBottom: '1.25rem' }}>
-          <div style={{ fontSize: '10.5px', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', marginBottom: '0.35rem' }}>
+        <div className="mb-5">
+          <div className="mb-1.5 text-[10.5px] font-bold uppercase text-slate-500">
             Message Preview:
           </div>
-          <div style={{ backgroundColor: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '10px', padding: '0.75rem', fontSize: '10.5px', fontFamily: 'monospace', whiteSpace: 'pre-wrap', maxHeight: '140px', overflowY: 'auto', color: '#334155', lineHeight: 1.4 }}>
+          <div className="max-h-[140px] overflow-y-auto whitespace-pre-wrap rounded-[10px] border border-slate-200 bg-slate-50 p-3 font-mono text-[10.5px] leading-snug text-slate-700">
             {message}
           </div>
         </div>
 
         {/* Action Buttons */}
-        <div style={{ display: 'grid', gridTemplateColumns: '1.5fr 1fr', gap: '0.5rem' }}>
+        <div className="grid grid-cols-[1.5fr_1fr] gap-2">
           <button
+            type="button"
             onClick={handleSendWhatsApp}
-            className="btn btn-primary"
-            style={{ backgroundColor: '#25D366', color: '#ffffff', borderRadius: '10px', fontSize: '12px', fontWeight: 800, padding: '0.65rem', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.4rem', border: 'none' }}
+            className="inline-flex items-center justify-center gap-1.5 rounded-[10px] bg-[#25D366] px-4 py-2.5 text-xs font-extrabold text-white shadow-xs transition-colors hover:bg-[#1fb85a]"
           >
             <Send size={14} /> Send WhatsApp Receipt
           </button>
           <button
+            type="button"
             onClick={onClose}
-            className="btn btn-outline"
-            style={{ borderRadius: '10px', fontSize: '12px', fontWeight: 700 }}
+            className="inline-flex items-center justify-center rounded-[10px] border border-slate-200 bg-white px-4 py-2 text-xs font-bold text-slate-900 transition-colors hover:bg-slate-50"
           >
             Skip / Close
           </button>

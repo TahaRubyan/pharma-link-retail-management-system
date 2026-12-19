@@ -14,12 +14,15 @@ import {
 import { useFinance } from '../context/FinanceContext';
 import { useSales } from '../context/SalesContext';
 import { useCustomerDebt } from '../context/CustomerDebtContext';
+import { useInventory } from '../context/InventoryContext';
 import { useAuth } from '../context/AuthContext';
+import { calcShiftReconciliation, fromPaisa, toPaisa } from '../utils/arithmetic';
 
 export const ShiftClosingPage = () => {
-  const { expenses = [], activeShift, shiftHistory = [], openShift, closeShift } = useFinance();
+  const { activeShift, shiftHistory = [], openShift, closeShift } = useFinance();
   const { invoices = [], returns = [] } = useSales();
   const { debtCustomers = [] } = useCustomerDebt();
+  const { addAuditLog } = useInventory();
   const { user, currentShop } = useAuth();
 
   // Open Shift Form State
@@ -36,7 +39,7 @@ export const ShiftClosingPage = () => {
 
   const todayStr = new Date().toISOString().split('T')[0];
 
-  // Live Reconciliation Totals for Active Shift (matches active shift date)
+  // Live Reconciliation Totals for Active Shift (integer-paisa safe arithmetic)
   const shiftMetrics = useMemo(() => {
     const targetDate = activeShift?.date || todayStr;
     const dayInvoices = invoices.filter((inv) => inv.date === targetDate);
@@ -54,28 +57,35 @@ export const ShiftClosingPage = () => {
         inv.paymentStatus === 'NOT_PAID'
     );
 
-    const cashSalesTotal = cashInvoices.reduce((sum, inv) => sum + Number(inv.netTotal || inv.subtotal || 0), 0);
-    const creditSalesTotal = creditInvoices.reduce((sum, inv) => sum + Number(inv.netTotal || inv.subtotal || 0), 0);
+    const cashSalesTotal = fromPaisa(
+      cashInvoices.reduce((sum, inv) => sum + toPaisa(inv.netTotal || inv.subtotal || 0), 0)
+    );
+    const creditSalesTotal = fromPaisa(
+      creditInvoices.reduce((sum, inv) => sum + toPaisa(inv.netTotal || inv.subtotal || 0), 0)
+    );
 
-    const khataCashTotal = debtCustomers.reduce((sum, cust) => {
-      const recovered = (cust.settledCyclesHistory || [])
-        .filter((cy) => cy.settledDate === targetDate && (cy.paymentMode || 'Cash') === 'Cash')
-        .reduce((cSum, cy) => cSum + Number(cy.settledAmount || 0), 0);
-      return sum + recovered;
-    }, 0);
+    const khataCashTotal = fromPaisa(
+      debtCustomers.reduce((sum, cust) => {
+        const recoveredPaisa = (cust.settledCyclesHistory || [])
+          .filter((cy) => cy.settledDate === targetDate && (cy.paymentMode || 'Cash') === 'Cash')
+          .reduce((cSum, cy) => cSum + toPaisa(cy.settledAmount || 0), 0);
+        return sum + recoveredPaisa;
+      }, 0)
+    );
 
-    const cashReturnsTotal = returns
-      .filter((r) => (r.date || r.returnDate) === targetDate)
-      .reduce((sum, r) => sum + Number(r.refundAmount || r.totalRefund || r.amount || 0), 0);
-
-    const cashExpensesTotal = expenses
-      .filter((e) => e.date === targetDate && e.paymentSource === 'Cash Drawer')
-      .reduce((sum, e) => sum + Number(e.amount || 0), 0);
+    const cashReturnsTotal = fromPaisa(
+      returns
+        .filter((r) => (r.date || r.returnDate) === targetDate)
+        .reduce((sum, r) => sum + toPaisa(r.refundAmount || r.totalRefund || r.amount || 0), 0)
+    );
 
     const openingFloat = Number(activeShift?.openingFloat || 0);
-    const expectedCash = Math.round(
-      (openingFloat + cashSalesTotal + khataCashTotal - cashReturnsTotal - cashExpensesTotal) * 100
-    ) / 100;
+    const { expectedCash } = calcShiftReconciliation({
+      openingFloat,
+      cashSalesTotal,
+      khataCashTotal,
+      cashReturnsTotal,
+    });
 
     return {
       billsCount: dayInvoices.length,
@@ -86,15 +96,20 @@ export const ShiftClosingPage = () => {
       creditSalesTotal,
       khataCashTotal,
       cashReturnsTotal,
-      cashExpensesTotal,
       expectedCash,
     };
-  }, [activeShift, invoices, returns, debtCustomers, expenses, todayStr]);
+  }, [activeShift, invoices, returns, debtCustomers, todayStr]);
 
   const parsedCountedCash = countedCashInput === '' ? null : Number(countedCashInput);
   const liveVariance =
     parsedCountedCash !== null && !isNaN(parsedCountedCash)
-      ? Math.round((parsedCountedCash - shiftMetrics.expectedCash) * 100) / 100
+      ? calcShiftReconciliation({
+          openingFloat: shiftMetrics.openingFloat,
+          cashSalesTotal: shiftMetrics.cashSalesTotal,
+          khataCashTotal: shiftMetrics.khataCashTotal,
+          cashReturnsTotal: shiftMetrics.cashReturnsTotal,
+          actualCashCounted: parsedCountedCash,
+        }).variance
       : null;
 
   const handleStartShift = (e) => {
@@ -104,12 +119,21 @@ export const ShiftClosingPage = () => {
       alert('Opening cash float must be 0 or greater.');
       return;
     }
-    openShift({
+    const opened = openShift({
       openingFloat: floatVal,
       shiftLabel,
       notes: openingNotes,
       openedBy: user?.name || 'Counter Cashier',
     });
+    if (opened && typeof addAuditLog === 'function') {
+      addAuditLog(
+        'Shift Opened',
+        opened.shiftLabel,
+        `Shift #${opened.id} opened with Rs. ${floatVal.toFixed(2)} cash drawer float.`,
+        'INFO',
+        user?.name || 'Counter Cashier'
+      );
+    }
     setOpeningNotes('');
     setCountedCashInput('');
   };
@@ -129,13 +153,22 @@ export const ShiftClosingPage = () => {
       creditSalesTotal: shiftMetrics.creditSalesTotal,
       khataCashTotal: shiftMetrics.khataCashTotal,
       cashReturnsTotal: shiftMetrics.cashReturnsTotal,
-      cashExpensesTotal: shiftMetrics.cashExpensesTotal,
       billsCount: shiftMetrics.billsCount,
       closedBy: user?.name || 'Counter Cashier',
       closingNotes,
     });
 
     if (closed) {
+      if (typeof addAuditLog === 'function') {
+        const hasVariance = Math.abs(Number(closed.variance || 0)) >= 0.01;
+        addAuditLog(
+          'Daily Shift Closed (Z-Report)',
+          `${closed.shiftLabel} (${closed.id})`,
+          `Expected Rs. ${Number(closed.expectedCash).toFixed(2)}, Counted Rs. ${Number(closed.actualCashCounted).toFixed(2)}, Variance: Rs. ${Number(closed.variance).toFixed(2)}.`,
+          hasVariance ? 'WARN' : 'SECURITY',
+          user?.name || 'Counter Cashier'
+        );
+      }
       setCountedCashInput('');
       setClosingNotes('');
       setSelectedReportShift(closed);
@@ -144,51 +177,43 @@ export const ShiftClosingPage = () => {
 
   const getVarianceBadge = (variance) => {
     if (Math.abs(variance) < 0.01) {
-      return { label: 'Balanced ✓', bg: '#dcfce7', color: '#166534', border: '#86efac' };
+      return {
+        label: 'Balanced ✓',
+        badgeClass: 'bg-green-100 text-green-800 border-green-300',
+      };
     }
     if (variance < 0) {
-      return { label: `Shortage: -Rs. ${Math.abs(variance).toFixed(2)}`, bg: '#fee2e2', color: '#991b1b', border: '#fca5a5' };
+      return {
+        label: `Shortage: -Rs. ${Math.abs(variance).toFixed(2)}`,
+        badgeClass: 'bg-red-100 text-red-800 border-red-300',
+      };
     }
-    return { label: `Surplus: +Rs. ${variance.toFixed(2)}`, bg: '#fef3c7', color: '#92400e', border: '#fcd34d' };
+    return {
+      label: `Surplus: +Rs. ${variance.toFixed(2)}`,
+      badgeClass: 'bg-amber-100 text-amber-800 border-amber-300',
+    };
   };
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '1.15rem', fontFamily: 'var(--font-sans)' }}>
+    <div className="flex flex-col gap-[1.15rem] font-sans">
       {/* HEADER BANNER */}
-      <div
-        className="card"
-        style={{
-          padding: '0.85rem 1.25rem',
-          backgroundColor: '#0284c7',
-          color: '#ffffff',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          flexWrap: 'wrap',
-          gap: '0.75rem',
-        }}
-      >
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
-          <ClipboardCheck size={22} color="#ffffff" />
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-brand px-5 py-3.5 text-white shadow-xs">
+        <div className="flex items-center gap-2.5">
+          <ClipboardCheck size={22} className="shrink-0 text-white" />
           <div>
-            <h3 style={{ fontSize: '16px', fontWeight: 800, margin: 0 }}>
+            <h3 className="m-0 text-base font-extrabold">
               Daily Shift Closing &amp; Cash Register Reconciliation
             </h3>
-            <p style={{ fontSize: '11px', margin: 0, opacity: 0.9 }}>
-              Open shift float, auto-reconcile cash sales, Khata cash recoveries &amp; drawer expenses, and generate Z-Reports
+            <p className="m-0 text-[11px] opacity-90">
+              Open shift float, auto-reconcile cash sales, Khata cash recoveries &amp; returns, and generate Z-Reports
             </p>
           </div>
         </div>
 
         <span
-          style={{
-            padding: '0.35rem 0.75rem',
-            borderRadius: '999px',
-            fontSize: '11px',
-            fontWeight: 800,
-            backgroundColor: activeShift ? '#dcfce7' : '#fef3c7',
-            color: activeShift ? '#166534' : '#92400e',
-          }}
+          className={`rounded-full px-3 py-1.5 text-[11px] font-extrabold ${
+            activeShift ? 'bg-green-100 text-green-800' : 'bg-amber-100 text-amber-800'
+          }`}
         >
           {activeShift ? `● SHIFT OPEN (${activeShift.shiftLabel})` : '○ NO ACTIVE SHIFT'}
         </span>
@@ -196,25 +221,25 @@ export const ShiftClosingPage = () => {
 
       {/* ACTIVE SHIFT CONSOLE OR OPEN NEW SHIFT FORM */}
       {!activeShift ? (
-        <div className="card" style={{ padding: '1.4rem', backgroundColor: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '14px' }}>
-          <div style={{ marginBottom: '1rem', borderBottom: '1px solid #f1f5f9', paddingBottom: '0.65rem' }}>
-            <h4 style={{ margin: 0, fontSize: '15px', fontWeight: 800, color: '#0f172a', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-              <Play size={16} color="#0284c7" /> Start / Open Counter Shift
+        <div className="rounded-[14px] border border-slate-200 bg-white p-5.5 shadow-xs">
+          <div className="mb-4 border-b border-slate-100 pb-2.5">
+            <h4 className="m-0 flex items-center gap-1.5 text-[15px] font-extrabold text-slate-900">
+              <Play size={16} className="text-brand" /> Start / Open Counter Shift
             </h4>
-            <p className="subtext" style={{ marginTop: '0.2rem' }}>
+            <p className="mt-1 text-xs text-slate-500">
               Enter the opening cash float placed in the counter drawer to begin shift cash tracking.
             </p>
           </div>
 
-          <form onSubmit={handleStartShift} style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '0.85rem', alignItems: 'flex-end' }}>
+          <form onSubmit={handleStartShift} className="grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] items-end gap-3.5">
             <div>
-              <label style={{ fontSize: '11.5px', fontWeight: 700, color: '#334155', display: 'block', marginBottom: '0.25rem' }}>
+              <label className="mb-1 block text-[11.5px] font-bold text-slate-700">
                 Shift Name *
               </label>
               <select
                 value={shiftLabel}
                 onChange={(e) => setShiftLabel(e.target.value)}
-                style={{ width: '100%', padding: '0.55rem 0.7rem', borderRadius: '9px', border: '1px solid #cbd5e1', fontSize: '12.5px', backgroundColor: '#ffffff' }}
+                className="w-full rounded-[9px] border border-slate-300 bg-white px-3 py-2 text-[12.5px] outline-none transition-colors focus:border-brand focus:ring-2 focus:ring-brand/15"
               >
                 <option value="Morning Shift">Morning Shift</option>
                 <option value="Evening Shift">Evening Shift</option>
@@ -224,7 +249,7 @@ export const ShiftClosingPage = () => {
             </div>
 
             <div>
-              <label style={{ fontSize: '11.5px', fontWeight: 700, color: '#334155', display: 'block', marginBottom: '0.25rem' }}>
+              <label className="mb-1 block text-[11.5px] font-bold text-slate-700">
                 Opening Cash Float (Rs.) *
               </label>
               <input
@@ -234,13 +259,13 @@ export const ShiftClosingPage = () => {
                 placeholder="e.g. 5000"
                 value={openingFloatInput}
                 onChange={(e) => setOpeningFloatInput(e.target.value)}
-                style={{ width: '100%', padding: '0.55rem 0.7rem', borderRadius: '9px', border: '1px solid #0284c7', fontSize: '13px', fontWeight: 800, backgroundColor: '#f0f9ff', outline: 'none' }}
+                className="w-full rounded-[9px] border border-brand bg-sky-50 px-3 py-2 text-[13px] font-extrabold outline-none focus:ring-2 focus:ring-brand/20"
                 required
               />
             </div>
 
             <div>
-              <label style={{ fontSize: '11.5px', fontWeight: 700, color: '#334155', display: 'block', marginBottom: '0.25rem' }}>
+              <label className="mb-1 block text-[11.5px] font-bold text-slate-700">
                 Opening Note (Optional)
               </label>
               <input
@@ -248,76 +273,62 @@ export const ShiftClosingPage = () => {
                 placeholder="e.g. Verified float with manager"
                 value={openingNotes}
                 onChange={(e) => setOpeningNotes(e.target.value)}
-                style={{ width: '100%', padding: '0.55rem 0.7rem', borderRadius: '9px', border: '1px solid #cbd5e1', fontSize: '12px', outline: 'none' }}
+                className="w-full rounded-[9px] border border-slate-300 px-3 py-2 text-xs outline-none transition-colors focus:border-brand focus:ring-2 focus:ring-brand/15"
               />
             </div>
 
             <button
               type="submit"
-              className="btn btn-primary"
-              style={{ backgroundColor: '#16a34a', borderRadius: '10px', padding: '0.6rem 1.15rem', fontSize: '12.5px', fontWeight: 800, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '0.4rem' }}
+              className="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-[10px] border-0 bg-green-600 px-4.5 py-2.5 text-[12.5px] font-extrabold text-white shadow-xs transition-colors hover:bg-green-700"
             >
               <Play size={14} /> Open Counter Shift
             </button>
           </form>
         </div>
       ) : (
-        <div style={{ display: 'grid', gridTemplateColumns: '1.15fr 1fr', gap: '1.15rem' }}>
+        <div className="grid grid-cols-1 gap-[1.15rem] lg:grid-cols-[1.15fr_1fr]">
           {/* LEFT: LIVE SYSTEM EXPECTED CASH BREAKDOWN */}
-          <div className="card" style={{ padding: '1.25rem', backgroundColor: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '14px' }}>
-            <div className="flex-between" style={{ borderBottom: '1px solid #f1f5f9', paddingBottom: '0.65rem', marginBottom: '0.85rem' }}>
+          <div className="rounded-[14px] border border-slate-200 bg-white p-5 shadow-xs">
+            <div className="mb-3.5 flex items-center justify-between border-b border-slate-100 pb-2.5">
               <div>
-                <h4 style={{ margin: 0, fontSize: '14px', fontWeight: 800, color: '#0f172a', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-                  <DollarSign size={16} color="#0284c7" /> Live Shift Cash Reconciliation
+                <h4 className="m-0 flex items-center gap-1.5 text-sm font-extrabold text-slate-900">
+                  <DollarSign size={16} className="text-brand" /> Live Shift Cash Reconciliation
                 </h4>
-                <div style={{ fontSize: '11px', color: '#64748b', marginTop: '0.15rem' }}>
+                <div className="mt-0.5 text-[11px] text-slate-500">
                   Shift #{activeShift.id} • Opened by <strong>{activeShift.openedBy}</strong> at {activeShift.openedTime} ({activeShift.date})
                 </div>
               </div>
-              <span className="badge badge-otc">{shiftMetrics.billsCount} Bills Today</span>
+              <span className="inline-flex items-center rounded-full bg-slate-100 px-2.5 py-0.5 text-[10px] font-bold uppercase leading-tight tracking-wider text-slate-700">
+                {shiftMetrics.billsCount} Bills Today
+              </span>
             </div>
 
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.55rem', fontSize: '12.5px' }}>
-              <div className="flex-between">
-                <span style={{ color: '#475569' }}>(+) Opening Cash Float</span>
-                <strong style={{ color: '#0f172a' }}>Rs. {shiftMetrics.openingFloat.toLocaleString('en-PK', { minimumFractionDigits: 2 })}</strong>
+            <div className="flex flex-col gap-2 text-[12.5px]">
+              <div className="flex items-center justify-between">
+                <span className="text-slate-600">(+) Opening Cash Float</span>
+                <strong className="text-slate-900">Rs. {shiftMetrics.openingFloat.toLocaleString('en-PK', { minimumFractionDigits: 2 })}</strong>
               </div>
-              <div className="flex-between">
-                <span style={{ color: '#475569' }}>(+) Cash POS Sales ({shiftMetrics.cashBillsCount} Bills)</span>
-                <strong style={{ color: '#16a34a' }}>+ Rs. {shiftMetrics.cashSalesTotal.toLocaleString('en-PK', { minimumFractionDigits: 2 })}</strong>
+              <div className="flex items-center justify-between">
+                <span className="text-slate-600">(+) Cash POS Sales ({shiftMetrics.cashBillsCount} Bills)</span>
+                <strong className="text-green-600">+ Rs. {shiftMetrics.cashSalesTotal.toLocaleString('en-PK', { minimumFractionDigits: 2 })}</strong>
               </div>
-              <div className="flex-between">
-                <span style={{ color: '#475569' }}>(+) Khata Cash Recoveries</span>
-                <strong style={{ color: '#16a34a' }}>+ Rs. {shiftMetrics.khataCashTotal.toLocaleString('en-PK', { minimumFractionDigits: 2 })}</strong>
+              <div className="flex items-center justify-between">
+                <span className="text-slate-600">(+) Khata Cash Recoveries</span>
+                <strong className="text-green-600">+ Rs. {shiftMetrics.khataCashTotal.toLocaleString('en-PK', { minimumFractionDigits: 2 })}</strong>
               </div>
-              <div className="flex-between">
-                <span style={{ color: '#475569' }}>(−) Cash Sales Returns</span>
-                <strong style={{ color: '#dc2626' }}>− Rs. {shiftMetrics.cashReturnsTotal.toLocaleString('en-PK', { minimumFractionDigits: 2 })}</strong>
-              </div>
-              <div className="flex-between">
-                <span style={{ color: '#475569' }}>(−) Cash Drawer Expenses</span>
-                <strong style={{ color: '#dc2626' }}>− Rs. {shiftMetrics.cashExpensesTotal.toLocaleString('en-PK', { minimumFractionDigits: 2 })}</strong>
+              <div className="flex items-center justify-between">
+                <span className="text-slate-600">(−) Cash Sales Returns</span>
+                <strong className="text-red-600">− Rs. {shiftMetrics.cashReturnsTotal.toLocaleString('en-PK', { minimumFractionDigits: 2 })}</strong>
               </div>
 
-              <div
-                style={{
-                  marginTop: '0.5rem',
-                  padding: '0.85rem 1rem',
-                  borderRadius: '12px',
-                  backgroundColor: '#0284c7',
-                  color: '#ffffff',
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  alignItems: 'center',
-                }}
-              >
-                <span style={{ fontSize: '11.5px', fontWeight: 800, textTransform: 'uppercase' }}>Expected Cash in Drawer</span>
-                <span style={{ fontSize: '20px', fontWeight: 900 }}>
+              <div className="mt-2 flex items-center justify-between rounded-xl bg-brand px-4 py-3.5 text-white">
+                <span className="text-[11.5px] font-extrabold uppercase">Expected Cash in Drawer</span>
+                <span className="text-xl font-black">
                   Rs. {shiftMetrics.expectedCash.toLocaleString('en-PK', { minimumFractionDigits: 2 })}
                 </span>
               </div>
 
-              <div style={{ marginTop: '0.35rem', padding: '0.55rem 0.75rem', borderRadius: '8px', backgroundColor: '#f8fafc', border: '1px dashed #cbd5e1', fontSize: '11px', color: '#475569', display: 'flex', justifyContent: 'space-between' }}>
+              <div className="mt-1.5 flex items-center justify-between rounded-lg border border-dashed border-slate-300 bg-slate-50 px-3 py-2 text-[11px] text-slate-600">
                 <span>Unpaid Credit / Khata Sales Today ({shiftMetrics.creditBillsCount} Bills — excluded from cash):</span>
                 <strong>Rs. {shiftMetrics.creditSalesTotal.toLocaleString('en-PK', { minimumFractionDigits: 2 })}</strong>
               </div>
@@ -325,19 +336,19 @@ export const ShiftClosingPage = () => {
           </div>
 
           {/* RIGHT: CLOSE SHIFT & HANDOVER FORM */}
-          <div className="card" style={{ padding: '1.25rem', backgroundColor: '#ffffff', border: '2px solid #0284c7', borderRadius: '14px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
-            <form onSubmit={handleCloseShiftSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
-              <div style={{ borderBottom: '1px solid #f1f5f9', paddingBottom: '0.6rem' }}>
-                <h4 style={{ margin: 0, fontSize: '14px', fontWeight: 800, color: '#0f172a', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-                  <Lock size={15} color="#0284c7" /> Close Shift &amp; Verify Cash
+          <div className="flex flex-col justify-between rounded-[14px] border-2 border-brand bg-white p-5 shadow-xs">
+            <form onSubmit={handleCloseShiftSubmit} className="flex flex-col gap-3.5">
+              <div className="border-b border-slate-100 pb-2.5">
+                <h4 className="m-0 flex items-center gap-1.5 text-sm font-extrabold text-slate-900">
+                  <Lock size={15} className="text-brand" /> Close Shift &amp; Verify Cash
                 </h4>
-                <div style={{ fontSize: '11px', color: '#64748b', marginTop: '0.15rem' }}>
+                <div className="mt-0.5 text-[11px] text-slate-500">
                   Enter the total physical cash counted from the counter drawer.
                 </div>
               </div>
 
               <div>
-                <label style={{ fontSize: '11.5px', fontWeight: 700, color: '#0f172a', display: 'block', marginBottom: '0.25rem' }}>
+                <label className="mb-1 block text-[11.5px] font-bold text-slate-900">
                   Actual Physical Cash Counted (Rs.) *
                 </label>
                 <input
@@ -347,7 +358,7 @@ export const ShiftClosingPage = () => {
                   placeholder={`Expected: ${shiftMetrics.expectedCash.toFixed(2)}`}
                   value={countedCashInput}
                   onChange={(e) => setCountedCashInput(e.target.value)}
-                  style={{ width: '100%', padding: '0.65rem 0.8rem', borderRadius: '10px', border: '2px solid #0284c7', fontSize: '15px', fontWeight: 900, outline: 'none' }}
+                  className="w-full rounded-[10px] border-2 border-brand px-3 py-2.5 text-[15px] font-black outline-none focus:ring-2 focus:ring-brand/20"
                   required
                 />
               </div>
@@ -356,8 +367,8 @@ export const ShiftClosingPage = () => {
               {liveVariance !== null && (() => {
                 const badge = getVarianceBadge(liveVariance);
                 return (
-                  <div style={{ padding: '0.65rem 0.85rem', borderRadius: '10px', backgroundColor: badge.bg, border: `1px solid ${badge.border}`, color: badge.color, fontSize: '12px', fontWeight: 800, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
+                  <div className={`flex items-center justify-between rounded-[10px] border px-3.5 py-2.5 text-xs font-extrabold ${badge.badgeClass}`}>
+                    <span className="inline-flex items-center gap-1.5">
                       {Math.abs(liveVariance) < 0.01 ? <CheckCircle2 size={15} /> : <AlertTriangle size={15} />}
                       Cash Variance:
                     </span>
@@ -367,7 +378,7 @@ export const ShiftClosingPage = () => {
               })()}
 
               <div>
-                <label style={{ fontSize: '11.5px', fontWeight: 700, color: '#334155', display: 'block', marginBottom: '0.25rem' }}>
+                <label className="mb-1 block text-[11.5px] font-bold text-slate-700">
                   Handover / Closing Notes (Optional)
                 </label>
                 <textarea
@@ -375,14 +386,13 @@ export const ShiftClosingPage = () => {
                   placeholder="e.g. Cash handed over to store owner; Rs. 5,000 left for evening shift."
                   value={closingNotes}
                   onChange={(e) => setClosingNotes(e.target.value)}
-                  style={{ width: '100%', padding: '0.5rem 0.7rem', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '12px', outline: 'none' }}
+                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs outline-none transition-colors focus:border-brand focus:ring-2 focus:ring-brand/15"
                 />
               </div>
 
               <button
                 type="submit"
-                className="btn btn-primary"
-                style={{ width: '100%', backgroundColor: '#dc2626', borderRadius: '10px', padding: '0.7rem', fontSize: '12.5px', fontWeight: 800, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '0.4rem' }}
+                className="inline-flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-[10px] border-0 bg-red-600 p-3 text-[12.5px] font-extrabold text-white shadow-xs transition-colors hover:bg-red-700"
               >
                 <Lock size={14} /> Close Shift &amp; Generate Z-Report
               </button>
@@ -392,36 +402,36 @@ export const ShiftClosingPage = () => {
       )}
 
       {/* PAST SHIFT CLOSING ARCHIVE (Z-REPORTS) */}
-      <div className="card" style={{ padding: '1.15rem', backgroundColor: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '14px' }}>
-        <div className="flex-between" style={{ marginBottom: '0.85rem' }}>
-          <div style={{ fontSize: '13px', fontWeight: 800, color: '#0f172a', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-            <History size={15} color="#0284c7" /> Shift Closing History &amp; Z-Reports ({shiftHistory.length})
+      <div className="rounded-[14px] border border-slate-200 bg-white p-[1.15rem] shadow-xs">
+        <div className="mb-3.5 flex items-center justify-between">
+          <div className="flex items-center gap-1.5 text-[13px] font-extrabold text-slate-900">
+            <History size={15} className="text-brand" /> Shift Closing History &amp; Z-Reports ({shiftHistory.length})
           </div>
         </div>
 
-        <div className="table-container">
-          <table className="table" style={{ fontSize: '11px' }}>
+        <div className="w-full overflow-x-auto rounded-2xl border border-slate-200 bg-white">
+          <table className="w-full border-collapse text-left text-[11px]">
             <thead>
               <tr>
-                <th>Shift ID</th>
-                <th>Date &amp; Shift</th>
-                <th>Cashier</th>
-                <th style={{ textAlign: 'right' }}>Opening Float</th>
-                <th style={{ textAlign: 'right' }}>Cash In (Sales + Khata)</th>
-                <th style={{ textAlign: 'right' }}>Cash Expenses</th>
-                <th style={{ textAlign: 'right' }}>Expected Cash</th>
-                <th style={{ textAlign: 'right' }}>Counted Cash</th>
-                <th style={{ textAlign: 'center' }}>Variance</th>
-                <th style={{ textAlign: 'center' }}>Z-Report</th>
+                <th className="border-b border-slate-200 bg-slate-50 px-4 py-3 text-[11px] font-bold uppercase tracking-wider text-slate-600">Shift ID</th>
+                <th className="border-b border-slate-200 bg-slate-50 px-4 py-3 text-[11px] font-bold uppercase tracking-wider text-slate-600">Date &amp; Shift</th>
+                <th className="border-b border-slate-200 bg-slate-50 px-4 py-3 text-[11px] font-bold uppercase tracking-wider text-slate-600">Cashier</th>
+                <th className="border-b border-slate-200 bg-slate-50 px-4 py-3 text-right text-[11px] font-bold uppercase tracking-wider text-slate-600">Opening Float</th>
+                <th className="border-b border-slate-200 bg-slate-50 px-4 py-3 text-right text-[11px] font-bold uppercase tracking-wider text-slate-600">Cash In (Sales + Khata)</th>
+                <th className="border-b border-slate-200 bg-slate-50 px-4 py-3 text-right text-[11px] font-bold uppercase tracking-wider text-slate-600">Cash Returns</th>
+                <th className="border-b border-slate-200 bg-slate-50 px-4 py-3 text-right text-[11px] font-bold uppercase tracking-wider text-slate-600">Expected Cash</th>
+                <th className="border-b border-slate-200 bg-slate-50 px-4 py-3 text-right text-[11px] font-bold uppercase tracking-wider text-slate-600">Counted Cash</th>
+                <th className="border-b border-slate-200 bg-slate-50 px-4 py-3 text-center text-[11px] font-bold uppercase tracking-wider text-slate-600">Variance</th>
+                <th className="border-b border-slate-200 bg-slate-50 px-4 py-3 text-center text-[11px] font-bold uppercase tracking-wider text-slate-600">Z-Report</th>
               </tr>
             </thead>
-            <tbody>
+            <tbody className="[&_tr:last-child>td]:border-b-0">
               {shiftHistory.length === 0 ? (
                 <tr>
-                  <td colSpan={10} style={{ textAlign: 'center', padding: '2.5rem 1rem', color: '#64748b' }}>
-                    <Clock size={28} color="#94a3b8" style={{ margin: '0 auto 0.45rem', display: 'block' }} />
-                    <div style={{ fontWeight: 700, color: '#0f172a', fontSize: '13px' }}>No Closed Shifts Yet</div>
-                    <div style={{ fontSize: '11.5px', marginTop: '0.2rem' }}>
+                  <td colSpan={10} className="px-4 py-10 text-center text-slate-500">
+                    <Clock size={28} className="mx-auto mb-2 block text-slate-400" />
+                    <div className="text-[13px] font-bold text-slate-900">No Closed Shifts Yet</div>
+                    <div className="mt-1 text-[11.5px]">
                       Closed shift records and printable Z-Reports will appear here automatically.
                     </div>
                   </td>
@@ -429,31 +439,30 @@ export const ShiftClosingPage = () => {
               ) : (
                 shiftHistory.map((sh) => {
                   const badge = getVarianceBadge(Number(sh.variance || 0));
-                  const totalCashIn = Number(sh.cashSalesTotal || 0) + Number(sh.khataCashTotal || 0);
+                  const totalCashIn = fromPaisa(toPaisa(sh.cashSalesTotal || 0) + toPaisa(sh.khataCashTotal || 0));
                   return (
-                    <tr key={sh.id}>
-                      <td style={{ fontFamily: 'var(--font-mono)', fontWeight: 700, color: '#0284c7' }}>{sh.id}</td>
-                      <td>
-                        <div style={{ fontWeight: 700, color: '#0f172a' }}>{sh.shiftLabel}</div>
-                        <div style={{ fontSize: '10px', color: '#64748b' }}>{sh.date} • {sh.openedTime} → {sh.closedTime}</div>
+                    <tr key={sh.id} className="transition-colors hover:bg-slate-50/70">
+                      <td className="border-b border-slate-200 px-4 py-3.5 font-mono font-bold text-brand">{sh.id}</td>
+                      <td className="border-b border-slate-200 px-4 py-3.5 text-slate-900">
+                        <div className="font-bold text-slate-900">{sh.shiftLabel}</div>
+                        <div className="text-[10px] text-slate-500">{sh.date} • {sh.openedTime} → {sh.closedTime}</div>
                       </td>
-                      <td style={{ fontWeight: 600 }}>{sh.closedBy || sh.openedBy}</td>
-                      <td style={{ textAlign: 'right' }}>Rs. {Number(sh.openingFloat || 0).toFixed(2)}</td>
-                      <td style={{ textAlign: 'right', color: '#16a34a', fontWeight: 700 }}>Rs. {totalCashIn.toFixed(2)}</td>
-                      <td style={{ textAlign: 'right', color: '#dc2626', fontWeight: 700 }}>Rs. {Number(sh.cashExpensesTotal || 0).toFixed(2)}</td>
-                      <td style={{ textAlign: 'right', fontWeight: 700 }}>Rs. {Number(sh.expectedCash || 0).toFixed(2)}</td>
-                      <td style={{ textAlign: 'right', fontWeight: 800, color: '#0f172a' }}>Rs. {Number(sh.actualCashCounted || 0).toFixed(2)}</td>
-                      <td style={{ textAlign: 'center' }}>
-                        <span style={{ padding: '0.15rem 0.45rem', borderRadius: '6px', fontSize: '10px', fontWeight: 800, backgroundColor: badge.bg, color: badge.color, border: `1px solid ${badge.border}` }}>
+                      <td className="border-b border-slate-200 px-4 py-3.5 font-semibold text-slate-900">{sh.closedBy || sh.openedBy}</td>
+                      <td className="border-b border-slate-200 px-4 py-3.5 text-right text-slate-900">Rs. {Number(sh.openingFloat || 0).toFixed(2)}</td>
+                      <td className="border-b border-slate-200 px-4 py-3.5 text-right font-bold text-green-600">Rs. {totalCashIn.toFixed(2)}</td>
+                      <td className="border-b border-slate-200 px-4 py-3.5 text-right font-bold text-red-600">Rs. {Number(sh.cashReturnsTotal || 0).toFixed(2)}</td>
+                      <td className="border-b border-slate-200 px-4 py-3.5 text-right font-bold text-slate-900">Rs. {Number(sh.expectedCash || 0).toFixed(2)}</td>
+                      <td className="border-b border-slate-200 px-4 py-3.5 text-right font-extrabold text-slate-900">Rs. {Number(sh.actualCashCounted || 0).toFixed(2)}</td>
+                      <td className="border-b border-slate-200 px-4 py-3.5 text-center">
+                        <span className={`inline-block rounded-md border px-2 py-0.5 text-[10px] font-extrabold ${badge.badgeClass}`}>
                           {badge.label}
                         </span>
                       </td>
-                      <td style={{ textAlign: 'center' }}>
+                      <td className="border-b border-slate-200 px-4 py-3.5 text-center">
                         <button
                           type="button"
                           onClick={() => setSelectedReportShift(sh)}
-                          className="btn btn-outline"
-                          style={{ fontSize: '10.5px', padding: '0.2rem 0.55rem', borderRadius: '6px', color: '#0284c7', borderColor: '#bae6fd', display: 'inline-flex', alignItems: 'center', gap: '0.25rem' }}
+                          className="inline-flex cursor-pointer items-center gap-1 rounded-md border border-sky-200 bg-white px-2.5 py-1 text-[10.5px] font-semibold text-brand transition-colors hover:bg-sky-50"
                           title="View & Print Shift Z-Report"
                         >
                           <Printer size={11} /> Z-Report
@@ -470,68 +479,75 @@ export const ShiftClosingPage = () => {
 
       {/* PRINTABLE SHIFT Z-REPORT MODAL */}
       {selectedReportShift && (
-        <div style={{ position: 'fixed', inset: 0, backgroundColor: 'rgba(15, 23, 42, 0.55)', backdropFilter: 'blur(3px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1100, padding: '1rem' }}>
-          <div className="card" style={{ width: '100%', maxWidth: '520px', maxHeight: '90vh', overflowY: 'auto', backgroundColor: '#ffffff', borderRadius: '16px', padding: '1.5rem', position: 'relative' }}>
+        <div className="modal-overlay fixed inset-0 z-[1100] flex items-center justify-center bg-slate-900/55 p-4 backdrop-blur-[3px]">
+          <div className="relative max-h-[90vh] w-full max-w-[520px] overflow-y-auto rounded-2xl border border-slate-200 bg-white p-6 shadow-xl">
             <button
               type="button"
               onClick={() => setSelectedReportShift(null)}
               title="Close Z-Report"
-              style={{ position: 'absolute', right: '1rem', top: '1rem', background: 'none', border: 'none', cursor: 'pointer', color: '#64748b' }}
+              className="no-print absolute right-4 top-4 cursor-pointer border-0 bg-transparent text-slate-500 transition-colors hover:text-slate-800"
             >
               <X size={18} />
             </button>
 
-            <div style={{ textAlign: 'center', borderBottom: '2px solid #0f172a', paddingBottom: '0.75rem', marginBottom: '1rem' }}>
-              <h3 style={{ margin: 0, fontSize: '17px', fontWeight: 900, color: '#0f172a' }}>
+            <div className="mb-4 border-b-2 border-slate-900 pb-3 text-center">
+              <h3 className="m-0 text-[17px] font-black text-slate-900">
                 {currentShop?.shopName || 'Retail Medical Store'}
               </h3>
-              <div style={{ fontSize: '11px', color: '#475569' }}>{currentShop?.address || ''} • {currentShop?.phone || ''}</div>
-              <div style={{ fontSize: '13px', fontWeight: 800, color: '#0284c7', marginTop: '0.4rem' }}>
+              <div className="text-[11px] text-slate-600">{currentShop?.address || ''} • {currentShop?.phone || ''}</div>
+              <div className="mt-1.5 text-[13px] font-extrabold text-brand">
                 DAILY SHIFT CLOSING Z-REPORT
               </div>
-              <div style={{ fontSize: '11px', color: '#64748b', fontFamily: 'var(--font-mono)' }}>
+              <div className="font-mono text-[11px] text-slate-500">
                 {selectedReportShift.id} • {selectedReportShift.shiftLabel} • {selectedReportShift.date}
               </div>
             </div>
 
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.45rem', fontSize: '12px', marginBottom: '1rem' }}>
-              <div className="flex-between"><span>Opened By / Time:</span><strong>{selectedReportShift.openedBy} ({selectedReportShift.openedTime})</strong></div>
-              <div className="flex-between"><span>Closed By / Time:</span><strong>{selectedReportShift.closedBy} ({selectedReportShift.closedTime})</strong></div>
-              <div className="flex-between"><span>Total Bills Processed:</span><strong>{selectedReportShift.billsCount}</strong></div>
-              <hr style={{ border: 'none', borderTop: '1px dashed #cbd5e1', margin: '0.3rem 0' }} />
-              <div className="flex-between"><span>(+) Opening Cash Float:</span><strong>Rs. {Number(selectedReportShift.openingFloat || 0).toFixed(2)}</strong></div>
-              <div className="flex-between"><span>(+) Cash POS Sales:</span><strong style={{ color: '#16a34a' }}>+ Rs. {Number(selectedReportShift.cashSalesTotal || 0).toFixed(2)}</strong></div>
-              <div className="flex-between"><span>(+) Khata Cash Recoveries:</span><strong style={{ color: '#16a34a' }}>+ Rs. {Number(selectedReportShift.khataCashTotal || 0).toFixed(2)}</strong></div>
-              <div className="flex-between"><span>(−) Cash Sales Returns:</span><strong style={{ color: '#dc2626' }}>− Rs. {Number(selectedReportShift.cashReturnsTotal || 0).toFixed(2)}</strong></div>
-              <div className="flex-between"><span>(−) Cash Drawer Expenses:</span><strong style={{ color: '#dc2626' }}>− Rs. {Number(selectedReportShift.cashExpensesTotal || 0).toFixed(2)}</strong></div>
-              <hr style={{ border: 'none', borderTop: '1px solid #0f172a', margin: '0.3rem 0' }} />
-              <div className="flex-between" style={{ fontSize: '13px' }}><span>System Expected Cash:</span><strong>Rs. {Number(selectedReportShift.expectedCash || 0).toFixed(2)}</strong></div>
-              <div className="flex-between" style={{ fontSize: '13px' }}><span>Physical Cash Counted:</span><strong style={{ color: '#0284c7' }}>Rs. {Number(selectedReportShift.actualCashCounted || 0).toFixed(2)}</strong></div>
-              <div className="flex-between" style={{ fontSize: '13px' }}>
+            <div className="mb-4 flex flex-col gap-1.5 text-xs">
+              <div className="flex items-center justify-between"><span>Opened By / Time:</span><strong>{selectedReportShift.openedBy} ({selectedReportShift.openedTime})</strong></div>
+              <div className="flex items-center justify-between"><span>Closed By / Time:</span><strong>{selectedReportShift.closedBy} ({selectedReportShift.closedTime})</strong></div>
+              <div className="flex items-center justify-between"><span>Total Bills Processed:</span><strong>{selectedReportShift.billsCount}</strong></div>
+              <hr className="my-1 border-0 border-t border-dashed border-slate-300" />
+              <div className="flex items-center justify-between"><span>(+) Opening Cash Float:</span><strong>Rs. {Number(selectedReportShift.openingFloat || 0).toFixed(2)}</strong></div>
+              <div className="flex items-center justify-between"><span>(+) Cash POS Sales:</span><strong className="text-green-600">+ Rs. {Number(selectedReportShift.cashSalesTotal || 0).toFixed(2)}</strong></div>
+              <div className="flex items-center justify-between"><span>(+) Khata Cash Recoveries:</span><strong className="text-green-600">+ Rs. {Number(selectedReportShift.khataCashTotal || 0).toFixed(2)}</strong></div>
+              <div className="flex items-center justify-between"><span>(−) Cash Sales Returns:</span><strong className="text-red-600">− Rs. {Number(selectedReportShift.cashReturnsTotal || 0).toFixed(2)}</strong></div>
+              <hr className="my-1 border-0 border-t border-slate-900" />
+              <div className="flex items-center justify-between text-[13px]"><span>System Expected Cash:</span><strong>Rs. {Number(selectedReportShift.expectedCash || 0).toFixed(2)}</strong></div>
+              <div className="flex items-center justify-between text-[13px]"><span>Physical Cash Counted:</span><strong className="text-brand">Rs. {Number(selectedReportShift.actualCashCounted || 0).toFixed(2)}</strong></div>
+              <div className="flex items-center justify-between text-[13px]">
                 <span>Variance:</span>
                 <strong>{getVarianceBadge(Number(selectedReportShift.variance || 0)).label}</strong>
               </div>
-              <div className="flex-between" style={{ fontSize: '11px', color: '#64748b', marginTop: '0.25rem' }}>
+              <div className="mt-1 flex items-center justify-between text-[11px] text-slate-500">
                 <span>Credit / Khata Sales (Not in Drawer):</span>
                 <span>Rs. {Number(selectedReportShift.creditSalesTotal || 0).toFixed(2)}</span>
               </div>
               {selectedReportShift.closingNotes && (
-                <div style={{ marginTop: '0.4rem', padding: '0.5rem', backgroundColor: '#f8fafc', borderRadius: '8px', fontSize: '11px', color: '#334155' }}>
+                <div className="mt-1.5 rounded-lg bg-slate-50 p-2 text-[11px] text-slate-700">
                   <strong>Notes:</strong> {selectedReportShift.closingNotes}
                 </div>
               )}
             </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1.5rem', marginTop: '1.5rem', marginBottom: '1rem', fontSize: '11px', textAlign: 'center', color: '#475569' }}>
-              <div style={{ borderTop: '1px solid #94a3b8', paddingTop: '0.35rem' }}>Cashier Signature</div>
-              <div style={{ borderTop: '1px solid #94a3b8', paddingTop: '0.35rem' }}>Store Manager / Owner</div>
+            <div className="mt-6 mb-4 grid grid-cols-2 gap-6 text-center text-[11px] text-slate-600">
+              <div className="border-t border-slate-400 pt-1.5">Cashier Signature</div>
+              <div className="border-t border-slate-400 pt-1.5">Store Manager / Owner</div>
             </div>
 
-            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.5rem' }}>
-              <button type="button" onClick={() => setSelectedReportShift(null)} className="btn btn-outline" style={{ fontSize: '12px', borderRadius: '8px' }}>
+            <div className="no-print flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setSelectedReportShift(null)}
+                className="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-900 transition-colors hover:bg-slate-50"
+              >
                 Close
               </button>
-              <button type="button" onClick={() => window.print()} className="btn btn-primary" style={{ backgroundColor: '#0284c7', fontSize: '12px', borderRadius: '8px' }}>
+              <button
+                type="button"
+                onClick={() => window.print()}
+                className="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-lg border-0 bg-brand px-4 py-2 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-brand-hover"
+              >
                 <Printer size={14} /> Print Z-Report
               </button>
             </div>

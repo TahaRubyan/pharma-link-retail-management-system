@@ -20,24 +20,29 @@ export const SupplierPaymentModal = ({ isOpen, supplier, onClose }) => {
   };
 
   return (
-    <div style={{ position: 'fixed', inset: 0, backgroundColor: 'rgba(15, 23, 42, 0.45)', backdropFilter: 'blur(3px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000, fontFamily: 'var(--font-sans)', padding: '1rem' }}>
-      <div className="card" style={{ width: '100%', maxWidth: '480px', padding: '1.75rem', backgroundColor: '#ffffff', borderRadius: '18px', position: 'relative', boxShadow: '0 20px 40px -15px rgba(15, 23, 42, 0.25)', border: '1px solid #e2e8f0' }}>
-        <button onClick={onClose} style={{ position: 'absolute', right: '1.25rem', top: '1.25rem', background: 'none', border: 'none', cursor: 'pointer', padding: '0.2rem', borderRadius: '50%', backgroundColor: '#f8fafc' }}>
-          <X size={18} color="#64748B" />
+    <div className="modal-overlay fixed inset-0 z-[1000] flex items-center justify-center bg-slate-900/55 p-4 font-sans backdrop-blur-xs">
+      <div className="relative w-full max-w-[480px] rounded-[18px] border border-slate-200 bg-white p-7 shadow-2xl">
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label="Close modal"
+          className="absolute top-5 right-5 rounded-full bg-slate-50 p-1 text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-700"
+        >
+          <X size={18} />
         </button>
 
-        <div style={{ marginBottom: '1.25rem', borderBottom: '1px solid #f1f5f9', paddingBottom: '0.65rem' }}>
-          <h3 className="section-title" style={{ fontSize: '17px', display: 'flex', alignItems: 'center', gap: '0.4rem', color: '#16a34a' }}>
-            <DollarSign size={18} color="#16a34a" /> Settle Supplier Account Debt ($ Pay)
+        <div className="mb-5 border-b border-slate-100 pb-2.5 pr-8">
+          <h3 className="flex items-center gap-1.5 text-[17px] font-bold text-green-600">
+            <DollarSign size={18} className="text-green-600" /> Settle Supplier Account Debt ($ Pay)
           </h3>
-          <p className="subtext" style={{ marginTop: '0.15rem' }}>
+          <p className="mt-1 text-xs text-slate-500">
             {supplier.name || supplier.companyName} — Outstanding: Rs. {Number(supplier.outstandingDebt || supplier.pendingBalance || 0).toLocaleString('en-PK')}
           </p>
         </div>
 
-        <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
+        <form onSubmit={handleSubmit} className="flex flex-col gap-3.5">
           <div>
-            <label className="subtext" style={{ fontWeight: 600, display: 'block', marginBottom: '0.2rem', color: '#334155' }}>
+            <label className="mb-1 block text-xs font-semibold text-slate-700">
               Payment Amount (Rs.) *:
             </label>
             <input
@@ -45,19 +50,19 @@ export const SupplierPaymentModal = ({ isOpen, supplier, onClose }) => {
               step="any"
               value={amount}
               onChange={(e) => setAmount(e.target.value)}
-              style={{ width: '100%', padding: '0.55rem 0.75rem', borderRadius: '10px', border: '1px solid #cbd5e1', fontSize: '14px', fontWeight: 800, outline: 'none' }}
+              className="w-full rounded-[10px] border border-slate-300 bg-white px-3 py-2 text-sm font-extrabold text-slate-900 outline-none focus:border-sky-600 focus:ring-2 focus:ring-sky-500/20"
               required
             />
           </div>
 
           <div>
-            <label className="subtext" style={{ fontWeight: 600, display: 'block', marginBottom: '0.2rem', color: '#334155' }}>
+            <label className="mb-1 block text-xs font-semibold text-slate-700">
               Payment Mode:
             </label>
             <select
               value={paymentMode}
               onChange={(e) => setPaymentMode(e.target.value)}
-              style={{ width: '100%', padding: '0.5rem 0.75rem', borderRadius: '10px', border: '1px solid #cbd5e1', fontSize: '12px', outline: 'none', cursor: 'pointer' }}
+              className="w-full cursor-pointer rounded-[10px] border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 outline-none focus:border-sky-600 focus:ring-2 focus:ring-sky-500/20"
             >
               <option value="Bank Transfer">Bank Transfer (Direct Deposit)</option>
               <option value="Cheque">Bank Cheque</option>
@@ -66,22 +71,29 @@ export const SupplierPaymentModal = ({ isOpen, supplier, onClose }) => {
           </div>
 
           <div>
-            <label className="subtext" style={{ fontWeight: 600, display: 'block', marginBottom: '0.2rem', color: '#334155' }}>
+            <label className="mb-1 block text-xs font-semibold text-slate-700">
               Transaction Reference / Slip #:
             </label>
             <input
               type="text"
               value={reference}
               onChange={(e) => setReference(e.target.value)}
-              style={{ width: '100%', padding: '0.5rem 0.75rem', borderRadius: '10px', border: '1px solid #cbd5e1', fontSize: '12px', outline: 'none' }}
+              className="w-full rounded-[10px] border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 outline-none focus:border-sky-600 focus:ring-2 focus:ring-sky-500/20"
             />
           </div>
 
-          <div style={{ display: 'flex', gap: '0.75rem', marginTop: '0.5rem' }}>
-            <button type="button" onClick={onClose} className="btn btn-outline" style={{ flex: 1, borderRadius: '10px' }}>
+          <div className="mt-2 flex gap-3">
+            <button
+              type="button"
+              onClick={onClose}
+              className="inline-flex flex-1 items-center justify-center rounded-[10px] border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-900 transition-colors hover:bg-slate-50"
+            >
               Cancel
             </button>
-            <button type="submit" className="btn btn-primary" style={{ flex: 2, borderRadius: '10px', backgroundColor: '#16a34a' }}>
+            <button
+              type="submit"
+              className="inline-flex flex-2 items-center justify-center gap-1.5 rounded-[10px] bg-green-600 px-4 py-2 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-green-700"
+            >
               <CheckCircle size={15} /> Record Supplier Payment
             </button>
           </div>

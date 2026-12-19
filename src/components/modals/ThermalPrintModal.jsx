@@ -27,48 +27,36 @@ const ReceiptView = React.forwardRef(({
     <div
       ref={ref}
       id={isPrintVersion ? 'thermal-receipt-print-box' : 'thermal-receipt-preview-box'}
-      style={{
-        backgroundColor: '#ffffff',
-        border: '1.5px solid #000000',
-        padding: '6px 8px',
-        fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif',
-        color: '#000000',
-        fontSize: '11px',
-        lineHeight: 1.25,
-        width: '100%',
-        maxWidth: isPrintVersion ? '76mm' : '320px',
-        margin: '0 auto',
-        boxSizing: 'border-box'
-      }}
+      className={`bg-white border-[1.5px] border-black py-[6px] px-[8px] font-sans text-black text-[11px] leading-[1.25] w-full mx-auto box-border ${isPrintVersion ? 'max-w-[76mm]' : 'max-w-[320px]'}`}
     >
       {/* 1. HEADER SECTION: SHOP DETAILS PROMINENT & HIGH-CONTRAST */}
-      <div style={{ textAlign: 'center', marginBottom: '4px' }}>
-        <div style={{ fontWeight: 900, fontSize: '16px', letterSpacing: '0.4px', textTransform: 'uppercase', lineHeight: 1.2 }}>
+      <div className="text-center mb-[4px]">
+        <div className="font-black text-[16px] tracking-[0.4px] uppercase leading-[1.2]">
           {activeShopName}
         </div>
-        <div style={{ fontSize: '11px', fontWeight: 700, marginTop: '3px', whiteSpace: 'pre-line', lineHeight: 1.25 }}>
+        <div className="text-[11px] font-bold mt-[3px] whitespace-pre-line leading-[1.25]">
           {activeAddress}
         </div>
-        <div style={{ fontSize: '11px', fontWeight: 700, marginTop: '2px' }}>
+        <div className="text-[11px] font-bold mt-[2px]">
           Phone: {activePhone}
         </div>
-        <div style={{ fontSize: '11px', fontWeight: 700, marginTop: '1px' }}>
+        <div className="text-[11px] font-bold mt-[1px]">
           {activeEmail}
         </div>
       </div>
 
       {/* INVOICE METADATA & CASHIER: CRISP DASHED SEPARATOR & BOLD LABELS */}
-      <div style={{ fontSize: '11px', fontWeight: 700, marginTop: '6px', marginBottom: '6px', borderTop: '1px dashed #000000', paddingTop: '4px' }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+      <div className="text-[11px] font-bold mt-[6px] mb-[6px] border-t border-dashed border-black pt-[4px]">
+        <div className="flex justify-between items-center">
           <span>Invoice #: <strong>{formattedNo}</strong></span>
           <span>Date: <strong>{formattedDateTime}</strong></span>
         </div>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '3px' }}>
+        <div className="flex justify-between items-center mt-[3px]">
           <span>Counter: <strong>Main</strong></span>
           <span>Biller: <strong>{invoice?.salesPerson || activeCashier}</strong></span>
         </div>
         {(invoice?.bookingPerson || invoice?.deliveryBoy) && (
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '2px', fontSize: '10px' }}>
+          <div className="flex justify-between items-center mt-[2px] text-[10px]">
             {invoice?.bookingPerson ? <span>Booker: <strong>{invoice.bookingPerson}</strong></span> : <span></span>}
             {invoice?.deliveryBoy && <span>Rider: <strong>{invoice.deliveryBoy}</strong></span>}
           </div>
@@ -76,47 +64,30 @@ const ReceiptView = React.forwardRef(({
       </div>
 
       {/* CUSTOMER COPY BADGE */}
-      <div style={{ textAlign: 'center', margin: '4px 0 6px 0' }}>
-        <div
-          style={{
-            display: 'inline-block',
-            border: '1.5px solid #000000',
-            padding: '2px 18px',
-            fontWeight: 800,
-            fontSize: '11.5px',
-            letterSpacing: '0.5px'
-          }}
-        >
+      <div className="text-center mt-[4px] mb-[6px]">
+        <div className="inline-block border-[1.5px] border-black py-[2px] px-[18px] font-extrabold text-[11.5px] tracking-[0.5px]">
           Customer Copy
         </div>
       </div>
 
       {/* 2. BODY SECTION: ITEMS DETAILS & TOTALS */}
       {/* All items appear consecutively without clipping or page-break splits */}
-      <table
-        style={{
-          width: '100%',
-          borderCollapse: 'collapse',
-          border: '1px solid #000000',
-          fontSize: '11px',
-          boxSizing: 'border-box'
-        }}
-      >
+      <table className="w-full border-collapse border border-black text-[11px] box-border">
         <thead>
-          <tr style={{ backgroundColor: '#ffffff' }}>
-            <th style={{ border: '1px solid #000000', padding: '4px 2px', width: '8%', textAlign: 'center', fontWeight: 800 }}>
+          <tr className="bg-white">
+            <th className="border border-black py-[4px] px-[2px] w-[8%] text-center font-extrabold">
               No.
             </th>
-            <th style={{ border: '1px solid #000000', padding: '4px 4px', width: '46%', textAlign: 'left', fontWeight: 800 }}>
+            <th className="border border-black py-[4px] px-[4px] w-[46%] text-left font-extrabold">
               Item Name
             </th>
-            <th style={{ border: '1px solid #000000', padding: '4px 2px', width: '14%', textAlign: 'center', fontWeight: 800 }}>
+            <th className="border border-black py-[4px] px-[2px] w-[14%] text-center font-extrabold">
               Qty
             </th>
-            <th style={{ border: '1px solid #000000', padding: '4px 2px', width: '16%', textAlign: 'right', fontWeight: 800 }}>
+            <th className="border border-black py-[4px] px-[2px] w-[16%] text-right font-extrabold">
               Price
             </th>
-            <th style={{ border: '1px solid #000000', padding: '4px 2px', width: '16%', textAlign: 'right', fontWeight: 800 }}>
+            <th className="border border-black py-[4px] px-[2px] w-[16%] text-right font-extrabold">
               Amount
             </th>
           </tr>
@@ -135,25 +106,25 @@ const ReceiptView = React.forwardRef(({
             const itemTotal = itemPrice * itemQty;
 
             return (
-              <tr key={idx} style={{ pageBreakInside: 'avoid' }}>
-                <td style={{ border: '1px solid #000000', padding: '3px 2px', textAlign: 'center', fontWeight: 700 }}>
+              <tr key={idx} className="break-inside-avoid">
+                <td className="border border-black py-[3px] px-[2px] text-center font-bold">
                   {idx + 1}
                 </td>
-                <td style={{ border: '1px solid #000000', padding: '3px 4px', textAlign: 'left', fontWeight: 700, wordBreak: 'break-word' }}>
+                <td className="border border-black py-[3px] px-[4px] text-left font-bold break-words">
                   {item.name || item.brandName}
                   {(item.batchNo || item.batchNumber) && (
-                    <div style={{ fontSize: '9px', fontWeight: 400, color: '#333333' }}>
+                    <div className="text-[9px] font-normal text-neutral-700">
                       B: {item.batchNo || item.batchNumber}
                     </div>
                   )}
                 </td>
-                <td style={{ border: '1px solid #000000', padding: '3px 2px', textAlign: 'center', fontWeight: 700 }}>
+                <td className="border border-black py-[3px] px-[2px] text-center font-bold">
                   {itemQty.toFixed(2)}
                 </td>
-                <td style={{ border: '1px solid #000000', padding: '3px 2px', textAlign: 'right', fontWeight: 700 }}>
+                <td className="border border-black py-[3px] px-[2px] text-right font-bold">
                   {Math.round(itemPrice)}
                 </td>
-                <td style={{ border: '1px solid #000000', padding: '3px 2px', textAlign: 'right', fontWeight: 800 }}>
+                <td className="border border-black py-[3px] px-[2px] text-right font-extrabold">
                   {Math.round(itemTotal)}
                 </td>
               </tr>
@@ -162,13 +133,13 @@ const ReceiptView = React.forwardRef(({
         </tbody>
         {/* Table footer aligns Quantity and Subtotal directly beneath Qty and Amount columns */}
         <tfoot>
-          <tr style={{ borderTop: '1px solid #000000' }}>
-            <td colSpan={2} style={{ border: 'none', padding: '4px 2px' }}></td>
-            <td style={{ border: 'none', textAlign: 'center', fontWeight: 800, padding: '4px 2px' }}>
+          <tr className="border-t border-black">
+            <td colSpan={2} className="border-0 py-[4px] px-[2px]"></td>
+            <td className="border-0 text-center font-extrabold py-[4px] px-[2px]">
               {totalQty.toFixed(2)}
             </td>
-            <td style={{ border: 'none' }}></td>
-            <td style={{ border: 'none', textAlign: 'right', fontWeight: 800, padding: '4px 2px' }}>
+            <td className="border-0"></td>
+            <td className="border-0 text-right font-extrabold py-[4px] px-[2px]">
               Rs.{Math.round(subtotal)}
             </td>
           </tr>
@@ -176,38 +147,29 @@ const ReceiptView = React.forwardRef(({
       </table>
 
       {/* NET TOTAL, DISCOUNT, CASH RECEIVED, CASH RETURNED */}
-      <div
-        style={{
-          display: 'flex',
-          flexDirection: 'column',
-          alignItems: 'flex-end',
-          marginTop: '2px',
-          fontSize: '11.5px',
-          fontWeight: 800
-        }}
-      >
-        <div style={{ width: '185px', display: 'flex', flexDirection: 'column', gap: '2px' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+      <div className="flex flex-col items-end mt-[2px] text-[11.5px] font-extrabold">
+        <div className="w-[185px] flex flex-col gap-[2px]">
+          <div className="flex justify-between">
             <span>Net Receivable:</span>
             <span>{Math.round(netTotal)}</span>
           </div>
           {discount > 0 && (
-            <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+            <div className="flex justify-between">
               <span>Discount:</span>
               <span>-Rs. {Math.round(discount)}</span>
             </div>
           )}
-          <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+          <div className="flex justify-between">
             <span>Cash Received:</span>
             <span>Rs. {Math.round(tendered).toLocaleString()}</span>
           </div>
           {change > 0 && (
-            <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+            <div className="flex justify-between">
               <span>Cash Returned:</span>
               <span>Rs. {Math.round(change).toLocaleString()}</span>
             </div>
           )}
-          <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+          <div className="flex justify-between">
             <span>Balance:</span>
             <span>Rs. 0</span>
           </div>
@@ -215,27 +177,19 @@ const ReceiptView = React.forwardRef(({
       </div>
 
       {/* 3. FOOTER SECTION: RETURN POLICY, STAY HEALTHY NOTE & THANK YOU (NO TAX, NO FBR) */}
-      <div style={{ pageBreakInside: 'avoid', marginTop: '6px' }}>
+      <div className="break-inside-avoid mt-[6px]">
         {/* RETURN POLICY NOTE */}
-        <div
-          style={{
-            textAlign: 'center',
-            fontSize: '9px',
-            marginTop: '6px',
-            lineHeight: 1.3,
-            fontWeight: 600
-          }}
-        >
+        <div className="text-center text-[9px] mt-[6px] leading-[1.3] font-semibold">
           {returnPolicyNote}
         </div>
 
         {/* STAY HEALTHY NOTE */}
-        <div style={{ textAlign: 'center', fontWeight: 800, fontSize: '11px', marginTop: '4px', color: '#000000' }}>
+        <div className="text-center font-extrabold text-[11px] mt-[4px] text-black">
           Wish you good health & stay safe!
         </div>
 
         {/* THANK YOU NOTE */}
-        <div style={{ textAlign: 'center', fontWeight: 800, fontSize: '11.5px', marginTop: '2px', color: '#000000' }}>
+        <div className="text-center font-extrabold text-[11.5px] mt-[2px] text-black">
           Thank you for Visiting us!
         </div>
       </div>
@@ -442,48 +396,20 @@ export const ThermalPrintModal = ({ invoice, onClose }) => {
       )}
 
       {/* 2. ON-SCREEN MODAL PREVIEW (Inside #root, hidden during print) */}
-      <div
-        className="thermal-no-print"
-        style={{
-          position: 'fixed',
-          inset: 0,
-          backgroundColor: 'rgba(15, 23, 42, 0.65)',
-          backdropFilter: 'blur(3px)',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          zIndex: 9999,
-          padding: '1rem',
-          overflowY: 'auto'
-        }}
-      >
-        <div
-          style={{
-            backgroundColor: '#ffffff',
-            borderRadius: '12px',
-            width: '100%',
-            maxWidth: '360px',
-            padding: '1rem',
-            boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.2), 0 10px 10px -5px rgba(0, 0, 0, 0.1)',
-            display: 'flex',
-            flexDirection: 'column',
-            gap: '0.75rem',
-            maxHeight: '94vh',
-            overflowY: 'auto'
-          }}
-        >
+      <div className="thermal-no-print modal-overlay fixed inset-0 bg-slate-900/65 backdrop-blur-[3px] flex items-center justify-center z-[9999] p-4 overflow-y-auto">
+        <div className="bg-white rounded-xl w-full max-w-[360px] p-4 shadow-[0_20px_25px_-5px_rgba(0,0,0,0.2),0_10px_10px_-5px_rgba(0,0,0,0.1)] flex flex-col gap-3 max-h-[94vh] overflow-y-auto">
           {/* Modal Header Bar */}
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: '1px solid #e2e8f0', paddingBottom: '0.5rem' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
-              <Printer size={18} color="#10B981" />
-              <h3 style={{ fontSize: '0.875rem', fontWeight: 800, color: '#0f172a', margin: 0 }}>
+          <div className="flex items-center justify-between border-b border-slate-200 pb-2">
+            <div className="flex items-center gap-2">
+              <Printer size={18} className="text-emerald-500" />
+              <h3 className="text-sm font-extrabold text-slate-900 m-0">
                 80mm Thermal Receipt Preview
               </h3>
             </div>
             <button
               type="button"
               onClick={onClose}
-              style={{ background: 'none', border: 'none', cursor: 'pointer', padding: '0.2rem', color: '#64748b' }}
+              className="bg-transparent border-0 cursor-pointer p-1 text-slate-500 hover:text-slate-700 transition-colors"
               title="Close Preview"
             >
               <X size={18} />
@@ -491,37 +417,23 @@ export const ThermalPrintModal = ({ invoice, onClose }) => {
           </div>
 
           {/* Screen Preview Container */}
-          <div style={{ overflowY: 'auto', maxHeight: '72vh' }}>
+          <div className="overflow-y-auto max-h-[72vh]">
             <ReceiptView ref={previewRef} {...receiptProps} isPrintVersion={false} />
           </div>
 
           {/* Action Buttons */}
-          <div style={{ display: 'flex', gap: '0.5rem', marginTop: '0.25rem' }}>
+          <div className="flex gap-2 mt-1">
             <button
               type="button"
               onClick={onClose}
-              className="btn btn-outline"
-              style={{ flex: 1, borderRadius: '8px', fontSize: '12px' }}
+              className="btn btn-outline flex-1 rounded-lg text-xs"
             >
               Close
             </button>
             <button
               type="button"
               onClick={handlePrint}
-              className="btn btn-primary"
-              style={{
-                flex: 1.4,
-                backgroundColor: '#10B981',
-                borderColor: '#10B981',
-                color: '#ffffff',
-                fontWeight: 800,
-                fontSize: '12px',
-                borderRadius: '8px',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: '0.4rem'
-              }}
+              className="btn btn-primary flex-[1.4] bg-emerald-500 hover:bg-emerald-600 border-emerald-500 text-white font-extrabold text-xs rounded-lg flex items-center justify-center gap-1.5"
             >
               <Printer size={15} /> Print 80mm Receipt
             </button>

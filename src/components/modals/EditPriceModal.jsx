@@ -78,25 +78,33 @@ export const EditPriceModal = ({ isOpen, medicine, batch = null, onClose, onSave
   if (!isOpen || !medicine) return null;
 
   return (
-    <div style={{ position: 'fixed', inset: 0, backgroundColor: 'rgba(15, 23, 42, 0.45)', backdropFilter: 'blur(3px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000, fontFamily: 'var(--font-sans)', padding: '1rem' }}>
-      <div className="card" style={{ width: '100%', maxWidth: '580px', maxHeight: '90vh', overflowY: 'auto', padding: '1.5rem', backgroundColor: '#ffffff', borderRadius: '18px', position: 'relative', boxShadow: '0 20px 40px -15px rgba(15, 23, 42, 0.25)', border: '1px solid #e2e8f0' }}>
-        <button onClick={onClose} style={{ position: 'absolute', right: '1.25rem', top: '1.25rem', background: 'none', border: 'none', cursor: 'pointer', padding: '0.2rem', borderRadius: '50%', backgroundColor: '#f8fafc' }} title="Close Modal">
-          <X size={18} color="#64748B" />
+    <div
+      role="dialog"
+      aria-modal="true"
+      className="modal-overlay fixed inset-0 z-[1000] flex items-center justify-center bg-slate-900/45 backdrop-blur-xs p-4 font-sans"
+    >
+      <div className="card relative max-h-[90vh] w-full max-w-[580px] overflow-y-auto rounded-[18px] border border-slate-200 bg-white p-6 shadow-2xl">
+        <button
+          onClick={onClose}
+          className="absolute top-5 right-5 cursor-pointer rounded-full bg-slate-50 p-1 text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-700"
+          title="Close Modal"
+        >
+          <X size={18} />
         </button>
 
-        <div style={{ marginBottom: '1rem', borderBottom: '1px solid #f1f5f9', paddingBottom: '0.65rem' }}>
-          <h3 className="section-title" style={{ fontSize: '16px', display: 'flex', alignItems: 'center', gap: '0.4rem', color: '#0284c7', margin: 0 }}>
-            <Edit size={17} color="#0284c7" /> Edit Stock Item &amp; Batch Details
+        <div className="mb-4 border-b border-slate-100 pb-2.5">
+          <h3 className="m-0 flex items-center gap-1.5 text-base font-extrabold text-sky-600">
+            <Edit size={17} className="text-sky-600" /> Edit Stock Item &amp; Batch Details
           </h3>
-          <p className="subtext" style={{ marginTop: '0.15rem', fontSize: '11.5px' }}>
-            {medicine.name || medicine.brandName} • Item Code: <strong>{medicine.itemCode || medicine.id}</strong>
+          <p className="mt-0.5 text-[11.5px] text-slate-500">
+            {medicine.name || medicine.brandName} • Item Code: <strong className="text-slate-800">{medicine.itemCode || medicine.id}</strong>
           </p>
         </div>
 
-        <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 2fr', gap: '0.65rem' }}>
+        <form onSubmit={handleSubmit} className="flex flex-col gap-3">
+          <div className="grid grid-cols-[1fr_2fr] gap-2.5">
             <div>
-              <label className="subtext" style={{ fontWeight: 700, display: 'block', marginBottom: '0.2rem', color: '#0f172a', fontSize: '11px' }}>
+              <label className="mb-1 block text-[11px] font-bold text-slate-900">
                 Item Code *:
               </label>
               <input
@@ -104,13 +112,13 @@ export const EditPriceModal = ({ isOpen, medicine, batch = null, onClose, onSave
                 value={itemCode}
                 onChange={(e) => setItemCode(e.target.value)}
                 placeholder="e.g. 1001"
-                style={{ width: '100%', padding: '0.5rem 0.7rem', borderRadius: '9px', border: '1px solid #0284c7', fontSize: '12.5px', fontWeight: 800, fontFamily: 'var(--font-mono)', outline: 'none', backgroundColor: '#f0f9ff' }}
+                className="w-full rounded-[9px] border border-sky-600 bg-sky-50 px-2.5 py-2 font-mono text-[12.5px] font-extrabold text-slate-900 outline-none focus:ring-2 focus:ring-sky-500/20"
                 required
               />
             </div>
 
             <div>
-              <label className="subtext" style={{ fontWeight: 700, display: 'block', marginBottom: '0.2rem', color: '#0f172a', fontSize: '11px' }}>
+              <label className="mb-1 block text-[11px] font-bold text-slate-900">
                 Medicine Name *:
               </label>
               <input
@@ -118,15 +126,15 @@ export const EditPriceModal = ({ isOpen, medicine, batch = null, onClose, onSave
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="e.g. Panadol 500mg"
-                style={{ width: '100%', padding: '0.5rem 0.7rem', borderRadius: '9px', border: '1px solid #cbd5e1', fontSize: '12.5px', fontWeight: 700, outline: 'none' }}
+                className="w-full rounded-[9px] border border-slate-300 px-2.5 py-2 text-[12.5px] font-bold text-slate-900 outline-none focus:border-sky-600"
                 required
               />
             </div>
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: '1.5fr 1fr 1fr', gap: '0.65rem' }}>
+          <div className="grid grid-cols-[1.5fr_1fr_1fr] gap-2.5">
             <div>
-              <label className="subtext" style={{ fontWeight: 600, display: 'block', marginBottom: '0.2rem', color: '#334155', fontSize: '11px' }}>
+              <label className="mb-1 block text-[11px] font-semibold text-slate-700">
                 Generic Formula:
               </label>
               <input
@@ -134,18 +142,18 @@ export const EditPriceModal = ({ isOpen, medicine, batch = null, onClose, onSave
                 value={formula}
                 onChange={(e) => setFormula(e.target.value)}
                 placeholder="e.g. Paracetamol 500mg"
-                style={{ width: '100%', padding: '0.5rem 0.7rem', borderRadius: '9px', border: '1px solid #cbd5e1', fontSize: '12px', outline: 'none' }}
+                className="w-full rounded-[9px] border border-slate-300 px-2.5 py-2 text-xs text-slate-900 outline-none focus:border-sky-600"
               />
             </div>
 
             <div>
-              <label className="subtext" style={{ fontWeight: 600, display: 'block', marginBottom: '0.2rem', color: '#334155', fontSize: '11px' }}>
+              <label className="mb-1 block text-[11px] font-semibold text-slate-700">
                 Drug Type:
               </label>
               <select
                 value={drugType}
                 onChange={(e) => setDrugType(e.target.value)}
-                style={{ width: '100%', padding: '0.5rem 0.6rem', borderRadius: '9px', border: '1px solid #cbd5e1', fontSize: '12px', backgroundColor: '#ffffff', outline: 'none' }}
+                className="w-full rounded-[9px] border border-slate-300 bg-white px-2.5 py-2 text-xs text-slate-900 outline-none focus:border-sky-600"
               >
                 <option value="OTC">OTC</option>
                 <option value="RX">Schedule H Rx</option>
@@ -154,13 +162,13 @@ export const EditPriceModal = ({ isOpen, medicine, batch = null, onClose, onSave
             </div>
 
             <div>
-              <label className="subtext" style={{ fontWeight: 600, display: 'block', marginBottom: '0.2rem', color: '#334155', fontSize: '11px' }}>
+              <label className="mb-1 block text-[11px] font-semibold text-slate-700">
                 Category:
               </label>
               <select
                 value={category}
                 onChange={(e) => setCategory(e.target.value)}
-                style={{ width: '100%', padding: '0.5rem 0.6rem', borderRadius: '9px', border: '1px solid #cbd5e1', fontSize: '12px', backgroundColor: '#ffffff', outline: 'none' }}
+                className="w-full rounded-[9px] border border-slate-300 bg-white px-2.5 py-2 text-xs text-slate-900 outline-none focus:border-sky-600"
               >
                 <option value="Tablets">Tablets</option>
                 <option value="Capsules">Capsules</option>
@@ -173,9 +181,9 @@ export const EditPriceModal = ({ isOpen, medicine, batch = null, onClose, onSave
             </div>
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '0.65rem' }}>
+          <div className="grid grid-cols-3 gap-2.5">
             <div>
-              <label className="subtext" style={{ fontWeight: 600, display: 'block', marginBottom: '0.2rem', color: '#334155', fontSize: '11px' }}>
+              <label className="mb-1 block text-[11px] font-semibold text-slate-700">
                 Batch Number:
               </label>
               <input
@@ -183,12 +191,12 @@ export const EditPriceModal = ({ isOpen, medicine, batch = null, onClose, onSave
                 value={batchNo}
                 onChange={(e) => setBatchNo(e.target.value)}
                 placeholder="e.g. B26-PAN-01"
-                style={{ width: '100%', padding: '0.5rem 0.7rem', borderRadius: '9px', border: '1px solid #cbd5e1', fontSize: '12px', fontFamily: 'var(--font-mono)', fontWeight: 700, outline: 'none' }}
+                className="w-full rounded-[9px] border border-slate-300 px-2.5 py-2 font-mono text-xs font-bold text-slate-900 outline-none focus:border-sky-600"
               />
             </div>
 
             <div>
-              <label className="subtext" style={{ fontWeight: 600, display: 'block', marginBottom: '0.2rem', color: '#334155', fontSize: '11px' }}>
+              <label className="mb-1 block text-[11px] font-semibold text-slate-700">
                 Expiry Date:
               </label>
               <input
@@ -196,12 +204,12 @@ export const EditPriceModal = ({ isOpen, medicine, batch = null, onClose, onSave
                 value={expiryDate}
                 onChange={(e) => setExpiryDate(e.target.value)}
                 placeholder="YYYY-MM-DD or MM-YYYY"
-                style={{ width: '100%', padding: '0.5rem 0.7rem', borderRadius: '9px', border: '1px solid #cbd5e1', fontSize: '12px', fontFamily: 'var(--font-mono)', outline: 'none' }}
+                className="w-full rounded-[9px] border border-slate-300 px-2.5 py-2 font-mono text-xs text-slate-900 outline-none focus:border-sky-600"
               />
             </div>
 
             <div>
-              <label className="subtext" style={{ fontWeight: 600, display: 'block', marginBottom: '0.2rem', color: '#334155', fontSize: '11px' }}>
+              <label className="mb-1 block text-[11px] font-semibold text-slate-700">
                 Physical Shelf:
               </label>
               <input
@@ -209,14 +217,14 @@ export const EditPriceModal = ({ isOpen, medicine, batch = null, onClose, onSave
                 placeholder="e.g. Shelf A-1"
                 value={rackLocation}
                 onChange={(e) => setRackLocation(e.target.value)}
-                style={{ width: '100%', padding: '0.5rem 0.7rem', borderRadius: '9px', border: '1px solid #cbd5e1', fontSize: '12px', outline: 'none' }}
+                className="w-full rounded-[9px] border border-slate-300 px-2.5 py-2 text-xs text-slate-900 outline-none focus:border-sky-600"
               />
             </div>
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '0.65rem' }}>
+          <div className="grid grid-cols-3 gap-2.5">
             <div>
-              <label className="subtext" style={{ fontWeight: 600, display: 'block', marginBottom: '0.2rem', color: '#334155', fontSize: '11px' }}>
+              <label className="mb-1 block text-[11px] font-semibold text-slate-700">
                 Box Stock *:
               </label>
               <input
@@ -225,13 +233,13 @@ export const EditPriceModal = ({ isOpen, medicine, batch = null, onClose, onSave
                 step="any"
                 value={boxStock}
                 onChange={(e) => setBoxStock(e.target.value)}
-                style={{ width: '100%', padding: '0.5rem 0.7rem', borderRadius: '9px', border: '1px solid #cbd5e1', fontSize: '12.5px', fontWeight: 700, outline: 'none' }}
+                className="w-full rounded-[9px] border border-slate-300 px-2.5 py-2 text-[12.5px] font-bold text-slate-900 outline-none focus:border-sky-600"
                 required
               />
             </div>
 
             <div>
-              <label className="subtext" style={{ fontWeight: 600, display: 'block', marginBottom: '0.2rem', color: '#334155', fontSize: '11px' }}>
+              <label className="mb-1 block text-[11px] font-semibold text-slate-700">
                 Cost Price / Box (Rs.) *:
               </label>
               <input
@@ -240,13 +248,13 @@ export const EditPriceModal = ({ isOpen, medicine, batch = null, onClose, onSave
                 step="any"
                 value={purchaseCost}
                 onChange={(e) => setPurchaseCost(e.target.value)}
-                style={{ width: '100%', padding: '0.5rem 0.7rem', borderRadius: '9px', border: '1px solid #cbd5e1', fontSize: '12.5px', fontWeight: 700, outline: 'none' }}
+                className="w-full rounded-[9px] border border-slate-300 px-2.5 py-2 text-[12.5px] font-bold text-slate-900 outline-none focus:border-sky-600"
                 required
               />
             </div>
 
             <div>
-              <label className="subtext" style={{ fontWeight: 600, display: 'block', marginBottom: '0.2rem', color: '#334155', fontSize: '11px' }}>
+              <label className="mb-1 block text-[11px] font-semibold text-slate-700">
                 Retail MRP / Box (Rs.) *:
               </label>
               <input
@@ -255,17 +263,20 @@ export const EditPriceModal = ({ isOpen, medicine, batch = null, onClose, onSave
                 step="any"
                 value={boxSellingPrice}
                 onChange={(e) => setBoxSellingPrice(e.target.value)}
-                style={{ width: '100%', padding: '0.5rem 0.7rem', borderRadius: '9px', border: '1px solid #cbd5e1', fontSize: '12.5px', fontWeight: 700, outline: 'none' }}
+                className="w-full rounded-[9px] border border-slate-300 px-2.5 py-2 text-[12.5px] font-bold text-slate-900 outline-none focus:border-sky-600"
                 required
               />
             </div>
           </div>
 
-          <div style={{ display: 'flex', gap: '0.75rem', marginTop: '0.4rem', paddingTop: '0.75rem', borderTop: '1px solid #f1f5f9' }}>
-            <button type="button" onClick={onClose} className="btn btn-outline" style={{ flex: 1, borderRadius: '10px' }}>
+          <div className="mt-1.5 flex gap-3 border-t border-slate-100 pt-3">
+            <button type="button" onClick={onClose} className="btn btn-outline flex-1 rounded-[10px]">
               Cancel
             </button>
-            <button type="submit" className="btn btn-primary" style={{ flex: 2, borderRadius: '10px', backgroundColor: '#0284c7' }}>
+            <button
+              type="submit"
+              className="btn btn-primary flex-[2] rounded-[10px] bg-sky-600 hover:bg-sky-700"
+            >
               <CheckCircle size={15} /> Save Stock Changes
             </button>
           </div>

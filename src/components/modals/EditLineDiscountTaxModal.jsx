@@ -12,8 +12,8 @@ export const EditLineDiscountTaxModal = ({ isOpen, item, availableStock, onClose
     return 0;
   };
 
-  const stockLimit = availableStock !== undefined 
-    ? Number(availableStock) 
+  const stockLimit = availableStock !== undefined
+    ? Number(availableStock)
     : (item?.availableStock !== undefined ? Number(item.availableStock) : 999999);
 
   const [qty, setQty] = useState(item?.qty || item?.quantity || 1);
@@ -71,28 +71,36 @@ export const EditLineDiscountTaxModal = ({ isOpen, item, availableStock, onClose
   if (!isOpen || !item) return null;
 
   return (
-    <div style={{ position: 'fixed', inset: 0, backgroundColor: 'rgba(15, 23, 42, 0.45)', backdropFilter: 'blur(3px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000, fontFamily: 'var(--font-sans)', padding: '1rem' }}>
-      <div className="card" style={{ width: '100%', maxWidth: '540px', padding: '1.75rem', backgroundColor: '#ffffff', borderRadius: '18px', position: 'relative', boxShadow: '0 20px 40px -15px rgba(15, 23, 42, 0.25)', border: '1px solid #e2e8f0' }}>
-        <button onClick={onClose} style={{ position: 'absolute', right: '1.25rem', top: '1.25rem', background: 'none', border: 'none', cursor: 'pointer', padding: '0.2rem', borderRadius: '50%', backgroundColor: '#f8fafc' }}>
-          <X size={18} color="#64748B" />
+    <div
+      role="dialog"
+      aria-modal="true"
+      className="modal-overlay fixed inset-0 z-[1000] flex items-center justify-center bg-slate-900/45 backdrop-blur-xs p-4 font-sans"
+    >
+      <div className="card relative w-full max-w-[540px] rounded-[18px] border border-slate-200 bg-white p-7 shadow-2xl">
+        <button
+          onClick={onClose}
+          aria-label="Close modal"
+          className="absolute top-5 right-5 cursor-pointer rounded-full bg-slate-50 p-1 text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-700"
+        >
+          <X size={18} />
         </button>
 
-        <div style={{ marginBottom: '1.25rem', borderBottom: '1px solid #f1f5f9', paddingBottom: '0.65rem' }}>
-          <h3 className="section-title" style={{ fontSize: '17px', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-            <Edit3 size={18} color="#0284C7" /> Edit Line Item Discount & Tax Rates
+        <div className="mb-5 border-b border-slate-100 pb-2.5">
+          <h3 className="flex items-center gap-1.5 text-[17px] font-extrabold text-slate-900">
+            <Edit3 size={18} className="text-sky-600" /> Edit Line Item Discount &amp; Tax Rates
           </h3>
-          <p className="subtext" style={{ marginTop: '0.15rem', color: '#0284C7', fontWeight: 600 }}>
+          <p className="mt-0.5 text-xs font-semibold text-sky-600">
             {item.itemCode || item.id || 'MED-101'} / {item.name || item.brandName} ({item.batchNo || item.batchNumber || 'B26-Pan-01'})
           </p>
         </div>
 
-        <form onSubmit={handleSave} style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.85rem' }}>
+        <form onSubmit={handleSave} className="flex flex-col gap-4">
+          <div className="grid grid-cols-2 gap-3.5">
             <div>
-              <label className="subtext" style={{ fontWeight: 600, display: 'flex', justifyContent: 'space-between', marginBottom: '0.25rem', color: '#334155' }}>
+              <label className="mb-1 flex justify-between text-xs font-semibold text-slate-700">
                 <span>Box Quantity:</span>
                 {stockLimit < 999999 && (
-                  <span style={{ color: '#0284c7', fontWeight: 700 }}>In Stock: {stockLimit}</span>
+                  <span className="font-bold text-sky-600">In Stock: {stockLimit}</span>
                 )}
               </label>
               <input
@@ -101,13 +109,13 @@ export const EditLineDiscountTaxModal = ({ isOpen, item, availableStock, onClose
                 max={stockLimit < 999999 ? stockLimit : undefined}
                 value={qty}
                 onChange={(e) => setQty(e.target.value)}
-                style={{ width: '100%', padding: '0.55rem 0.75rem', borderRadius: '10px', border: '1px solid #cbd5e1', fontSize: '13px', fontWeight: 700, outline: 'none' }}
+                className="w-full rounded-[10px] border border-slate-300 px-3 py-2 text-[13px] font-bold text-slate-900 outline-none focus:border-sky-600"
                 required
               />
             </div>
 
             <div>
-              <label className="subtext" style={{ fontWeight: 600, display: 'block', marginBottom: '0.25rem', color: '#334155' }}>
+              <label className="mb-1 block text-xs font-semibold text-slate-700">
                 Rate per Box (Rs.):
               </label>
               <input
@@ -115,90 +123,85 @@ export const EditLineDiscountTaxModal = ({ isOpen, item, availableStock, onClose
                 step="any"
                 value={rate}
                 onChange={(e) => setRate(e.target.value)}
-                style={{ width: '100%', padding: '0.55rem 0.75rem', borderRadius: '10px', border: '1px solid #cbd5e1', fontSize: '13px', fontWeight: 700, outline: 'none' }}
+                className="w-full rounded-[10px] border border-slate-300 px-3 py-2 text-[13px] font-bold text-slate-900 outline-none focus:border-sky-600"
                 required
               />
             </div>
           </div>
 
-          <div style={{ backgroundColor: '#f8fafc', padding: '0.75rem 1rem', borderRadius: '10px', border: '1px solid #e2e8f0', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <span style={{ fontSize: '12px', fontWeight: 700, color: '#334155' }}>Gross Amount:</span>
-            <span style={{ fontSize: '14px', fontWeight: 800, color: '#0f172a' }}>Rs. {grossAmount.toFixed(2)}</span>
+          <div className="flex items-center justify-between rounded-[10px] border border-slate-200 bg-slate-50 px-4 py-3">
+            <span className="text-xs font-bold text-slate-700">Gross Amount:</span>
+            <span className="text-sm font-extrabold text-slate-900">Rs. {grossAmount.toFixed(2)}</span>
           </div>
 
           <div>
-            <label className="subtext" style={{ fontWeight: 600, display: 'block', marginBottom: '0.25rem', color: '#334155' }}>
+            <label className="mb-1 block text-xs font-semibold text-slate-700">
               Item Discount %:
             </label>
-            <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
+            <div className="flex items-center gap-2">
               <input
                 type="number"
                 step="any"
                 value={discPercent}
                 onChange={(e) => setDiscPercent(e.target.value)}
-                style={{ flex: 1, padding: '0.55rem 0.75rem', borderRadius: '10px', border: '1px solid #cbd5e1', fontSize: '13px', fontWeight: 700, outline: 'none' }}
+                className="flex-1 rounded-[10px] border border-slate-300 px-3 py-2 text-[13px] font-bold text-slate-900 outline-none focus:border-sky-600"
               />
-              <span style={{ minWidth: '100px', textAlign: 'right', fontSize: '12px', fontWeight: 700, color: '#dc2626' }}>
+              <span className="min-w-[100px] text-right text-xs font-bold text-red-600">
                 - Rs. {discAmount.toFixed(2)}
               </span>
             </div>
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.85rem' }}>
+          <div className="grid grid-cols-2 gap-3.5">
             <div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.25rem' }}>
-                <label className="subtext" style={{ fontWeight: 600, color: '#334155' }}>
+              <div className="mb-1 flex items-center justify-between">
+                <label className="text-xs font-semibold text-slate-700">
                   Sale Tax %:
                 </label>
-                <div style={{ display: 'flex', gap: '0.2rem' }}>
+                <div className="flex gap-1">
                   {[18, 19, 0].map(rateVal => (
                     <button
                       key={rateVal}
                       type="button"
                       onClick={() => setSaleTaxPercent(rateVal)}
-                      style={{
-                        padding: '0.1rem 0.35rem',
-                        fontSize: '9.5px',
-                        fontWeight: 700,
-                        borderRadius: '4px',
-                        border: '1px solid #cbd5e1',
-                        backgroundColor: Number(saleTaxPercent) === rateVal ? '#0284c7' : '#ffffff',
-                        color: Number(saleTaxPercent) === rateVal ? '#ffffff' : '#475569',
-                        cursor: 'pointer'
-                      }}
+                      className={`cursor-pointer rounded border px-1.5 py-0.5 text-[9.5px] font-bold transition-colors ${
+                        Number(saleTaxPercent) === rateVal
+                          ? 'border-sky-600 bg-sky-600 text-white'
+                          : 'border-slate-300 bg-white text-slate-600 hover:bg-slate-50'
+                      }`}
                     >
                       {rateVal}%
                     </button>
                   ))}
                 </div>
               </div>
-              <div style={{ display: 'flex', gap: '0.35rem', alignItems: 'center' }}>
+              <div className="flex items-center gap-1.5">
                 <input
                   type="number"
                   step="any"
                   value={saleTaxPercent}
                   onChange={(e) => setSaleTaxPercent(e.target.value)}
-                  style={{ width: '60px', padding: '0.5rem', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '12px', fontWeight: 700, outline: 'none' }}
+                  className="w-[60px] rounded-lg border border-slate-300 p-2 text-xs font-bold text-slate-900 outline-none focus:border-sky-600"
                 />
-                <span style={{ fontSize: '11px', fontWeight: 700, color: '#0284c7' }}>
+                <span className="text-[11px] font-bold text-sky-600">
                   +Rs. {saleTaxAmount.toFixed(2)}
                 </span>
               </div>
             </div>
 
             <div>
-              <label className="subtext" style={{ fontWeight: 600, display: 'block', marginBottom: '0.25rem', color: '#334155' }}>
+              <label className="mb-1 block text-xs font-semibold text-slate-700">
                 Adv Tax (0.5% – Editable):
               </label>
-              <div style={{ display: 'flex', gap: '0.35rem', alignItems: 'center' }}>
+              <div className="flex items-center gap-1.5">
                 <input
                   type="number"
                   step="any"
                   value={advTaxPercent}
                   onChange={(e) => setAdvTaxPercent(e.target.value)}
-                  style={{ width: '60px', padding: '0.5rem', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '12px', fontWeight: 700, outline: 'none' }}
+                  className="w-[60px] rounded-lg border border-slate-300 p-2 text-xs font-bold text-slate-900 outline-none focus:border-sky-600"
                 />
-                <span style={{ fontSize: '11px', fontWeight: 700, color: '#16a34a' }}>
+                <span className="text-[11px] font-bold text-green-600">
                   +Rs. {advTaxAmount.toFixed(2)}
                 </span>
               </div>
@@ -206,16 +209,19 @@ export const EditLineDiscountTaxModal = ({ isOpen, item, availableStock, onClose
           </div>
 
           {/* NET ITEM TOTAL LARGE BLUE BOX */}
-          <div style={{ backgroundColor: '#0284c7', color: '#ffffff', padding: '0.85rem 1.25rem', borderRadius: '12px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '0.25rem' }}>
-            <span style={{ fontSize: '13px', fontWeight: 800, letterSpacing: '0.04em' }}>NET ITEM TOTAL:</span>
-            <span style={{ fontSize: '18px', fontWeight: 800 }}>Rs. {netItemTotal.toFixed(2)}</span>
+          <div className="mt-1 flex items-center justify-between rounded-xl bg-sky-600 px-5 py-3.5 text-white">
+            <span className="text-[13px] font-extrabold tracking-wider">NET ITEM TOTAL:</span>
+            <span className="text-lg font-extrabold">Rs. {netItemTotal.toFixed(2)}</span>
           </div>
 
-          <div style={{ display: 'flex', gap: '0.75rem', marginTop: '0.5rem' }}>
-            <button type="button" onClick={onClose} className="btn btn-outline" style={{ flex: 1, borderRadius: '10px' }}>
+          <div className="mt-2 flex gap-3">
+            <button type="button" onClick={onClose} className="btn btn-outline flex-1 rounded-[10px]">
               Cancel
             </button>
-            <button type="submit" className="btn btn-primary" style={{ flex: 2, borderRadius: '10px', backgroundColor: '#0284c7' }}>
+            <button
+              type="submit"
+              className="btn btn-primary flex-[2] rounded-[10px] bg-sky-600 hover:bg-sky-700"
+            >
               <CheckCircle size={15} /> Save Item Updates
             </button>
           </div>

@@ -104,139 +104,142 @@ export const ExpiryRadarPage = () => {
   }, [atRiskItems, filterTab, searchQuery]);
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem', fontFamily: 'var(--font-sans)' }}>
+    <div className="flex flex-col gap-5 font-sans">
       {/* TOP BANNER */}
-      <div className="card" style={{ padding: '0.85rem 1.25rem', backgroundColor: '#0284c7', color: '#ffffff', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.75rem' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
-          <ShieldAlert size={22} color="#ffffff" />
+      <div className="px-5 py-3.5 bg-sky-600 text-white rounded-2xl shadow-xs flex items-center justify-between flex-wrap gap-3">
+        <div className="flex items-center gap-2.5">
+          <ShieldAlert size={22} className="text-white shrink-0" />
           <div>
-            <h3 style={{ fontSize: '16px', fontWeight: 800, margin: 0 }}>
+            <h3 className="text-base font-extrabold m-0">
               Pharmacy Expiry Radar & Loss Control Center
             </h3>
-            <p style={{ fontSize: '11px', margin: 0, opacity: 0.9 }}>
+            <p className="text-[11px] m-0 text-white/90">
               Track near-expiry batches (≤ 6 months), quarantine expired stock & generate audit reports
             </p>
           </div>
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
+        <div className="flex items-center gap-2.5 flex-wrap">
           <button
             onClick={() => setIsPrintModalOpen(true)}
-            className="btn btn-outline"
-            style={{ backgroundColor: '#ffffff', color: '#0284c7', border: 'none', borderRadius: '10px', fontSize: '12px', fontWeight: 700 }}
+            className="inline-flex items-center justify-center gap-1.5 bg-white hover:bg-sky-50 text-sky-600 border-none rounded-[10px] text-xs font-bold px-3.5 py-2 cursor-pointer shadow-xs transition-colors"
           >
             <Printer size={14} /> Print Expiry Report PDF
           </button>
-          <span style={{ backgroundColor: '#dc2626', color: '#ffffff', padding: '0.35rem 0.65rem', borderRadius: '8px', fontSize: '11px', fontWeight: 800 }}>
+          <span className="bg-red-600 text-white px-2.5 py-1.5 rounded-lg text-[11px] font-extrabold">
             {atRiskItems.length} At-Risk Batches
           </span>
         </div>
       </div>
 
       {/* 3 FILTER TABS + SEARCH BAR */}
-      <div className="card" style={{ padding: '0.75rem 1rem', backgroundColor: '#ffffff', border: '1px solid #e2e8f0', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem' }}>
-        <div style={{ display: 'flex', gap: '0.4rem' }}>
+      <div className="px-4 py-3 bg-white border border-slate-200 rounded-2xl shadow-xs flex justify-between items-center flex-wrap gap-3">
+        <div className="flex gap-1.5 flex-wrap">
           <button
             onClick={() => setFilterTab('ALL')}
-            className={`btn ${filterTab === 'ALL' ? 'btn-primary' : 'btn-outline'}`}
-            style={{ fontSize: '11px', borderRadius: '8px', padding: '0.35rem 0.75rem' }}
+            className={`inline-flex items-center justify-center text-[11px] font-semibold rounded-lg px-3 py-1.5 border cursor-pointer transition-colors ${
+              filterTab === 'ALL'
+                ? 'bg-gray-900 text-white border-transparent shadow-xs'
+                : 'bg-white text-slate-900 border-slate-200 hover:bg-slate-50'
+            }`}
           >
             All At-Risk Items ({atRiskItems.length})
           </button>
           <button
             onClick={() => setFilterTab('NEAR')}
-            className={`btn ${filterTab === 'NEAR' ? 'btn-primary' : 'btn-outline'}`}
-            style={{ fontSize: '11px', borderRadius: '8px', padding: '0.35rem 0.75rem' }}
+            className={`inline-flex items-center justify-center text-[11px] font-semibold rounded-lg px-3 py-1.5 border cursor-pointer transition-colors ${
+              filterTab === 'NEAR'
+                ? 'bg-gray-900 text-white border-transparent shadow-xs'
+                : 'bg-white text-slate-900 border-slate-200 hover:bg-slate-50'
+            }`}
           >
             Expiring in ≤ 6 Months ({nearCount})
           </button>
           <button
             onClick={() => setFilterTab('EXPIRED')}
-            className={`btn ${filterTab === 'EXPIRED' ? 'btn-primary' : 'btn-outline'}`}
-            style={{ fontSize: '11px', borderRadius: '8px', padding: '0.35rem 0.75rem', backgroundColor: filterTab === 'EXPIRED' ? '#dc2626' : 'transparent', color: filterTab === 'EXPIRED' ? '#ffffff' : '#dc2626', borderColor: '#fca5a5' }}
+            className={`inline-flex items-center justify-center text-[11px] font-semibold rounded-lg px-3 py-1.5 border border-red-300 cursor-pointer transition-colors ${
+              filterTab === 'EXPIRED'
+                ? 'bg-red-600 text-white shadow-xs'
+                : 'bg-transparent text-red-600 hover:bg-red-50'
+            }`}
           >
             Already Expired ({expiredCount})
           </button>
         </div>
 
-        <div style={{ position: 'relative', width: '320px' }}>
-          <Search size={14} style={{ position: 'absolute', left: '0.75rem', top: '50%', transform: 'translateY(-50%)', color: '#0284c7' }} />
+        <div className="relative w-full sm:w-[320px]">
+          <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-sky-600 pointer-events-none" />
           <input
             type="text"
             placeholder="Search Medicine, Formula, Batch, Rack..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            style={{ width: '100%', padding: '0.4rem 0.65rem 0.4rem 2.2rem', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '11px', outline: 'none' }}
+            className="w-full py-1.5 pr-2.5 pl-9 rounded-lg border border-slate-300 text-[11px] text-slate-900 placeholder:text-slate-400 outline-none focus:border-sky-600 focus:ring-2 focus:ring-sky-600/15 transition-all"
           />
         </div>
       </div>
 
       {/* TABLE */}
-      <div className="card" style={{ padding: '1.25rem', backgroundColor: '#ffffff', border: '1px solid #e2e8f0' }}>
-        <div className="flex-between" style={{ marginBottom: '0.85rem' }}>
-          <div style={{ fontSize: '13px', fontWeight: 800, color: '#dc2626' }}>
+      <div className="p-5 bg-white border border-slate-200 rounded-2xl shadow-xs">
+        <div className="flex items-center justify-between flex-wrap gap-2 mb-3.5">
+          <div className="text-[13px] font-extrabold text-red-600">
             - Medicines Expiry & Audit Schedule (≤ 6 Months & Expired)
           </div>
-          <span style={{ fontSize: '10px', fontWeight: 800, color: '#dc2626', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+          <span className="text-[10px] font-extrabold text-red-600 uppercase tracking-wider">
             CRITICAL EXPIRY LIST
           </span>
         </div>
 
-        <div className="table-container">
-          <table className="table" style={{ fontSize: '11px' }}>
+        <div className="w-full overflow-x-auto border border-slate-200 rounded-2xl bg-white">
+          <table className="w-full border-collapse text-left text-[11px]">
             <thead>
               <tr>
-                <th style={{ width: '30px' }}>Sr.</th>
-                <th>Medicine Trade Name</th>
-                <th>Generic Formula</th>
-                <th>Batch #</th>
-                <th>Rack Location</th>
-                <th>Expiry Date</th>
-                <th>Status / Days Left</th>
-                <th style={{ textAlign: 'center' }}>Box Stock</th>
-                <th style={{ textAlign: 'right' }}>Box MRP (Rs.)</th>
-                <th style={{ textAlign: 'center' }}>Vendor Return Action</th>
+                <th className="w-8 bg-slate-50 text-slate-600 font-bold px-4 py-3 border-b border-slate-200 text-[11px] uppercase tracking-wider">Sr.</th>
+                <th className="bg-slate-50 text-slate-600 font-bold px-4 py-3 border-b border-slate-200 text-[11px] uppercase tracking-wider">Medicine Trade Name</th>
+                <th className="bg-slate-50 text-slate-600 font-bold px-4 py-3 border-b border-slate-200 text-[11px] uppercase tracking-wider">Generic Formula</th>
+                <th className="bg-slate-50 text-slate-600 font-bold px-4 py-3 border-b border-slate-200 text-[11px] uppercase tracking-wider">Batch #</th>
+                <th className="bg-slate-50 text-slate-600 font-bold px-4 py-3 border-b border-slate-200 text-[11px] uppercase tracking-wider">Rack Location</th>
+                <th className="bg-slate-50 text-slate-600 font-bold px-4 py-3 border-b border-slate-200 text-[11px] uppercase tracking-wider">Expiry Date</th>
+                <th className="bg-slate-50 text-slate-600 font-bold px-4 py-3 border-b border-slate-200 text-[11px] uppercase tracking-wider">Status / Days Left</th>
+                <th className="bg-slate-50 text-slate-600 font-bold px-4 py-3 border-b border-slate-200 text-[11px] uppercase tracking-wider text-center">Box Stock</th>
+                <th className="bg-slate-50 text-slate-600 font-bold px-4 py-3 border-b border-slate-200 text-[11px] uppercase tracking-wider text-right">Box MRP (Rs.)</th>
+                <th className="bg-slate-50 text-slate-600 font-bold px-4 py-3 border-b border-slate-200 text-[11px] uppercase tracking-wider text-center">Vendor Return Action</th>
               </tr>
             </thead>
-            <tbody>
+            <tbody className="[&>tr:last-child>td]:border-b-0">
               {displayedItems.length === 0 ? (
                 <tr>
-                  <td colSpan="10" style={{ textAlign: 'center', padding: '3rem', color: '#64748b' }}>
+                  <td colSpan="10" className="text-center p-12 text-slate-500 border-b border-slate-200">
                     No matching items found.
                   </td>
                 </tr>
               ) : (
                 displayedItems.map((item, idx) => (
-                  <tr key={idx}>
-                    <td>{idx + 1}</td>
-                    <td style={{ fontWeight: 700 }}>{item.tradeName}</td>
-                    <td style={{ color: '#475569' }}>{item.genericFormula}</td>
-                    <td style={{ fontFamily: 'var(--font-mono)' }}>{item.batchNo}</td>
-                    <td>📍 {item.rackLocation}</td>
-                    <td style={{ fontFamily: 'var(--font-mono)' }}>{item.expiryDate}</td>
-                    <td>
-                      <span className={`badge ${item.isExpired ? 'badge-danger' : 'badge-warning'}`}>
+                  <tr key={idx} className="hover:bg-slate-50/70 transition-colors">
+                    <td className="px-4 py-3.5 border-b border-slate-200 text-slate-900">{idx + 1}</td>
+                    <td className="px-4 py-3.5 border-b border-slate-200 text-slate-900 font-bold">{item.tradeName}</td>
+                    <td className="px-4 py-3.5 border-b border-slate-200 text-slate-600">{item.genericFormula}</td>
+                    <td className="px-4 py-3.5 border-b border-slate-200 text-slate-900 font-mono">{item.batchNo}</td>
+                    <td className="px-4 py-3.5 border-b border-slate-200 text-slate-900">📍 {item.rackLocation}</td>
+                    <td className="px-4 py-3.5 border-b border-slate-200 text-slate-900 font-mono">{item.expiryDate}</td>
+                    <td className="px-4 py-3.5 border-b border-slate-200">
+                      <span
+                        className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold leading-tight uppercase tracking-wider ${
+                          item.isExpired
+                            ? 'bg-red-50 text-red-500'
+                            : 'bg-amber-50 text-amber-700 border border-amber-200'
+                        }`}
+                      >
                         ⚠️ {item.daysLeft}
                       </span>
                     </td>
-                    <td style={{ textAlign: 'center', fontWeight: 700 }}>{item.boxStock} Boxes</td>
-                    <td style={{ textAlign: 'right', fontWeight: 700 }}>Rs. {item.boxPrice.toFixed(2)}</td>
-                    <td style={{ textAlign: 'center' }}>
+                    <td className="px-4 py-3.5 border-b border-slate-200 text-slate-900 text-center font-bold">{item.boxStock} Boxes</td>
+                    <td className="px-4 py-3.5 border-b border-slate-200 text-slate-900 text-right font-bold">Rs. {item.boxPrice.toFixed(2)}</td>
+                    <td className="px-4 py-3.5 border-b border-slate-200 text-center">
                       <button
                         type="button"
                         onClick={() => handleReturnToVendor(item)}
-                        className="btn btn-outline"
-                        style={{
-                          fontSize: '10.5px',
-                          padding: '0.25rem 0.55rem',
-                          color: '#dc2626',
-                          borderColor: '#fca5a5',
-                          borderRadius: '6px',
-                          fontWeight: 700,
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: '0.3rem'
-                        }}
+                        className="text-[10.5px] px-2.5 py-1 bg-white hover:bg-red-50 text-red-600 border border-red-300 rounded-md font-bold inline-flex items-center gap-1 cursor-pointer transition-colors"
                         title="Quarantine batch and return to vendor"
                       >
                         <RotateCcw size={12} /> Return to Vendor (RTV)

@@ -4,6 +4,8 @@ import { AuthContext, useAuth } from './AuthContext';
 import { storageManager } from '../services/storageManager';
 import { loadRetailMockData, clearRetailMockData } from '../services/mockDataManager';
 import { dbSyncService } from '../services/dbSyncService';
+import { applyBulkInwardToState } from '../utils/excelStockParser';
+import { calculateUnitsToTablets } from '../utils/salesReturnsUtils';
 
 const InventoryContext = createContext();
 
@@ -293,167 +295,42 @@ export const InventoryProvider = ({ children }) => {
     );
   };
 
-  // Inward PO Stock with Uniform Dynamic Price Updates and Tax Logging
+  // Atomic Single-Pass Inward PO & Bulk Excel Stock Inward Engine
   const inwardPOStock = (poRecord) => {
-    const inwardItems = poRecord.items || [];
-    let totalInwardCost = 0;
+    const inwardItems = poRecord?.items || [];
+    const {
+      nextMedicines,
+      nextBatches,
+      newVendorReturns,
+      summary,
+    } = applyBulkInwardToState(medicines, batches, poRecord, { isRetail });
 
-    inwardItems.forEach((item) => {
-      const boxCost = Number(item.purchaseCost !== undefined ? item.purchaseCost : (item.boxCost !== undefined ? item.boxCost : (item.purchasePriceBox || 0)));
-      // In Wholesale mode (or when no MRP/selling price is specified), selling rate equals cost price (no fabricated 15% markup!)
-      const boxMrp = Number(item.boxMrp || item.boxSellingPrice || (isRetail ? (item.boxPrice || boxCost) : boxCost));
-      const boxesCount = Number(item.inwardBoxes || item.quantity || 1);
-      const stripsPerBox = Number(item.stripsPerBox || 10);
-      const tabletsPerStrip = Number(item.tabletsPerStrip || 10);
-      const totalTabs = boxesCount * stripsPerBox * tabletsPerStrip;
-      const tabPrice = (stripsPerBox * tabletsPerStrip) > 0 ? (boxMrp / (stripsPerBox * tabletsPerStrip)) : 0;
-      const stripPrice = stripsPerBox > 0 ? (boxMrp / stripsPerBox) : 0;
-      const cleanShelf = item.shelfLocation?.trim() || '';
+    setMedicines(nextMedicines);
+    setBatches(nextBatches);
 
-      totalInwardCost += boxCost * boxesCount;
+    if (newVendorReturns.length > 0) {
+      setVendorReturns((prev) => [...newVendorReturns, ...prev]);
+      addAuditLog(
+        'Wholesale Inward Quarantined',
+        `${newVendorReturns.length} Short-Expiry Batch(es)`,
+        `${newVendorReturns.length} inwarded batch(es) with <= 6 months expiry moved to Vendor RTV queue.`,
+        'WARN',
+        'DRAP Compliance'
+      );
+    }
 
-      let matchedMedId = item.medicineId || null;
-      const isShortExpiry = !isRetail && item.expiryDate && isExpiryWithin6Months(item.expiryDate);
-
-      // 1. Update Master Medicine catalog price to new rates, increment stock, and update itemCode if provided
-      setMedicines((prevMeds) => {
-        const found = prevMeds.some((m) =>
-          (m.name && m.name.toLowerCase() === (item.tradeName || item.name || '').toLowerCase()) ||
-          (m.brandName && m.brandName.toLowerCase() === (item.tradeName || item.name || '').toLowerCase()) ||
-          (item.itemCode && m.itemCode && m.itemCode.toString() === item.itemCode.toString()) ||
-          m.id === item.medicineId
-        );
-
-        if (found) {
-          return prevMeds.map((m) => {
-            const isMatch = (m.name && m.name.toLowerCase() === (item.tradeName || item.name || '').toLowerCase()) ||
-              (m.brandName && m.brandName.toLowerCase() === (item.tradeName || item.name || '').toLowerCase()) ||
-              (item.itemCode && m.itemCode && m.itemCode.toString() === item.itemCode.toString()) ||
-              m.id === item.medicineId;
-
-            if (isMatch) {
-              matchedMedId = m.id;
-              const cleanBatch = (item.batchNo || item.batchNumber || '').trim();
-              return {
-                ...m,
-                itemCode: item.itemCode ? item.itemCode.toString().trim() : m.itemCode,
-                batchNo: cleanBatch || m.batchNo,
-                batchNumber: cleanBatch || m.batchNumber,
-                boxSellingPrice: boxMrp,
-                boxPrice: boxMrp,
-                purchaseCost: boxCost,
-                purchasePriceBox: boxCost,
-                costPrice: boxCost,
-                boxCost: boxCost,
-                pricePerTablet: Number(tabPrice.toFixed(2)),
-                stripPrice: Number(stripPrice.toFixed(2)),
-                boxStock: isShortExpiry ? (m.boxStock || 0) : ((m.boxStock || 0) + boxesCount),
-                expiryDate: item.expiryDate || m.expiryDate || '2028-12-31',
-                rackLocation: cleanShelf || m.rackLocation || '',
-              };
-            }
-            return m;
-          });
-        } else {
-          // If brand-new medicine being inwarded directly
-          const newMedId = `MED-${Date.now().toString().slice(-4)}`;
-          matchedMedId = newMedId;
-          const cleanBatch = (item.batchNo || item.batchNumber || '').trim();
-          const newMed = {
-            id: newMedId,
-            itemCode: item.itemCode ? item.itemCode.toString().trim() : (1000 + prevMeds.length + 1).toString(),
-            name: item.tradeName || 'New Medicine',
-            brandName: item.tradeName || 'New Medicine',
-            batchNo: cleanBatch || 'PO-BATCH',
-            batchNumber: cleanBatch || 'PO-BATCH',
-            formula: item.genericFormula || 'Standard Formula',
-            genericFormula: item.genericFormula || 'Standard Formula',
-            category: 'Tablet',
-            boxSellingPrice: boxMrp,
-            boxPrice: boxMrp,
-            purchaseCost: boxCost,
-            purchasePriceBox: boxCost,
-            costPrice: boxCost,
-            boxCost: boxCost,
-            pricePerTablet: Number(tabPrice.toFixed(2)),
-            stripPrice: Number(stripPrice.toFixed(2)),
-            boxStock: isShortExpiry ? 0 : boxesCount,
-            stripsPerBox,
-            tabletsPerStrip,
-            tabletsPerBox: stripsPerBox * tabletsPerStrip,
-            expiryDate: item.expiryDate || '2028-12-31',
-            rackLocation: cleanShelf,
-            requiresPrescription: false,
-            controlledType: 'None',
-          };
-          return [...prevMeds, newMed];
-        }
-      });
-
-      // 2. UNIFORM PRICE SYNCHRONIZATION: Update ALL existing batches of this medicine to the new price!
-      setBatches((prevBatches) => {
-        const updatedPrevious = prevBatches.map((b) => {
-          const isMatch = (b.medicineId && b.medicineId.toLowerCase() === (item.tradeName || item.name || '').toLowerCase()) ||
-            b.medicineId === item.medicineId ||
-            (matchedMedId && b.medicineId === matchedMedId);
-          if (isMatch) {
-            return {
-              ...b,
-              boxPrice: boxMrp,
-              boxSellingPrice: boxMrp,
-              purchasePriceBox: boxCost,
-              purchaseRate: boxCost,
-              purchaseCost: boxCost,
-              pricePerTablet: Number(tabPrice.toFixed(2)),
-            };
-          }
-          return b;
-        });
-
-        // 3. Create new batch for this inward shipment with the exact PO batch number
-        const cleanBatch = (item.batchNo || item.batchNumber || '').trim();
-        const newBatch = {
-          id: `BATCH-${Date.now().toString().slice(-4)}-${Math.floor(Math.random() * 100)}`,
-          batchNo: cleanBatch || 'PO-BATCH',
-          batchNumber: cleanBatch || 'PO-BATCH',
-          medicineId: matchedMedId || item.medicineId || item.tradeName,
-          distributorName: poRecord.supplierName || 'Pharma Distributor',
-          expiryDate: item.expiryDate || '2028-12-31',
-          totalTabletsAvailable: isShortExpiry ? 0 : totalTabs,
-          boxStock: boxesCount,
-          boxPrice: boxMrp,
-          boxSellingPrice: boxMrp,
-          purchasePriceBox: boxCost,
-          purchaseRate: boxCost,
-          purchaseCost: boxCost,
-          pricePerTablet: Number(tabPrice.toFixed(2)),
-          status: isShortExpiry ? 'Quarantined RTV' : 'Active Stock',
-          rackLocation: cleanShelf,
-        };
-
-        return [newBatch, ...updatedPrevious];
-      });
-
-      if (isShortExpiry) {
-        const newRtv = {
-          id: `RTV-${Date.now().toString().slice(-6)}-${Math.floor(Math.random() * 1000)}`,
-          batchNumber: item.batchNo || `B26-RTV`,
-          brandName: item.tradeName || 'Medicine',
-          supplierName: poRecord.supplierName || 'Pharma Distributor',
-          expiryDate: item.expiryDate || 'N/A',
-          tabletsReturned: totalTabs,
-          claimAmount: Math.round(boxCost * boxesCount),
-          status: 'Pending Reimbursement',
-          returnDate: new Date().toISOString().split('T')[0],
-          loggedBy: 'Wholesale Policy (<6m Expiry)',
-          reimbursementLog: [],
-        };
-        setVendorReturns((prev) => [newRtv, ...prev]);
-        addAuditLog('Wholesale Inward Quarantined', item.tradeName, `Inward batch expiry <= 6 months (${item.expiryDate}). Blocked from active stock & moved to Vendor RTV queue.`, 'WARN', 'DRAP Compliance');
-      } else {
-        addAuditLog('PO Inward Stock', item.tradeName, `Inwarded ${boxesCount} Boxes (${totalTabs} Tabs) @ Rs. ${boxCost}/box (MRP Rs. ${boxMrp}) from ${poRecord.supplierName}. Previous stock updated to new price.`, 'ADD');
-      }
-    });
+    const totalInwardCost = summary.totalInwardCost;
+    if (inwardItems.length > 0) {
+      const label = inwardItems.length === 1
+        ? (inwardItems[0].tradeName || inwardItems[0].medicineName || 'Medicine')
+        : `${summary.totalItems} Items (${summary.createdCount} New, ${summary.restockedCount} Restocked)`;
+      addAuditLog(
+        inwardItems.length > 1 ? 'Bulk Stock Inward' : 'PO Inward Stock',
+        label,
+        `Inwarded ${summary.totalItems} line(s) totaling ${summary.totalBoxes} Boxes (Rs. ${totalInwardCost.toFixed(2)}) from ${poRecord.supplierName || poRecord.distributor || 'Direct Stock'}.`,
+        'ADD'
+      );
+    }
 
     // 4. Dynamic Taxes Logging (Sales Tax, Adv Tax, AWH Tax, Custom Tax)
     const stAmount = poRecord.totalSalesTax !== undefined ? Number(poRecord.totalSalesTax) : (totalInwardCost * (Number(poRecord.salesTaxRate) || 0) / 100);
@@ -485,6 +362,7 @@ export const InventoryProvider = ({ children }) => {
     };
 
     setPoTaxLogs((prev) => [newTaxLog, ...prev]);
+    return summary;
   };
 
   // FIFO / FEFO Strict Stock Deduction: Consolidated single-pass batch update
@@ -677,12 +555,21 @@ export const InventoryProvider = ({ children }) => {
     setBatches((prevBatches) => {
       const updatedBatches = prevBatches.map((b) => ({ ...b }));
       returnedItems.forEach((ri) => {
-        const match = updatedBatches.find((b) => b.batchNumber === ri.batchNumber || b.batchNo === ri.batchNo);
+        const match = updatedBatches.find(
+          (b) =>
+            (ri.batchNumber && b.batchNumber === ri.batchNumber) ||
+            (ri.batchNo && b.batchNo === ri.batchNo) ||
+            (ri.medicineId && b.medicineId === ri.medicineId)
+        );
         if (match) {
-          const tabletsToRestore = (ri.unitSelection === 'Box' || ri.unitType === 'Box')
-            ? Number(ri.quantity || 1) * Number(ri.tabletsPerBox || 1)
-            : Number(ri.quantity || 1);
-          match.totalTabletsAvailable = (match.totalTabletsAvailable || 0) + tabletsToRestore;
+          const { tablets } = calculateUnitsToTablets(
+            ri.quantity || ri.qty || 1,
+            ri.unitSelection || ri.unitType || 'Tablet',
+            ri.stripsPerBox || 10,
+            ri.tabletsPerStrip || 10,
+            ri.tabletsPerBox || 100
+          );
+          match.totalTabletsAvailable = (match.totalTabletsAvailable || 0) + tablets;
         }
       });
       return updatedBatches;
@@ -691,11 +578,16 @@ export const InventoryProvider = ({ children }) => {
     setMedicines((prevMeds) => {
       const restorations = new Map();
       returnedItems.forEach((ri) => {
-        const q = Number(ri.quantity || 1);
-        const boxes = (ri.unitSelection === 'Box' || ri.unitType === 'Box') ? q : (q / Number(ri.tabletsPerBox || 200));
+        const { boxesEquivalent } = calculateUnitsToTablets(
+          ri.quantity || ri.qty || 1,
+          ri.unitSelection || ri.unitType || 'Tablet',
+          ri.stripsPerBox || 10,
+          ri.tabletsPerStrip || 10,
+          ri.tabletsPerBox || 200
+        );
         const keys = [ri.medicineId, ri.id, ri.name, ri.brandName].filter(Boolean);
         keys.forEach((k) => {
-          restorations.set(k, (restorations.get(k) || 0) + boxes);
+          restorations.set(k, (restorations.get(k) || 0) + boxesEquivalent);
         });
       });
 
@@ -704,7 +596,7 @@ export const InventoryProvider = ({ children }) => {
         if (restored > 0) {
           return {
             ...m,
-            boxStock: Math.round(((m.boxStock || 0) + restored) * 10) / 10,
+            boxStock: Math.round(((m.boxStock || 0) + restored) * 100) / 100,
           };
         }
         return m;
@@ -923,6 +815,7 @@ export const InventoryProvider = ({ children }) => {
         setBatches,
         vendorReturns,
         auditLogs,
+        addAuditLog,
         poTaxLogs,
         inwardPOStock,
         updateMedicineDetails,

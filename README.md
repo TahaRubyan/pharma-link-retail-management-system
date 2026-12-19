@@ -2,107 +2,105 @@
 
 [![React](https://img.shields.io/badge/React-18.2.0-blue.svg)](https://reactjs.org/)
 [![Vite](https://img.shields.io/badge/Vite-5.4.21-purple.svg)](https://vitejs.dev/)
-[![Tests](https://img.shields.io/badge/Tests-80%2F80%20Passed-brightgreen.svg)]()
+[![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-v4.3.5-06B6D4.svg)](https://tailwindcss.com/)
+[![Tests](https://img.shields.io/badge/Tests-126%2F126%20Passed-brightgreen.svg)]()
 
-**Retail Medical Store Management System & POS** is an offline-first, single-store pharmacy management and point-of-sale application built with React and Vite.
+An offline-first, single-store **Retail Medical Store Management System & Point of Sale (POS)** built with **React 18**, **Vite 5**, **Tailwind CSS v4**, and **SheetJS (`xlsx`)**.
 
-It handles counter billing (loose tablets, strips, and boxes), FEFO batch tracking, customer credit (Khata / Udhar), patient prescription logs, controlled substances registers, supplier purchase orders, expiry radar alerts, and store settings — with isolated local storage out of the box and environment-based backend integration (`VITE_SUPABASE_URL` / `VITE_SUPABASE_ANON_KEY`) ready when you attach your own database.
-
----
-
-## 🏗️ Core Retail Modules
-
-### 1. Retail POS & Smart Counter
-- **Unit Dispensing Math**: Converts packaging hierarchies (Boxes -> Strips -> Loose Tablets) with automatic per-unit price calculation.
-- **FEFO Batch Allocation**: Prioritizes earliest expiring batches automatically on cart addition.
-- **Omni-Search Bar**: Instant lookup across Brand Names, Generic Formulations, Barcodes, and 4-Digit Item Codes.
-- **Customer & Patient Rx**: Patient drawer for Schedule-H and Narcotic tracking (Prescribing Doctor, PMC Reg #, Patient CNIC).
-- **Thermal (80mm) & A4 Invoicing**: Hotkey-triggered (F9/F10) receipt preview and print formatting.
-
-### 2. Customer Directory & Khata (Credit / Udhar)
-- **Customer Debt Tracking**: Track counter credit sales, partial/full payments, and settled billing cycles.
-- **WhatsApp Billing Statements**: Generate one-click itemized credit statements for customers.
-
-### 3. Stock, Suppliers & Retail Inward POs
-- **Stock & Loose Units Catalog**: Track shelf locations, box counts, loose tablet pools, and batch details.
-- **Retail Inward Purchase Orders**: Add stock batches with distributor billing and payment tracking.
-- **Expiry Radar**: Monitor expired and near-expiry (<6 months) inventory batches.
-
-### 4. Patients & Controlled Substances Register
-- **Patient Rx Logs**: Store patient histories, diagnoses, and prescribing physicians.
-- **Narcotics / Controlled Register**: Track Schedule-H, Narcotic, and Steroid sales chronologically.
-
-### 5. Analytics & Store Settings
-- **Sales & Movement Analytics**: Daily/period sales logs, traceability, and item velocity reports.
-- **Store Profile, 80mm Printer & Staff Roles**: Configure store details, receipt footer, staff accounts, and JSON backup/restore.
+Currently configured to run in **Local Browser DB mode** (`localStorage` with JSON backup/restore and one-click sample data seeding) so the entire application works smoothly offline with zero external dependencies. Optional Supabase cloud sync hooks remain ready via `.env` (`VITE_SUPABASE_URL` / `VITE_SUPABASE_ANON_KEY`) for future cloud deployment.
 
 ---
 
-## 🔒 Security & Isolation
+## Core Modules (14 Screens)
 
-- **Role-Based Access Control (RBAC)**: Strict permission boundaries between **Retail Admin** (full store access) and **Counter Cashier** (POS, stock, suppliers, analytics, expiry).
-- **Isolated Frontend Storage**: Runs locally in browser `localStorage` with one-click **Load Mock Data** / **Clear Mock Data** controls in the top bar.
-- **Environment-Based Backend Config**: Copy `.env.example` to `.env` when you are ready to connect your own Supabase backend.
+| Module | Shortcut | Access | Highlights |
+| :--- | :--- | :--- | :--- |
+| **Executive Dashboard** | `Alt+1` | Admin / Cashier | Cash Received Today, Est. Profit, Low Stock & Near-Expiry alerts, 7-day trend graph |
+| **Retail POS Billing** | `Alt+2` | Admin / Cashier | Zero-mouse billing, omni-search, Box/Strip/Tablet units, Rx toggle, 80mm thermal & A4 print |
+| **Stock & Inventory** | `Alt+3` | Admin / Cashier | 11-column catalog, FEFO batches, PDF export, **Admin-only Bulk Excel (`.xlsx`/`.xls`/`.csv`) Import + Tally Popup** |
+| **Sales History & Returns** | `Alt+4` | Admin / Cashier | Search invoices, 80mm/A4 reprint, partial/full returns with double-refund guard & stock restore |
+| **Customer Debt (Khata)** | `Alt+5` | Admin | Credit sales, partial/full settlements, printable statements, 1-click WhatsApp reminders |
+| **Patients & Rx Logs** | `Alt+6` | Admin | Patient prescription history & doctor records |
+| **Narcotics Register** | `Alt+7` | Admin | DRAP Form 6/7 controlled-substance dispensing register & PDF export |
+| **Sales & Movement Analytics** | `Alt+8` | Admin / Cashier | Period sales analytics, velocity & batch traceability |
+| **Expiry Radar** | `Alt+9` | Admin / Cashier | Expired & near-expiry (`< 6 months`) monitoring & print report |
+| **Daily Shift Closing** | `Alt+0` | Admin / Cashier | Opening float, live cash reconciliation (sales + Khata recoveries − returns), printable Z-Reports |
+| **Suppliers & Inward POs** | `Alt+V` | Admin / Cashier | Distributor management, inward POs with dynamic tax presets, supplier ledgers |
+| **Audit & Security Logs** | `Alt+L` | Admin | Tamper-visible log of edits, deletions, returns, shifts & staff actions + CSV export / print |
+| **Settings & Printers** | `Alt+G` | Admin | Horizontal multi-dropdown navbar: Store & Receipt, Printer & PWA, Staff & Roles, Mock Data & JSON Backup |
 
 ---
 
-## 🚀 Quick Start & Local Setup
+## Key Engineering Highlights
 
-### Prerequisites
-- Node.js 18.0.0 or higher
-- npm 9.0.0 or higher
+- **100% Tailwind CSS v4:** Modern utility-first design system with preserved isolated `@media print` engines for 80mm thermal receipts and A4 PDFs.
+- **Integer-Paisa Financial Arithmetic (`src/utils/arithmetic.js`):** Eliminates IEEE-754 floating-point drift across carts, taxes, Khata balances, inward POs, returns, and shift closing Z-Reports.
+- **Bulk Excel Stock Import (`src/utils/excelStockParser.js`):** Lazy-loaded SheetJS (`xlsx`) parser with downloadable `.xlsx` template (`excel sample/Retail_Stock_Import_Template.xlsx`), fuzzy distributor header mapping, serial date normalization, duplicate invoice protection, inline-editable tally table, Paper Invoice Total variance check, and collision-free atomic bulk inwarding.
+- **Zero-Mouse Keyboard Engine (`src/utils/keyboardShortcuts.js`):**
+  - `Ctrl + K`: Quick Command & Screen Jump Palette
+  - `Ctrl + /`: Live Keyboard Shortcuts Cheat Sheet
+  - `Alt + ↑ / ↓`: Step across sidebar modules without hijacking browser history
+  - `Alt + S`: Focus active page search bar
+  - `Shift + ← / →`: Switch tabs or table pages
+  - **POS Billing:** `F2`/`Alt+S` Search → `↑↓ + Enter` Add → `Ctrl+↑↓` Select Row → `Ctrl+←→` Adjust Qty → `Alt+U` Unit Cycle → `Alt+R` Toggle Rx → `Alt+P` Cash Tendered → `Alt+C`/`F9` Cash Print | `Alt+D` Khata | `Alt+X`/`F1` Clear
+  - **Invoices Table:** `↑↓` Highlight → `Enter` Breakdown | `Alt+T` 80mm Reprint | `Alt+A` A4 Reprint | `Alt+B` Return
 
-### Installation
+---
+
+## Tech Stack
+
+- **Frontend:** React `18.2.0`, Vite `5.4.21`, Tailwind CSS `v4.3.5`, Lucide React Icons
+- **State & Persistence:** React Context API + Offline-First Local DB (`localStorage` via `storageManager`)
+- **Spreadsheets:** SheetJS (`xlsx`, lazy-loaded async chunk)
+- **Optional Backend (Future):** Supabase (`@supabase/supabase-js` hooks via `.env.example` & `supabase/schema.sql`)
+- **Deployment:** Vercel (static SPA with `vercel.json` headers & SPA rewrites)
+
+---
+
+## Quick Start (Local Development)
+
 ```bash
 # Install dependencies
 npm install
 
-# Start local development server
+# Start local development server (opens http://localhost:5175)
 npm run dev
 ```
 
-The application will run on `http://localhost:5173`.
-
----
-
-## 🧪 Testing & Quality Assurance
-
-Run the 10-dimension automated verification suite:
-
-```bash
-# Run all 80 automated tests
-npm test
-
-# Run individual test suites
-npm run test:unit          # Pricing math, FEFO, validators
-npm run test:integration   # Cross-context POS, PO, Khata workflows
-npm run test:e2e           # End-to-end customer & admin journeys
-npm run test:interface     # DOM layout, sidebar collapse, static audits
-npm run test:cross-browser # CSS3 standards, storage fallbacks, Intl math
-npm run test:responsive    # Mobile, tablet, desktop viewports
-npm run test:visual        # WCAG AA contrast & design token consistency
-npm run test:perf          # Search latency & bundle budget checks
-npm run test:usability     # Counter checkout efficiency & field guidance
-npm run test:a11y          # WCAG 2.1 AA accessibility standards
-```
-
----
-
-## 📦 Production Build
-
-```bash
-# Build optimized production bundle
-npm run build
-
-# Preview production build locally
-npm run preview
-```
-
----
-
-## 🔑 Default Credentials for Testing
+### Default Local Testing Credentials
 
 | Role | Username | Password | Access Scope |
 | :--- | :--- | :--- | :--- |
-| **Retail Admin** | `admin` | `admin123` | Full Retail Medical Store Dashboard & Settings |
-| **Counter Cashier** | `cashier` | `cashier123` | Retail POS, Stock, Suppliers, Analytics & Expiry |
+| **Retail Admin** | `admin` | `admin123` | Full store access including Bulk Excel Import, Khata, Audit Logs & Settings |
+| **Counter Cashier** | `cashier` | `cashier123` | POS, Stock (view), Invoices & Returns, Suppliers, Analytics, Expiry & Shift Closing |
+
+To load demo medicines, batches, customers, invoices, and a sample balanced shift, sign in as **Admin** and go to **Settings → Data & System → Load Sample Retail Data**.
+
+---
+
+## Automated Verification (13 Suites — 126 Tests)
+
+```bash
+npm test                 # Run all 13 verification suites (126/126 tests)
+
+npm run test:unit        # Pricing, taxes, FEFO, A4 print isolation
+npm run test:integration # Cross-context POS, PO, Khata, mock data flows
+npm run test:e2e         # Retail counter, Khata, PO inward, RBAC journeys
+npm run test:interface   # DOM interactions, static JSX & Context export audits
+npm run test:cross-browser
+npm run test:responsive
+npm run test:visual
+npm run test:perf        # Latency & bundle size budgets
+npm run test:usability
+npm run test:a11y        # WCAG 2.1 AA checks
+npm run test:stress      # 100k arithmetic ops, 25k batches, 5k carts
+npm run test:excel       # .xlsx parsing, mapping, dates, 1k-item atomic bulk
+npm run test:ops         # Keyboard safety, double-return guard, audit CSV
+```
+
+## Production Build
+
+```bash
+npm run build
+npm run preview
+```

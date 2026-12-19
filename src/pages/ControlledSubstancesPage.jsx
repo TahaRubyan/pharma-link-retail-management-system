@@ -34,7 +34,7 @@ export const ControlledSubstancesPage = () => {
   const toggleDateAccordion = (dateKey) => {
     setExpandedDates((prev) => ({
       ...prev,
-      [dateKey]: !prev[dateKey]
+      [dateKey]: !prev[dateKey],
     }));
   };
 
@@ -57,7 +57,7 @@ export const ControlledSubstancesPage = () => {
           quantity: item.quantity || item.qty || 1,
           unitSelection: item.unitSelection || 'Tablet',
           unitPrice: Number(item.unitPrice || item.rate || 0),
-          total: Number(item.total || ((item.quantity || item.qty || 1) * (item.rate || 0))),
+          total: Number(item.total || (item.quantity || item.qty || 1) * (item.rate || 0)),
         });
       });
     });
@@ -122,135 +122,151 @@ export const ControlledSubstancesPage = () => {
   const totalFilteredAmount = filteredSales.reduce((sum, r) => sum + Number(r.total || 0), 0);
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem', fontFamily: 'var(--font-sans)' }}>
+    <div className="flex flex-col gap-5 font-sans">
       {/* Page Header */}
-      <div className="flex-between">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="page-title" style={{ fontSize: '20px', fontWeight: 800, color: '#0f172a' }}>
+          <h2 className="m-0 text-xl font-extrabold text-slate-900">
             Controlled Substances Daily PDF Register
           </h2>
-          <p className="subtext" style={{ marginTop: '0.15rem' }}>
-            Regulatory audit logbook for Narcotics, Steroids & OTC Sales (DRAP Form 6/7 Compliance with Daily Accordion)
+          <p className="mt-0.5 text-xs text-slate-500">
+            Regulatory audit logbook for Narcotics, Steroids &amp; OTC Sales (DRAP Form 6/7 Compliance with Daily Accordion)
           </p>
         </div>
 
         <button
           onClick={() => setIsPrintModalOpen(true)}
-          className="btn btn-primary"
-          style={{ borderRadius: '12px', fontSize: '12px', backgroundColor: '#0284c7', padding: '0.55rem 1rem', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '0.4rem' }}
+          className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border-0 bg-brand px-4 py-2 text-xs font-bold text-white shadow-xs transition-colors hover:bg-brand-hover"
         >
           <Printer size={15} /> Print / Export PDF Register
         </button>
       </div>
 
       {/* Filter Toolbar */}
-      <div className="card" style={{ padding: '1rem 1.25rem', backgroundColor: '#ffffff', border: '1px solid #e2e8f0', display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem' }}>
+      <div className="flex flex-col gap-3.5 rounded-2xl border border-slate-200 bg-white px-5 py-4 shadow-xs">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           {/* Category Pills */}
-          <div style={{ display: 'flex', gap: '0.4rem' }}>
+          <div className="flex flex-wrap gap-1.5">
             <button
               onClick={() => setActiveCategory('ALL')}
-              className={`btn ${activeCategory === 'ALL' ? 'btn-primary' : 'btn-outline'}`}
-              style={{ fontSize: '11px', borderRadius: '9999px', padding: '0.35rem 0.75rem' }}
+              className={`inline-flex cursor-pointer items-center justify-center rounded-full border px-3 py-1.5 text-[11px] font-semibold transition-colors ${
+                activeCategory === 'ALL'
+                  ? 'border-transparent bg-gray-900 text-white shadow-xs hover:bg-gray-800'
+                  : 'border-slate-200 bg-white text-slate-900 hover:bg-slate-50'
+              }`}
             >
               All Items ({allRegisterRows.length})
             </button>
             <button
               onClick={() => setActiveCategory('Narcotic')}
-              className={`btn ${activeCategory === 'Narcotic' ? 'btn-primary' : 'btn-outline'}`}
-              style={{ fontSize: '11px', borderRadius: '9999px', padding: '0.35rem 0.75rem', backgroundColor: activeCategory === 'Narcotic' ? '#dc2626' : '#fef2f2', color: activeCategory === 'Narcotic' ? '#ffffff' : '#dc2626', borderColor: '#fca5a5' }}
+              className={`inline-flex cursor-pointer items-center justify-center rounded-full border border-red-300 px-3 py-1.5 text-[11px] font-semibold transition-colors ${
+                activeCategory === 'Narcotic'
+                  ? 'bg-red-600 text-white shadow-xs hover:bg-red-700'
+                  : 'bg-red-50 text-red-600 hover:bg-red-100'
+              }`}
             >
               💊 Narcotics Register
             </button>
             <button
               onClick={() => setActiveCategory('Steroid')}
-              className={`btn ${activeCategory === 'Steroid' ? 'btn-primary' : 'btn-outline'}`}
-              style={{ fontSize: '11px', borderRadius: '9999px', padding: '0.35rem 0.75rem', backgroundColor: activeCategory === 'Steroid' ? '#b45309' : '#fffbe0', color: activeCategory === 'Steroid' ? '#ffffff' : '#b45309', borderColor: '#fde68a' }}
+              className={`inline-flex cursor-pointer items-center justify-center rounded-full border border-amber-200 px-3 py-1.5 text-[11px] font-semibold transition-colors ${
+                activeCategory === 'Steroid'
+                  ? 'bg-amber-700 text-white shadow-xs hover:bg-amber-800'
+                  : 'bg-amber-50 text-amber-700 hover:bg-amber-100'
+              }`}
             >
               🧪 Steroids Register
             </button>
             <button
               onClick={() => setActiveCategory('OTC')}
-              className={`btn ${activeCategory === 'OTC' ? 'btn-primary' : 'btn-outline'}`}
-              style={{ fontSize: '11px', borderRadius: '9999px', padding: '0.35rem 0.75rem', backgroundColor: activeCategory === 'OTC' ? '#047857' : '#ecfdf5', color: activeCategory === 'OTC' ? '#ffffff' : '#047857', borderColor: '#a7f3d0' }}
+              className={`inline-flex cursor-pointer items-center justify-center rounded-full border border-emerald-200 px-3 py-1.5 text-[11px] font-semibold transition-colors ${
+                activeCategory === 'OTC'
+                  ? 'bg-emerald-700 text-white shadow-xs hover:bg-emerald-800'
+                  : 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
+              }`}
             >
               🩹 Counter / OTC Register
             </button>
           </div>
 
           {/* Time Range Presets */}
-          <div style={{ display: 'flex', gap: '0.35rem', alignItems: 'center' }}>
-            <Calendar size={14} color="#0284c7" />
+          <div className="flex flex-wrap items-center gap-1.5">
+            <Calendar size={14} className="text-brand" />
             {['TODAY', '7DAYS', '30DAYS', 'CUSTOM'].map((preset) => (
               <button
                 key={preset}
                 onClick={() => setDateRangePreset(preset)}
-                style={{
-                  padding: '0.3rem 0.65rem',
-                  borderRadius: '8px',
-                  border: '1px solid #cbd5e1',
-                  backgroundColor: dateRangePreset === preset ? '#0284c7' : '#ffffff',
-                  color: dateRangePreset === preset ? '#ffffff' : '#475569',
-                  fontSize: '11px',
-                  fontWeight: 700,
-                  cursor: 'pointer'
-                }}
+                className={`cursor-pointer rounded-lg border border-slate-300 px-2.5 py-1 text-[11px] font-bold transition-colors ${
+                  dateRangePreset === preset
+                    ? 'border-brand bg-brand text-white'
+                    : 'bg-white text-slate-600 hover:bg-slate-50'
+                }`}
               >
                 {preset === 'TODAY' ? 'Today (Open)' : preset === '7DAYS' ? '7 Days' : preset === '30DAYS' ? '30 Days' : 'Custom'}
               </button>
             ))}
 
             {dateRangePreset === 'CUSTOM' && (
-              <div style={{ display: 'flex', gap: '0.3rem', alignItems: 'center', marginLeft: '0.35rem' }}>
-                <input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} style={{ padding: '0.25rem', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '10.5px' }} />
-                <span style={{ fontSize: '10px' }}>to</span>
-                <input type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} style={{ padding: '0.25rem', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '10.5px' }} />
+              <div className="ml-1.5 flex items-center gap-1">
+                <input
+                  type="date"
+                  value={startDate}
+                  onChange={(e) => setStartDate(e.target.value)}
+                  className="rounded-md border border-slate-300 p-1 text-[10.5px] outline-none focus:border-brand"
+                />
+                <span className="text-[10px] text-slate-500">to</span>
+                <input
+                  type="date"
+                  value={endDate}
+                  onChange={(e) => setEndDate(e.target.value)}
+                  className="rounded-md border border-slate-300 p-1 text-[10.5px] outline-none focus:border-brand"
+                />
               </div>
             )}
           </div>
         </div>
 
         {/* Search Bar */}
-        <div style={{ position: 'relative' }}>
-          <Search size={15} style={{ position: 'absolute', left: '0.75rem', top: '50%', transform: 'translateY(-50%)', color: '#0284c7' }} />
+        <div className="relative">
+          <Search size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-brand" />
           <input
             type="text"
             placeholder="Search Medicine Name, Doctor Name, Patient Name, Batch #, or Dispensed Cashier..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            style={{ width: '100%', padding: '0.5rem 0.75rem 0.5rem 2.3rem', borderRadius: '10px', border: '1px solid #cbd5e1', fontSize: '12px', outline: 'none' }}
+            className="w-full rounded-[10px] border border-slate-300 py-2 pl-9 pr-3 text-xs outline-none transition-colors focus:border-brand focus:ring-2 focus:ring-brand/15"
           />
         </div>
       </div>
 
       {/* KPI SUMMARY BAR */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '0.75rem' }}>
-        <div className="card" style={{ padding: '0.75rem 1rem', backgroundColor: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '12px' }}>
-          <div style={{ fontSize: '10px', color: '#64748b', fontWeight: 700 }}>LOGGED DISPENSING DATES</div>
-          <div style={{ fontSize: '18px', fontWeight: 900, color: '#0f172a', marginTop: '0.15rem' }}>
+      <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
+        <div className="rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-xs">
+          <div className="text-[10px] font-bold text-slate-500">LOGGED DISPENSING DATES</div>
+          <div className="mt-0.5 text-lg font-black text-slate-900">
             {dateGroupedSales.length} Day Shifts
           </div>
         </div>
 
-        <div className="card" style={{ padding: '0.75rem 1rem', backgroundColor: '#fef2f2', border: '1px solid #fecaca', borderRadius: '12px' }}>
-          <div style={{ fontSize: '10px', color: '#991b1b', fontWeight: 700 }}>TOTAL CONTROLLED UNITS DISPENSED</div>
-          <div style={{ fontSize: '18px', fontWeight: 900, color: '#dc2626', marginTop: '0.15rem' }}>
+        <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 shadow-xs">
+          <div className="text-[10px] font-bold text-red-800">TOTAL CONTROLLED UNITS DISPENSED</div>
+          <div className="mt-0.5 text-lg font-black text-red-600">
             {totalFilteredUnits} Tablets / Units
           </div>
         </div>
 
-        <div className="card" style={{ padding: '0.75rem 1rem', backgroundColor: '#f0fdf4', border: '1px solid #bbf7d0', borderRadius: '12px' }}>
-          <div style={{ fontSize: '10px', color: '#166534', fontWeight: 700 }}>TOTAL REGISTER AUDIT VALUE</div>
-          <div style={{ fontSize: '18px', fontWeight: 900, color: '#16a34a', marginTop: '0.15rem' }}>
+        <div className="rounded-xl border border-green-200 bg-green-50 px-4 py-3 shadow-xs">
+          <div className="text-[10px] font-bold text-green-800">TOTAL REGISTER AUDIT VALUE</div>
+          <div className="mt-0.5 text-lg font-black text-green-600">
             Rs. {totalFilteredAmount.toFixed(2)}
           </div>
         </div>
       </div>
 
       {/* DAILY ACCORDION REGISTER LIST */}
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
+      <div className="flex flex-col gap-3.5">
         {dateGroupedSales.length === 0 ? (
-          <div className="card" style={{ padding: '3rem', textAlign: 'center', color: '#94a3b8', backgroundColor: '#ffffff', borderRadius: '14px' }}>
+          <div className="rounded-[14px] border border-slate-200 bg-white p-12 text-center text-slate-400 shadow-xs">
             No controlled substances sales recorded for this date selection.
           </div>
         ) : (
@@ -260,54 +276,42 @@ export const ControlledSubstancesPage = () => {
             return (
               <div
                 key={group.date}
-                className="card"
-                style={{
-                  backgroundColor: '#ffffff',
-                  border: group.isToday ? '2px solid #0284c7' : '1px solid #cbd5e1',
-                  borderRadius: '14px',
-                  overflow: 'hidden',
-                  padding: 0
-                }}
+                className={`overflow-hidden rounded-[14px] bg-white shadow-xs ${
+                  group.isToday ? 'border-2 border-brand' : 'border border-slate-300'
+                }`}
               >
                 {/* ACCORDION HEADER CARD */}
                 <div
                   onClick={() => toggleDateAccordion(group.date)}
-                  style={{
-                    padding: '0.85rem 1.25rem',
-                    backgroundColor: group.isToday ? '#f0f9ff' : '#f8fafc',
-                    cursor: 'pointer',
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    alignItems: 'center',
-                    borderBottom: isExpanded ? '1px solid #e2e8f0' : 'none',
-                    userSelect: 'none'
-                  }}
+                  className={`flex cursor-pointer select-none items-center justify-between px-5 py-3.5 transition-colors ${
+                    group.isToday ? 'bg-sky-50 hover:bg-sky-100/70' : 'bg-slate-50 hover:bg-slate-100/70'
+                  } ${isExpanded ? 'border-b border-slate-200' : ''}`}
                 >
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
-                    {isExpanded ? <ChevronDown size={18} color="#0284c7" /> : <ChevronRight size={18} color="#64748b" />}
+                  <div className="flex items-center gap-2.5">
+                    {isExpanded ? <ChevronDown size={18} className="text-brand" /> : <ChevronRight size={18} className="text-slate-500" />}
                     <div>
-                      <div style={{ fontWeight: 800, fontSize: '13.5px', color: '#0f172a', display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
+                      <div className="flex items-center gap-2 text-[13.5px] font-extrabold text-slate-900">
                         <span>📅 Date: {group.date}</span>
                         {group.isToday && (
-                          <span style={{ backgroundColor: '#0284c7', color: '#ffffff', fontSize: '9.5px', padding: '0.1rem 0.45rem', borderRadius: '9999px', fontWeight: 800 }}>
+                          <span className="rounded-full bg-brand px-2 py-0.5 text-[9.5px] font-extrabold text-white">
                             TODAY (ACTIVE)
                           </span>
                         )}
                       </div>
-                      <div style={{ fontSize: '11px', color: '#64748b', marginTop: '0.1rem' }}>
+                      <div className="mt-0.5 text-[11px] text-slate-500">
                         {group.items.length} Dispensing Records • {group.totalItemsSold} Tablets Dispensed
                       </div>
                     </div>
                   </div>
 
-                  <div style={{ textAlign: 'right', display: 'flex', alignItems: 'center', gap: '1rem' }}>
+                  <div className="flex items-center gap-4 text-right">
                     <div>
-                      <div style={{ fontSize: '10px', color: '#64748b' }}>Shift Total:</div>
-                      <div style={{ fontSize: '14px', fontWeight: 900, color: '#16a34a' }}>
+                      <div className="text-[10px] text-slate-500">Shift Total:</div>
+                      <div className="text-sm font-black text-green-600">
                         Rs. {group.totalValue.toFixed(2)}
                       </div>
                     </div>
-                    <span style={{ fontSize: '11px', color: '#0284c7', fontWeight: 700 }}>
+                    <span className="text-[11px] font-bold text-brand">
                       {isExpanded ? '▲ Collapse' : '▼ Click to Expand'}
                     </span>
                   </div>
@@ -315,38 +319,46 @@ export const ControlledSubstancesPage = () => {
 
                 {/* EXPANDABLE ITEM TABLE */}
                 {isExpanded && (
-                  <div style={{ padding: '0.75rem 1.25rem' }}>
-                    <div className="table-container">
-                      <table className="table" style={{ fontSize: '11px' }}>
+                  <div className="px-5 py-3">
+                    <div className="w-full overflow-x-auto rounded-2xl border border-slate-200 bg-white">
+                      <table className="w-full border-collapse text-left text-[11px]">
                         <thead>
                           <tr>
-                            <th>Time</th>
-                            <th>Medicine Name</th>
-                            <th>Category Tag</th>
-                            <th>Batch #</th>
-                            <th style={{ textAlign: 'center' }}>Qty Sold</th>
-                            <th>Prescribing Doctor</th>
-                            <th>Patient Name</th>
-                            <th>Dispensed By</th>
-                            <th style={{ textAlign: 'right' }}>Total (Rs.)</th>
+                            <th className="border-b border-slate-200 bg-slate-50 px-4 py-3 text-[11px] font-bold uppercase tracking-wider text-slate-600">Time</th>
+                            <th className="border-b border-slate-200 bg-slate-50 px-4 py-3 text-[11px] font-bold uppercase tracking-wider text-slate-600">Medicine Name</th>
+                            <th className="border-b border-slate-200 bg-slate-50 px-4 py-3 text-[11px] font-bold uppercase tracking-wider text-slate-600">Category Tag</th>
+                            <th className="border-b border-slate-200 bg-slate-50 px-4 py-3 text-[11px] font-bold uppercase tracking-wider text-slate-600">Batch #</th>
+                            <th className="border-b border-slate-200 bg-slate-50 px-4 py-3 text-center text-[11px] font-bold uppercase tracking-wider text-slate-600">Qty Sold</th>
+                            <th className="border-b border-slate-200 bg-slate-50 px-4 py-3 text-[11px] font-bold uppercase tracking-wider text-slate-600">Prescribing Doctor</th>
+                            <th className="border-b border-slate-200 bg-slate-50 px-4 py-3 text-[11px] font-bold uppercase tracking-wider text-slate-600">Patient Name</th>
+                            <th className="border-b border-slate-200 bg-slate-50 px-4 py-3 text-[11px] font-bold uppercase tracking-wider text-slate-600">Dispensed By</th>
+                            <th className="border-b border-slate-200 bg-slate-50 px-4 py-3 text-right text-[11px] font-bold uppercase tracking-wider text-slate-600">Total (Rs.)</th>
                           </tr>
                         </thead>
-                        <tbody>
+                        <tbody className="[&_tr:last-child>td]:border-b-0">
                           {group.items.map((r, rIdx) => (
-                            <tr key={rIdx}>
-                              <td style={{ fontFamily: 'var(--font-mono)', color: '#64748b' }}>{r.time}</td>
-                              <td style={{ fontWeight: 700 }}>{r.brandName}</td>
-                              <td>
-                                <span className={`badge ${r.controlledType === 'Narcotic' ? 'badge-danger' : r.controlledType === 'Steroid' ? 'badge-warning' : 'badge-otc'}`}>
+                            <tr key={rIdx} className="transition-colors hover:bg-slate-50/70">
+                              <td className="border-b border-slate-200 px-4 py-3.5 font-mono text-slate-500">{r.time}</td>
+                              <td className="border-b border-slate-200 px-4 py-3.5 font-bold text-slate-900">{r.brandName}</td>
+                              <td className="border-b border-slate-200 px-4 py-3.5">
+                                <span
+                                  className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase leading-tight tracking-wider ${
+                                    r.controlledType === 'Narcotic'
+                                      ? 'bg-red-50 text-red-500'
+                                      : r.controlledType === 'Steroid'
+                                      ? 'border border-amber-200 bg-amber-50 text-amber-700'
+                                      : 'bg-slate-100 text-slate-700'
+                                  }`}
+                                >
                                   {r.controlledType}
                                 </span>
                               </td>
-                              <td style={{ fontFamily: 'var(--font-mono)' }}>{r.batchNumber}</td>
-                              <td style={{ textAlign: 'center', fontWeight: 700 }}>{r.quantity} {r.unitSelection}s</td>
-                              <td style={{ fontSize: '10.5px' }}>{r.doctorName}</td>
-                              <td style={{ fontWeight: 600 }}>{r.customerName}</td>
-                              <td style={{ fontSize: '10.5px', color: '#0284c7', fontWeight: 600 }}>{r.cashierName}</td>
-                              <td style={{ textAlign: 'right', fontWeight: 800, color: '#16a34a' }}>Rs. {Number(r.total || 0).toFixed(2)}</td>
+                              <td className="border-b border-slate-200 px-4 py-3.5 font-mono text-slate-900">{r.batchNumber}</td>
+                              <td className="border-b border-slate-200 px-4 py-3.5 text-center font-bold text-slate-900">{r.quantity} {r.unitSelection}s</td>
+                              <td className="border-b border-slate-200 px-4 py-3.5 text-[10.5px] text-slate-900">{r.doctorName}</td>
+                              <td className="border-b border-slate-200 px-4 py-3.5 font-semibold text-slate-900">{r.customerName}</td>
+                              <td className="border-b border-slate-200 px-4 py-3.5 text-[10.5px] font-semibold text-brand">{r.cashierName}</td>
+                              <td className="border-b border-slate-200 px-4 py-3.5 text-right font-extrabold text-green-600">Rs. {Number(r.total || 0).toFixed(2)}</td>
                             </tr>
                           ))}
                         </tbody>

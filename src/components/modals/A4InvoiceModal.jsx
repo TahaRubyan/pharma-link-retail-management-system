@@ -1,11 +1,12 @@
 import React from 'react';
 import Modal from '../common/Modal';
 import { useCart } from '../../context/CartContext';
+import { useAuth } from '../../context/AuthContext';
 import { STORE_INFO } from '../../data/mockData';
-import { FileText, Printer, Building2, CheckCircle2 } from 'lucide-react';
+import { FileText, Printer, Building2 } from 'lucide-react';
 
 function numberToWords(num) {
-  const rounded = Math.round(num * 100) / 100;
+  const rounded = Math.round(Number(num || 0) * 100) / 100;
   if (rounded === 0) return 'Zero Rupees Only';
   const a = ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve', 'Thirteen', 'Fourteen', 'Fifteen', 'Sixteen', 'Seventeen', 'Eighteen', 'Nineteen'];
   const b = ['', '', 'Twenty', 'Thirty', 'Forty', 'Fifty', 'Sixty', 'Seventy', 'Eighty', 'Ninety'];
@@ -20,52 +21,62 @@ function numberToWords(num) {
   };
 
   const rupees = Math.floor(rounded);
-  const paise = Math.round((rounded - rupees) * 100);
+  const paisa = Math.round((rounded - rupees) * 100);
   let result = inWords(rupees) + ' Rupees';
-  if (paise > 0) {
-    result += ' and ' + inWords(paise) + ' Paise';
+  if (paisa > 0) {
+    result += ' and ' + inWords(paisa) + ' Paisa';
   }
   return result + ' Only';
 }
 
 export const A4InvoiceModal = () => {
   const { activeModal, closeModal, lastCompletedSale, cart, calculations, rxPatient, addToast } = useCart();
+  const { currentShop, user } = useAuth();
 
   const isOpen = activeModal === 'a4';
 
   React.useEffect(() => {
     if (isOpen) {
       document.body.classList.add('printing-a4');
-      const handleAfterPrint = () => {
-        // print done
-      };
-      window.addEventListener('afterprint', handleAfterPrint);
       return () => {
         document.body.classList.remove('printing-a4');
-        window.removeEventListener('afterprint', handleAfterPrint);
       };
     }
   }, [isOpen]);
 
-  // Use last completed sale if available, otherwise construct preview from active cart
+  const shopName = currentShop?.shopName || STORE_INFO.name || 'Retail Medical Store';
+  const shopAddress = currentShop?.address || STORE_INFO.address || 'Main Commercial Market, Lahore';
+  const shopPhone = currentShop?.phone || STORE_INFO.phone || '0300-1234567';
+  const shopDl = currentShop?.dlNumber || STORE_INFO.dlNumber || 'Form 20/21';
+  const shopNtn = currentShop?.ntn || STORE_INFO.ntn || '';
+
   const sale = lastCompletedSale || {
-    invoiceNo: 'TAX-2026-PREVIEW',
+    invoiceNo: 'PREVIEW-A4-0001',
     date: new Date().toISOString().split('T')[0],
     time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-    cashier: 'Dr. Vikrant Sharma',
-    patient: rxPatient || { name: 'Rajesh Kumar', phone: '+91 98700 12345', doctorName: 'Dr. S. K. Gupta (MD)' },
-    items: cart,
-    subtotal: calculations.subtotal,
-    discountAmount: calculations.discountAmount,
-    taxableAmount: calculations.taxableAmount,
-    gstTotal: calculations.gstTotal,
-    gstBreakdown: calculations.gstBreakdown,
-    grandTotal: calculations.grandTotal,
-    paymentMode: 'Cash'
+    cashierName: user?.name || 'Store Admin',
+    customerName: rxPatient?.name || 'Walk-in Cash Customer',
+    customerPhone: rxPatient?.phone || '-',
+    doctorName: rxPatient?.doctorName || '-',
+    items: cart || [],
+    subtotal: calculations?.subtotal || 0,
+    discount: calculations?.discountAmount || 0,
+    totalTax: 0,
+    netTotal: calculations?.netTotal ?? calculations?.grandTotal ?? 0,
+    paymentMode: 'Cash',
   };
 
+  const subtotal = Number(sale.subtotal ?? sale.grossTotal ?? 0);
+  const discount = Number(sale.discount ?? sale.discountAmount ?? 0);
+  const totalTax = Number(sale.totalTax ?? sale.gstTotal ?? 0);
+  const netTotal = Number(sale.netTotal ?? sale.grandTotal ?? subtotal);
+  const customerName = sale.customerName || sale.patient?.name || 'Walk-in Cash Customer';
+  const customerPhone = sale.customerPhone || sale.patient?.phone || '-';
+  const doctorName = sale.doctorName && sale.doctorName !== '-' ? sale.doctorName : (sale.patient?.doctorName || '-');
+  const cashierName = sale.cashierName || sale.salesPerson || sale.cashier || user?.name || 'Counter Staff';
+
   const handlePrint = () => {
-    addToast('Printing', 'A4 Tax Invoice dispatched to system printer.', 'success');
+    if (addToast) addToast('Printing', 'A4 Invoice dispatched to system printer.', 'success');
     document.body.classList.add('printing-a4');
     setTimeout(() => {
       window.print();
@@ -76,252 +87,170 @@ export const A4InvoiceModal = () => {
     <Modal
       isOpen={isOpen}
       onClose={closeModal}
-      title="A4 Printable GST Tax Invoice (F10)"
-      subtitle="Full page GST compliant retail tax invoice format"
+      title="A4 Printable Retail Invoice (F10)"
+      subtitle="Clean A4 retail pharmacy invoice preview with print / Save as PDF support"
       icon={FileText}
       maxWidth="780px"
     >
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-        {/* A4 Tax Invoice Container */}
+      <div className="flex flex-col gap-4">
         <div
           id="printable-a4-invoice"
-          style={{
-            backgroundColor: '#FFFFFF',
-            border: '1px solid #CBD5E1',
-            borderRadius: 'var(--radius-md)',
-            padding: '1.5rem',
-            fontSize: '0.825rem',
-            lineHeight: 1.5,
-            color: '#0F172A',
-            boxShadow: 'var(--shadow-sm)'
-          }}
+          className="bg-white border border-slate-300 rounded-xl p-6 text-[13px] leading-normal text-slate-900 shadow-xs"
         >
           {/* Header Block */}
-          <div
-            style={{
-              display: 'flex',
-              justifyContent: 'space-between',
-              alignItems: 'flex-start',
-              borderBottom: '2px solid var(--color-primary)',
-              paddingBottom: '0.875rem',
-              marginBottom: '1rem'
-            }}
-          >
+          <div className="flex justify-between items-start border-b-2 border-sky-600 pb-3.5 mb-4">
             <div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                <Building2 color="var(--color-primary)" size={24} />
-                <h3 style={{ color: 'var(--color-primary)', fontWeight: 800, fontSize: '1.2rem', margin: 0 }}>
-                  {STORE_INFO.name}
+              <div className="flex items-center gap-2">
+                <Building2 className="text-sky-600" size={24} />
+                <h3 className="text-sky-600 font-extrabold text-[19px] m-0">
+                  {shopName}
                 </h3>
               </div>
-              <div style={{ fontSize: '0.775rem', color: '#475569', marginTop: '0.2rem' }}>
-                {STORE_INFO.address}
-              </div>
-              <div style={{ fontSize: '0.75rem', color: '#64748B', marginTop: '0.1rem' }}>
-                Phone: {STORE_INFO.phone} | Email: {STORE_INFO.email}
-              </div>
-              <div style={{ fontSize: '0.75rem', fontWeight: 600, color: '#334155', marginTop: '0.2rem' }}>
-                DL Lic No: {STORE_INFO.dlNumber}
+              <div className="text-xs text-slate-600 mt-1">{shopAddress}</div>
+              <div className="text-xs text-slate-500 mt-0.5">Phone: {shopPhone}</div>
+              <div className="text-xs font-semibold text-slate-700 mt-1">
+                Drug License: {shopDl}
+                {shopNtn ? ` | NTN: ${shopNtn}` : ''}
               </div>
             </div>
 
-            <div style={{ textAlign: 'right' }}>
-              <div style={{ backgroundColor: 'var(--color-primary-light)', color: 'var(--color-primary-dark)', padding: '0.25rem 0.75rem', borderRadius: 'var(--radius-sm)', fontWeight: 800, fontSize: '0.9rem', display: 'inline-block' }}>
-                RETAIL TAX INVOICE
+            <div className="text-right">
+              <div className="bg-sky-100 text-sky-700 px-3 py-1 rounded-md font-extrabold text-sm inline-block">
+                RETAIL SALES INVOICE
               </div>
-              <div style={{ fontSize: '0.85rem', fontWeight: 700, marginTop: '0.5rem', color: '#0F172A' }}>
-                Invoice #: {sale.invoiceNo}
+              <div className="text-sm font-bold mt-2 text-slate-900 font-mono">
+                Invoice #: {sale.invoiceNo || sale.id}
               </div>
-              <div style={{ fontSize: '0.75rem', color: '#64748B' }}>
-                GSTIN: <strong>{STORE_INFO.gstin}</strong>
-              </div>
-              <div style={{ fontSize: '0.75rem', color: '#64748B' }}>
-                Date: {sale.date} ({sale.time})
+              <div className="text-xs text-slate-500">
+                Date: {sale.date} {sale.time ? `(${sale.time})` : ''}
               </div>
             </div>
           </div>
 
-          {/* Billed To / Supply Details */}
-          <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns: '1fr 1fr',
-              gap: '1rem',
-              backgroundColor: '#F8FAFC',
-              border: '1px solid #E2E8F0',
-              borderRadius: 'var(--radius-md)',
-              padding: '0.75rem 1rem',
-              fontSize: '0.8rem',
-              marginBottom: '1rem'
-            }}
-          >
+          {/* Customer / Payment Grid */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-slate-50 border border-slate-200 rounded-xl py-3 px-4 text-xs mb-4">
             <div>
-              <div style={{ fontWeight: 700, color: '#334155', borderBottom: '1px solid #CBD5E1', paddingBottom: '0.2rem', marginBottom: '0.35rem' }}>
-                BILLED TO / PATIENT DETAILS
+              <div className="font-bold text-slate-700 border-b border-slate-300 pb-1 mb-1.5 uppercase text-[11px]">
+                Customer / Patient Details
               </div>
-              <div><strong>Name:</strong> {sale.patient?.name || 'Walk-in Cash Patient'}</div>
-              <div><strong>Contact:</strong> {sale.patient?.phone || '-'}</div>
-              {sale.patient?.doctorName && sale.patient.doctorName !== '-' && (
-                <div><strong>Prescribing Dr:</strong> {sale.patient.doctorName}</div>
+              <div><strong>Name:</strong> {customerName}</div>
+              <div><strong>Contact:</strong> {customerPhone}</div>
+              {doctorName && doctorName !== '-' && (
+                <div><strong>Prescribing Dr:</strong> {doctorName}</div>
               )}
             </div>
 
             <div>
-              <div style={{ fontWeight: 700, color: '#334155', borderBottom: '1px solid #CBD5E1', paddingBottom: '0.2rem', marginBottom: '0.35rem' }}>
-                SUPPLY & PAYMENT DETAILS
+              <div className="font-bold text-slate-700 border-b border-slate-300 pb-1 mb-1.5 uppercase text-[11px]">
+                Payment &amp; Counter Details
               </div>
-              <div><strong>Place of Supply:</strong> Maharashtra (27)</div>
               <div><strong>Payment Mode:</strong> {sale.paymentMode || 'Cash'}</div>
-              <div><strong>Pharmacist in Charge:</strong> {STORE_INFO.pharmacistInCharge}</div>
+              <div><strong>Cashier:</strong> {cashierName}</div>
+              <div><strong>Status:</strong> {sale.paymentStatus || 'PAID'}</div>
             </div>
           </div>
 
           {/* Itemized Products Table */}
-          <table className="table" style={{ fontSize: '0.75rem', marginBottom: '1rem' }}>
+          <table className="table text-xs mb-4">
             <thead>
-              <tr style={{ backgroundColor: '#F1F5F9' }}>
-                <th style={{ width: '30px' }}>#</th>
-                <th>Item Description</th>
-                <th>HSN</th>
-                <th>Batch</th>
-                <th>Exp Date</th>
-                <th style={{ textAlign: 'center' }}>Qty</th>
-                <th style={{ textAlign: 'right' }}>MRP</th>
-                <th style={{ textAlign: 'center' }}>GST %</th>
-                <th style={{ textAlign: 'right' }}>Taxable Amt</th>
-                <th style={{ textAlign: 'right' }}>Line Total</th>
+              <tr className="bg-slate-100">
+                <th className="w-[34px]">#</th>
+                <th>Medicine Description</th>
+                <th>Batch #</th>
+                <th>Expiry</th>
+                <th>Unit</th>
+                <th className="text-center">Qty</th>
+                <th className="text-right">Rate (Rs.)</th>
+                <th className="text-right">Total (Rs.)</th>
               </tr>
             </thead>
             <tbody>
               {sale.items && sale.items.length > 0 ? (
                 sale.items.map((item, idx) => {
-                  const lineTotal = item.mrp * item.quantity;
-                  const rate = item.gstPercentage || 12;
-                  const lineTaxable = lineTotal / (1 + rate / 100);
+                  const qty = Number(item.qty ?? item.quantity ?? 1);
+                  const rate = Number(item.unitPrice ?? item.price ?? item.boxPrice ?? item.mrp ?? 0);
+                  const lineTotal = Number(item.netTotal ?? item.total ?? rate * qty);
                   return (
                     <tr key={idx}>
                       <td>{idx + 1}</td>
                       <td>
-                        <div style={{ fontWeight: 600, color: '#0F172A' }}>{item.name}</div>
-                        <div style={{ fontSize: '0.675rem', color: '#64748B' }}>{item.genericName}</div>
+                        <div className="font-semibold text-slate-900">{item.name || item.brandName}</div>
+                        {(item.formula || item.genericFormula) && (
+                          <div className="text-[10.5px] text-slate-500">{item.formula || item.genericFormula}</div>
+                        )}
                       </td>
-                      <td>{item.hsnCode || '3004'}</td>
-                      <td>{item.batchNumber}</td>
-                      <td>{item.expiryDate}</td>
-                      <td style={{ textAlign: 'center', fontWeight: 600 }}>{item.quantity}</td>
-                      <td style={{ textAlign: 'right' }}>₹{Number(item.mrp).toFixed(2)}</td>
-                      <td style={{ textAlign: 'center' }}>{rate}%</td>
-                      <td style={{ textAlign: 'right' }}>₹{lineTaxable.toFixed(2)}</td>
-                      <td style={{ textAlign: 'right', fontWeight: 700 }}>₹{lineTotal.toFixed(2)}</td>
+                      <td className="font-mono text-[11px]">{item.batchNo || item.batchNumber || '-'}</td>
+                      <td className="text-[11px]">{item.expiryDate || '-'}</td>
+                      <td className="text-[11px]">{item.unitSelection || item.unitType || 'Box'}</td>
+                      <td className="text-center font-semibold">{qty}</td>
+                      <td className="text-right">Rs. {rate.toFixed(2)}</td>
+                      <td className="text-right font-bold">Rs. {lineTotal.toFixed(2)}</td>
                     </tr>
                   );
                 })
               ) : (
                 <tr>
-                  <td colSpan={10} style={{ textAlign: 'center', color: '#94A3B8', padding: '1rem' }}>
-                    No items in invoice
+                  <td colSpan={8} className="text-center text-slate-400 p-4">
+                    No items in invoice preview
                   </td>
                 </tr>
               )}
             </tbody>
           </table>
 
-          {/* GST Breakdown Table & Totals Grid */}
-          <div style={{ display: 'grid', gridTemplateColumns: '1.4fr 1fr', gap: '1rem', marginBottom: '1rem' }}>
-            {/* HSN-wise GST Breakdown */}
-            <div style={{ border: '1px solid #E2E8F0', borderRadius: 'var(--radius-md)', padding: '0.6rem' }}>
-              <div style={{ fontSize: '0.75rem', fontWeight: 700, marginBottom: '0.35rem', color: '#334155' }}>
-                HSN / GST Tax Summary
+          {/* Financial Summary */}
+          <div className="flex justify-end mb-4">
+            <div className="w-full sm:w-[300px] bg-slate-50 border border-slate-200 rounded-xl p-3.5 flex flex-col gap-1.5 text-xs">
+              <div className="flex justify-between">
+                <span className="text-slate-600">Gross Subtotal:</span>
+                <span className="font-semibold">Rs. {subtotal.toFixed(2)}</span>
               </div>
-              <table style={{ width: '100%', fontSize: '0.7rem', borderCollapse: 'collapse' }}>
-                <thead>
-                  <tr style={{ borderBottom: '1px solid #CBD5E1', textAlign: 'left', color: '#64748B' }}>
-                    <th>Rate</th>
-                    <th>Taxable Value</th>
-                    <th>CGST</th>
-                    <th>SGST</th>
-                    <th style={{ textAlign: 'right' }}>Total Tax</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {['5%', '12%', '18%'].map((rateKey) => {
-                    const data = sale.gstBreakdown?.[rateKey] || { taxable: 0, cgst: 0, sgst: 0, total: 0 };
-                    if (data.taxable <= 0) return null;
-                    return (
-                      <tr key={rateKey} style={{ borderBottom: '1px dotted #E2E8F0' }}>
-                        <td style={{ fontWeight: 600 }}>{rateKey}</td>
-                        <td>₹{data.taxable.toFixed(2)}</td>
-                        <td>₹{data.cgst.toFixed(2)}</td>
-                        <td>₹{data.sgst.toFixed(2)}</td>
-                        <td style={{ textAlign: 'right', fontWeight: 600 }}>₹{data.total.toFixed(2)}</td>
-                      </tr>
-                    );
-                  })}
-                  <tr style={{ fontWeight: 700, borderTop: '1px solid #94A3B8' }}>
-                    <td>Total</td>
-                    <td>₹{Number(sale.taxableAmount || 0).toFixed(2)}</td>
-                    <td>₹{(Number(sale.gstTotal || 0) / 2).toFixed(2)}</td>
-                    <td>₹{(Number(sale.gstTotal || 0) / 2).toFixed(2)}</td>
-                    <td style={{ textAlign: 'right' }}>₹{Number(sale.gstTotal || 0).toFixed(2)}</td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-
-            {/* Invoice Financial Summary */}
-            <div style={{ backgroundColor: '#F8FAFC', border: '1px solid #E2E8F0', borderRadius: 'var(--radius-md)', padding: '0.75rem', display: 'flex', flexDirection: 'column', gap: '0.35rem', fontSize: '0.775rem' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                <span>Subtotal (Gross MRP):</span>
-                <span>₹{Number(sale.subtotal || 0).toFixed(2)}</span>
-              </div>
-              {sale.discountAmount > 0 && (
-                <div style={{ display: 'flex', justifyContent: 'space-between', color: '#D97706' }}>
-                  <span>Discount:</span>
-                  <span>-₹{Number(sale.discountAmount).toFixed(2)}</span>
+              {discount > 0 && (
+                <div className="flex justify-between text-amber-700">
+                  <span>Discount Allowed:</span>
+                  <span className="font-semibold">- Rs. {discount.toFixed(2)}</span>
                 </div>
               )}
-              <div style={{ display: 'flex', justifyContent: 'space-between', color: '#475569' }}>
-                <span>Total Taxable Base:</span>
-                <span>₹{Number(sale.taxableAmount || 0).toFixed(2)}</span>
-              </div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', color: '#475569' }}>
-                <span>Total GST (CGST + SGST):</span>
-                <span>₹{Number(sale.gstTotal || 0).toFixed(2)}</span>
-              </div>
-              <div style={{ borderTop: '2px solid var(--color-primary)', paddingTop: '0.4rem', marginTop: '0.2rem', display: 'flex', justifyContent: 'space-between', fontWeight: 800, fontSize: '0.95rem', color: 'var(--color-primary-dark)' }}>
-                <span>GRAND TOTAL:</span>
-                <span>₹{Number(sale.grandTotal || 0).toFixed(2)}</span>
+              {totalTax > 0 && (
+                <div className="flex justify-between text-slate-600">
+                  <span>Taxes Included:</span>
+                  <span className="font-semibold">Rs. {totalTax.toFixed(2)}</span>
+                </div>
+              )}
+              <div className="border-t-2 border-sky-600 pt-1.5 mt-1 flex justify-between font-extrabold text-[15px] text-sky-700">
+                <span>NET TOTAL:</span>
+                <span>Rs. {netTotal.toFixed(2)}</span>
               </div>
             </div>
           </div>
 
           {/* Amount in Words */}
-          <div style={{ backgroundColor: '#F0F9FF', border: '1px solid #BAE6FD', borderRadius: 'var(--radius-sm)', padding: '0.5rem 0.75rem', fontSize: '0.75rem', fontWeight: 600, color: '#0369A1', marginBottom: '1rem' }}>
-            Amount in Words: <em>{numberToWords(sale.grandTotal || 0)}</em>
+          <div className="bg-sky-50 border border-sky-200 rounded-md py-2 px-3 text-xs font-semibold text-sky-700 mb-4">
+            Amount in Words: <em>{numberToWords(netTotal)}</em>
           </div>
 
           {/* Terms & Authorized Signatory Block */}
-          <div style={{ display: 'grid', gridTemplateColumns: '1.2fr 1fr', gap: '1rem', borderTop: '1px solid #E2E8F0', paddingTop: '0.75rem', fontSize: '0.7rem', color: '#64748B' }}>
+          <div className="grid grid-cols-1 sm:grid-cols-[1.2fr_1fr] gap-4 border-t border-slate-200 pt-3 text-[11px] text-slate-500">
             <div>
-              <div style={{ fontWeight: 700, color: '#334155', marginBottom: '0.2rem' }}>Terms & Conditions:</div>
-              <ol style={{ paddingLeft: '1rem', margin: 0, lineHeight: 1.3 }}>
-                <li>Goods once sold will not be taken back without original tax invoice.</li>
-                <li>Prescription drugs dispensed strictly per registered medical practitioner advice.</li>
-                <li>Storage: Store in a cool & dry place.</li>
+              <div className="font-bold text-slate-700 mb-1">Terms &amp; Conditions:</div>
+              <ol className="pl-4 m-0 leading-snug list-decimal">
+                <li>Please verify medicines and batch expiry at the counter before leaving.</li>
+                <li>Returns or exchanges require the original invoice receipt.</li>
+                <li>Store medicines in a cool, dry place away from children.</li>
               </ol>
             </div>
 
-            <div style={{ textAlign: 'right', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', height: '70px' }}>
-              <div style={{ fontWeight: 700, color: '#334155' }}>For {STORE_INFO.name}</div>
-              <div style={{ fontStyle: 'italic', borderTop: '1px dashed #CBD5E1', paddingTop: '0.25rem', color: '#475569' }}>
-                Authorized Registered Pharmacist Signatory
+            <div className="text-right flex flex-col justify-between h-[68px]">
+              <div className="font-bold text-slate-700">For {shopName}</div>
+              <div className="italic border-t border-dashed border-slate-300 pt-1 text-slate-600">
+                Authorized Pharmacist / Cashier Signatory
               </div>
             </div>
           </div>
         </div>
 
         {/* Modal Buttons */}
-        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.5rem' }}>
+        <div className="flex justify-end gap-2 no-print print:hidden">
           <button type="button" className="btn btn-outline" onClick={closeModal}>
             Close (Esc)
           </button>

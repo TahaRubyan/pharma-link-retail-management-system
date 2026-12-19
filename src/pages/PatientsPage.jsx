@@ -71,64 +71,63 @@ export const PatientsPage = ({ onNavigate }) => {
   };
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem', fontFamily: 'var(--font-sans)' }}>
+    <div className="flex flex-col gap-5 font-sans">
       {/* Page Header */}
-      <div className="flex-between">
+      <div className="flex items-center justify-between flex-wrap gap-3">
         <div>
-          <h2 className="page-title" style={{ fontSize: '20px', fontWeight: 800, color: '#0f172a' }}>
+          <h2 className="text-xl font-extrabold text-slate-900 m-0">
             Patient & Prescription Registry
           </h2>
-          <p className="subtext" style={{ marginTop: '0.15rem' }}>
+          <p className="mt-0.5 text-xs text-slate-500">
             Patient master directory, chronic condition profiles, prescription history & Govt stipend claim invoices
           </p>
         </div>
 
         <button
           onClick={() => setIsNewPatientOpen(true)}
-          className="btn btn-primary"
-          style={{ borderRadius: '12px', fontSize: '12px', backgroundColor: '#0284c7', padding: '0.55rem 1rem', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '0.4rem' }}
+          className="inline-flex items-center justify-center gap-1.5 rounded-xl text-xs bg-sky-600 hover:bg-sky-700 text-white px-4 py-2 font-bold shadow-xs cursor-pointer transition-colors"
         >
           <Plus size={15} /> Add New Patient Record
         </button>
       </div>
 
       {/* Search Toolbar */}
-      <div className="card" style={{ padding: '0.85rem 1.25rem', backgroundColor: '#ffffff', border: '1px solid #e2e8f0', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem' }}>
-        <div style={{ position: 'relative', width: '380px' }}>
-          <Search size={15} style={{ position: 'absolute', left: '0.75rem', top: '50%', transform: 'translateY(-50%)', color: '#0284c7' }} />
+      <div className="px-5 py-3.5 bg-white border border-slate-200 rounded-2xl shadow-xs flex justify-between items-center flex-wrap gap-3">
+        <div className="relative w-full sm:w-[380px]">
+          <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-sky-600 pointer-events-none" />
           <input
             type="text"
             placeholder="Search Patient Name, CNIC, Phone, Doctor, Address..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            style={{ width: '100%', padding: '0.5rem 0.75rem 0.5rem 2.3rem', borderRadius: '10px', border: '1px solid #cbd5e1', fontSize: '12px', outline: 'none' }}
+            className="w-full py-2 pr-3 pl-9 rounded-[10px] border border-slate-300 text-xs text-slate-900 placeholder:text-slate-400 outline-none focus:border-sky-600 focus:ring-2 focus:ring-sky-600/15 transition-all"
           />
         </div>
 
-        <div style={{ fontSize: '12px', color: '#64748b', fontWeight: 600 }}>
-          Registered Patients: <strong style={{ color: '#0f172a' }}>{filteredPatients.length}</strong>
+        <div className="text-xs text-slate-500 font-semibold">
+          Registered Patients: <strong className="text-slate-900">{filteredPatients.length}</strong>
         </div>
       </div>
 
       {/* Patient Cards Grid */}
-      <div className="grid-3">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
         {filteredPatients.map((p, idx) => (
-          <div key={p.id || idx} className="card card-hover" style={{ borderRadius: '18px', padding: '1.25rem', backgroundColor: '#ffffff', border: '1px solid #e2e8f0', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: '0.85rem' }}>
+          <div key={p.id || idx} className="rounded-[18px] p-5 bg-white border border-slate-200 shadow-xs hover:border-sky-300 hover:shadow-md transition-all flex flex-col justify-between gap-3.5">
             <div>
-              <div className="flex-between" style={{ marginBottom: '0.65rem' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
-                  <div style={{ width: '38px', height: '38px', borderRadius: '50%', backgroundColor: '#f0f9ff', color: '#0284c7', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, fontSize: '13px', border: '1px solid #bae6fd' }}>
+              <div className="flex items-center justify-between gap-2 mb-2.5">
+                <div className="flex items-center gap-2.5">
+                  <div className="w-[38px] h-[38px] rounded-full bg-sky-50 text-sky-600 flex items-center justify-center font-extrabold text-[13px] border border-sky-200 shrink-0">
                     {p.name ? p.name.substring(0, 2).toUpperCase() : 'PT'}
                   </div>
                   <div>
-                    <h3 style={{ fontSize: '14px', fontWeight: 800, color: '#0f172a', margin: 0 }}>{p.name}</h3>
-                    <div style={{ fontSize: '11px', color: '#64748b', fontFamily: 'var(--font-mono)' }}>{p.cnic || 'CNIC: 35201-1234567-1'}</div>
+                    <h3 className="text-sm font-extrabold text-slate-900 m-0">{p.name}</h3>
+                    <div className="text-[11px] text-slate-500 font-mono">{p.cnic || 'CNIC: 35201-1234567-1'}</div>
                   </div>
                 </div>
 
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+                <div className="flex items-center gap-1.5">
                   {p.govtEmployee && (
-                    <span className="badge badge-success" style={{ fontSize: '10px' }}>
+                    <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold leading-tight uppercase tracking-wider bg-emerald-50 text-emerald-700">
                       Govt Stipend
                     </span>
                   )}
@@ -136,16 +135,14 @@ export const PatientsPage = ({ onNavigate }) => {
                     type="button"
                     onClick={() => handleDeletePatient(p)}
                     title="Delete Patient Record"
-                    style={{ background: 'none', border: 'none', color: '#94a3b8', cursor: 'pointer', padding: '0.3rem', borderRadius: '6px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
-                    onMouseEnter={(e) => (e.currentTarget.style.color = '#ef4444')}
-                    onMouseLeave={(e) => (e.currentTarget.style.color = '#94a3b8')}
+                    className="bg-transparent border-none text-slate-400 hover:text-red-500 hover:bg-red-50 cursor-pointer p-1.5 rounded-md flex items-center justify-center transition-colors"
                   >
                     <Trash2 size={16} />
                   </button>
                 </div>
               </div>
 
-              <div style={{ fontSize: '11px', color: '#475569', backgroundColor: '#f8fafc', padding: '0.65rem 0.85rem', borderRadius: '10px', border: '1px solid #e2e8f0', display: 'flex', flexDirection: 'column', gap: '0.3rem', marginBottom: '0.5rem' }}>
+              <div className="text-[11px] text-slate-600 bg-slate-50 px-3.5 py-2.5 rounded-[10px] border border-slate-200 flex flex-col gap-1 mb-2">
                 <div><strong>Phone:</strong> {p.phone || '0300-1234567'}</div>
                 <div><strong>Doctor:</strong> {p.doctorName || 'Dr. Aamir Khan (PMC-45812)'}</div>
                 <div><strong>Active Rx:</strong> {p.activeMedication || 'Panadol 500mg, Risek 20mg'}</div>
@@ -154,20 +151,18 @@ export const PatientsPage = ({ onNavigate }) => {
             </div>
 
             {/* 3 ACTIONS: PRESCRIPTION HISTORY, GOVT CLAIM INVOICE, SERVE IN POS */}
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.35rem' }}>
+            <div className="flex flex-col gap-1.5">
+              <div className="grid grid-cols-2 gap-1.5">
                 <button
                   onClick={() => setSelectedPatientForRx(p)}
-                  className="btn btn-outline"
-                  style={{ fontSize: '11px', padding: '0.35rem 0.5rem', borderRadius: '8px', color: '#0284c7', borderColor: '#bae6fd', fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.25rem' }}
+                  className="text-[11px] px-2 py-1.5 rounded-lg bg-white hover:bg-sky-50 text-sky-600 border border-sky-200 font-bold flex items-center justify-center gap-1 cursor-pointer transition-colors"
                 >
                   <FileText size={12} /> Prescriptions
                 </button>
 
                 <button
                   onClick={() => handleOpenGovtClaim(p)}
-                  className="btn btn-outline"
-                  style={{ fontSize: '11px', padding: '0.35rem 0.5rem', borderRadius: '8px', color: '#047857', borderColor: '#a7f3d0', fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.25rem' }}
+                  className="text-[11px] px-2 py-1.5 rounded-lg bg-white hover:bg-emerald-50 text-emerald-700 border border-emerald-200 font-bold flex items-center justify-center gap-1 cursor-pointer transition-colors"
                 >
                   <FileCheck size={12} /> Govt Claim
                 </button>
@@ -175,8 +170,7 @@ export const PatientsPage = ({ onNavigate }) => {
 
               <button
                 onClick={() => handleServeInPos(p)}
-                className="btn btn-primary"
-                style={{ width: '100%', borderRadius: '8px', fontSize: '11px', backgroundColor: '#0284c7', fontWeight: 700, padding: '0.45rem' }}
+                className="w-full rounded-lg text-[11px] bg-sky-600 hover:bg-sky-700 text-white font-bold py-2 flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
               >
                 <ShoppingCart size={13} /> Serve Patient in POS
               </button>

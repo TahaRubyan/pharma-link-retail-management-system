@@ -38,85 +38,36 @@ export const Modal = ({
 
   return (
     <div
+      role="dialog"
+      aria-modal="true"
       onClick={handleBackdropClick}
-      style={{
-        position: 'fixed',
-        top: 0,
-        left: 0,
-        right: 0,
-        bottom: 0,
-        backgroundColor: 'rgba(15, 23, 42, 0.65)',
-        backdropFilter: 'blur(4px)',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        zIndex: 1000,
-        padding: '1rem'
-      }}
+      className="modal-overlay fixed inset-0 z-[1000] flex items-center justify-center bg-slate-900/65 backdrop-blur-xs p-4"
     >
       <div
-        className="card"
-        style={{
-          width: '100%',
-          maxWidth,
-          maxHeight: '92vh',
-          display: 'flex',
-          flexDirection: 'column',
-          padding: '1.5rem',
-          boxShadow: 'var(--shadow-xl)',
-          animation: 'fadeIn 200ms ease-out'
-        }}
+        className="w-full max-h-[92vh] flex flex-col bg-white border border-slate-200 rounded-2xl p-6 shadow-2xl"
+        style={{ maxWidth }}
         onClick={(e) => e.stopPropagation()}
       >
         {/* Modal Header */}
         {(title || showCloseButton) && (
-          <div
-            className="flex-between"
-            style={{
-              paddingBottom: '1rem',
-              borderBottom: '1px solid var(--color-border)',
-              marginBottom: '1rem'
-            }}
-          >
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+          <div className="flex items-center justify-between pb-4 border-b border-slate-200 mb-4">
+            <div className="flex items-center gap-3">
               {Icon && (
-                <div
-                  style={{
-                    backgroundColor: 'var(--color-primary-light)',
-                    color: 'var(--color-primary)',
-                    padding: '0.5rem',
-                    borderRadius: 'var(--radius-md)',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center'
-                  }}
-                >
+                <div className="bg-sky-50 text-sky-600 p-2 rounded-lg flex items-center justify-center">
                   <Icon size={20} />
                 </div>
               )}
               <div>
-                {title && <h3 style={{ fontSize: '1.125rem', fontWeight: 700, color: 'var(--color-text-main)' }}>{title}</h3>}
-                {subtitle && <p style={{ fontSize: '0.8rem', color: 'var(--color-text-muted)', marginTop: '0.15rem' }}>{subtitle}</p>}
+                {title && <h3 className="text-lg font-bold text-slate-900">{title}</h3>}
+                {subtitle && <p className="text-xs text-slate-500 mt-0.5">{subtitle}</p>}
               </div>
             </div>
             {showCloseButton && (
               <button
                 onClick={onClose}
                 aria-label="Close modal"
-                style={{
-                  background: 'none',
-                  border: 'none',
-                  cursor: 'pointer',
-                  color: 'var(--color-text-muted)',
-                  padding: '0.35rem',
-                  borderRadius: 'var(--radius-md)',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  transition: 'background-color var(--transition-fast)'
-                }}
-                onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = 'var(--color-surface-hover)')}
-                onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = 'transparent')}
+                title="Close modal"
+                className="bg-transparent border-0 cursor-pointer text-slate-500 hover:bg-slate-100 hover:text-slate-900 p-1.5 rounded-lg flex items-center justify-center transition-colors"
               >
                 <X size={20} />
               </button>
@@ -125,7 +76,7 @@ export const Modal = ({
         )}
 
         {/* Modal Content Body */}
-        <div style={{ flex: 1, overflowY: 'auto' }}>{children}</div>
+        <div className="flex-1 overflow-y-auto">{children}</div>
       </div>
     </div>
   );

@@ -1,14 +1,14 @@
 import React, { useState, useMemo } from 'react';
-import { 
-  Truck, 
-  Plus, 
-  RotateCcw, 
-  DollarSign, 
-  FileText, 
-  Search, 
-  Phone, 
+import {
+  Truck,
+  Plus,
+  RotateCcw,
+  DollarSign,
+  FileText,
+  Search,
+  Phone,
   CheckCircle,
-  AlertCircle
+  AlertCircle,
 } from 'lucide-react';
 import { useSupplier } from '../context/SupplierContext';
 import { useAuth } from '../context/AuthContext';
@@ -55,16 +55,16 @@ export const SuppliersPage = () => {
   const netPayableDebt = suppliers.reduce((sum, s) => sum + Number(s.outstandingDebt || s.pendingBalance || 0), 0);
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem', fontFamily: 'var(--font-sans)' }}>
+    <div className="flex flex-col gap-5 font-sans">
       {/* TOP HEADER & ACTION BUTTONS */}
-      <div className="card" style={{ padding: '0.85rem 1.25rem', backgroundColor: '#0284c7', color: '#ffffff', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.75rem' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
-          <Truck size={22} color="#ffffff" />
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-brand px-5 py-3.5 text-white shadow-xs">
+        <div className="flex items-center gap-2.5">
+          <Truck size={22} className="shrink-0 text-white" />
           <div>
-            <h3 style={{ fontSize: '16px', fontWeight: 800, margin: 0 }}>
+            <h3 className="m-0 text-base font-extrabold">
               {isRetail ? 'Retail Pharmacy Supplier Directory & Shelf Inward POs' : 'Pakistan Supplier Directory & Stock Inward Orders'}
             </h3>
-            <p style={{ fontSize: '11px', margin: 0, opacity: 0.9 }}>
+            <p className="m-0 text-[11px] opacity-90">
               {isRetail
                 ? 'Manage pharmaceutical distributors, packaging conversion (Strips/Tabs), shelf stocking & inward invoices'
                 : 'Distributor company directory, license verification, ledger statements & inward PO shipments'}
@@ -72,12 +72,11 @@ export const SuppliersPage = () => {
           </div>
         </div>
 
-        <div style={{ display: 'flex', gap: '0.5rem' }}>
+        <div className="flex gap-2">
           {!isRetail && (
             <button
               onClick={() => setIsRTVOpen(true)}
-              className="btn btn-outline"
-              style={{ backgroundColor: '#dc2626', color: '#ffffff', border: 'none', borderRadius: '10px', fontSize: '12px', fontWeight: 700 }}
+              className="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-[10px] border-0 bg-red-600 px-4 py-2 text-xs font-bold text-white shadow-xs transition-colors hover:bg-red-700"
             >
               <RotateCcw size={14} /> Return Stock (RTV Debit Note)
             </button>
@@ -85,8 +84,7 @@ export const SuppliersPage = () => {
 
           <button
             onClick={() => (isRetail ? setIsRetailPOOpen(true) : setIsNewPOOpen(true))}
-            className="btn btn-outline"
-            style={{ backgroundColor: '#ffffff', color: '#0284c7', border: 'none', borderRadius: '10px', fontSize: '12px', fontWeight: 700 }}
+            className="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-[10px] border-0 bg-white px-4 py-2 text-xs font-bold text-brand shadow-xs transition-colors hover:bg-sky-50"
           >
             <Plus size={14} /> {isRetail ? '+ Inward Shelf Stock (Retail PO)' : '+ New Purchase Order'}
           </button>
@@ -94,114 +92,119 @@ export const SuppliersPage = () => {
       </div>
 
       {/* 3 KPI CARDS */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '0.75rem' }}>
-        <div className="card" style={{ padding: '0.85rem', backgroundColor: '#ffffff', border: '1px solid #e2e8f0' }}>
-          <div style={{ fontSize: '10px', color: '#64748b', fontWeight: 700 }}>REGISTERED PHARMA DISTRIBUTORS</div>
-          <div style={{ fontSize: '18px', fontWeight: 800, color: '#0f172a', marginTop: '0.2rem' }}>
+      <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
+        <div className="rounded-2xl border border-slate-200 bg-white p-3.5 shadow-xs">
+          <div className="text-[10px] font-bold text-slate-500">REGISTERED PHARMA DISTRIBUTORS</div>
+          <div className="mt-1 text-lg font-extrabold text-slate-900">
             {suppliers.length} Companies
           </div>
         </div>
 
-        <div className="card" style={{ padding: '0.85rem', backgroundColor: '#fff1f2', border: '1px solid #fecdd3' }}>
-          <div style={{ fontSize: '10px', color: '#be123c', fontWeight: 700 }}>DISTRIBUTORS WITH OUTSTANDING DEBT</div>
-          <div style={{ fontSize: '18px', fontWeight: 800, color: '#be123c', marginTop: '0.2rem' }}>
+        <div className="rounded-2xl border border-rose-200 bg-rose-50 p-3.5 shadow-xs">
+          <div className="text-[10px] font-bold text-rose-700">DISTRIBUTORS WITH OUTSTANDING DEBT</div>
+          <div className="mt-1 text-lg font-extrabold text-rose-700">
             {debtOwingCount} Distributors Owing Debt
           </div>
         </div>
 
-        <div className="card" style={{ padding: '0.85rem', backgroundColor: '#eff6ff', border: '1px solid #bfdbfe' }}>
-          <div style={{ fontSize: '10px', color: '#1d4ed8', fontWeight: 700 }}>NET PAYABLE VENDOR BALANCE</div>
-          <div style={{ fontSize: '18px', fontWeight: 800, color: '#1d4ed8', marginTop: '0.2rem' }}>
+        <div className="rounded-2xl border border-blue-200 bg-blue-50 p-3.5 shadow-xs">
+          <div className="text-[10px] font-bold text-blue-700">NET PAYABLE VENDOR BALANCE</div>
+          <div className="mt-1 text-lg font-extrabold text-blue-700">
             Rs. {netPayableDebt.toLocaleString('en-PK', { minimumFractionDigits: 2 })}
           </div>
         </div>
       </div>
 
       {/* SUPPLIER DIRECTORY TABLE */}
-      <div className="card" style={{ padding: '1.25rem', backgroundColor: '#ffffff', border: '1px solid #e2e8f0' }}>
-        <div className="flex-between" style={{ marginBottom: '1rem', flexWrap: 'wrap', gap: '0.5rem' }}>
-          <div style={{ fontSize: '13px', fontWeight: 800, color: '#0f172a' }}>
+      <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+          <div className="text-[13px] font-extrabold text-slate-900">
             Pharma Distributor Directory ({suppliers.length} Companies)
           </div>
 
-          <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
-            <div style={{ position: 'relative', width: '220px' }}>
-              <Search size={13} style={{ position: 'absolute', left: '0.65rem', top: '50%', transform: 'translateY(-50%)', color: '#9ca3af' }} />
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="relative w-[220px]">
+              <Search size={13} className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-400" />
               <input
                 type="text"
                 placeholder="Search supplier, city..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                style={{ width: '100%', padding: '0.35rem 0.65rem 0.35rem 2rem', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '11px', outline: 'none' }}
+                className="w-full rounded-lg border border-slate-300 py-1.5 pl-8 pr-2.5 text-[11px] outline-none transition-colors focus:border-brand focus:ring-2 focus:ring-brand/15"
               />
             </div>
 
             <button
               onClick={() => setActiveFilter('ALL')}
-              className={`btn ${activeFilter === 'ALL' ? 'btn-primary' : 'btn-outline'}`}
-              style={{ fontSize: '11px', padding: '0.35rem 0.65rem', borderRadius: '8px' }}
+              className={`inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-[11px] font-semibold transition-colors ${
+                activeFilter === 'ALL'
+                  ? 'border-transparent bg-gray-900 text-white shadow-xs hover:bg-gray-800'
+                  : 'border-slate-200 bg-white text-slate-900 hover:bg-slate-50'
+              }`}
             >
               All Companies ({suppliers.length})
             </button>
             <button
               onClick={() => setActiveFilter('DEBT_ONLY')}
-              className={`btn ${activeFilter === 'DEBT_ONLY' ? 'btn-primary' : 'btn-outline'}`}
-              style={{ fontSize: '11px', padding: '0.35rem 0.65rem', borderRadius: '8px', backgroundColor: activeFilter === 'DEBT_ONLY' ? '#dc2626' : 'transparent', color: activeFilter === 'DEBT_ONLY' ? '#ffffff' : '#dc2626', borderColor: '#fca5a5' }}
+              className={`inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-red-300 px-2.5 py-1.5 text-[11px] font-semibold transition-colors ${
+                activeFilter === 'DEBT_ONLY'
+                  ? 'bg-red-600 text-white shadow-xs hover:bg-red-700'
+                  : 'bg-transparent text-red-600 hover:bg-red-50'
+              }`}
             >
               Debt Owing Only ({debtOwingCount})
             </button>
           </div>
         </div>
 
-        <div className="table-container" style={{ marginBottom: '1.5rem' }}>
-          <table className="table" style={{ fontSize: '11px' }}>
+        <div className="mb-6 w-full overflow-x-auto rounded-2xl border border-slate-200 bg-white">
+          <table className="w-full border-collapse text-left text-[11px]">
             <thead>
               <tr>
-                <th>Distributor / Company Name</th>
-                <th>Contact Phone</th>
-                <th>GSTIN / License #</th>
-                <th>City</th>
-                <th style={{ textAlign: 'center' }}>Total Orders</th>
-                <th style={{ textAlign: 'right' }}>Outstanding Debt</th>
-                <th style={{ textAlign: 'center' }}>Company Actions</th>
+                <th className="border-b border-slate-200 bg-slate-50 px-4 py-3 text-[11px] font-bold uppercase tracking-wider text-slate-600">Distributor / Company Name</th>
+                <th className="border-b border-slate-200 bg-slate-50 px-4 py-3 text-[11px] font-bold uppercase tracking-wider text-slate-600">Contact Phone</th>
+                <th className="border-b border-slate-200 bg-slate-50 px-4 py-3 text-[11px] font-bold uppercase tracking-wider text-slate-600">GSTIN / License #</th>
+                <th className="border-b border-slate-200 bg-slate-50 px-4 py-3 text-[11px] font-bold uppercase tracking-wider text-slate-600">City</th>
+                <th className="border-b border-slate-200 bg-slate-50 px-4 py-3 text-center text-[11px] font-bold uppercase tracking-wider text-slate-600">Total Orders</th>
+                <th className="border-b border-slate-200 bg-slate-50 px-4 py-3 text-right text-[11px] font-bold uppercase tracking-wider text-slate-600">Outstanding Debt</th>
+                <th className="border-b border-slate-200 bg-slate-50 px-4 py-3 text-center text-[11px] font-bold uppercase tracking-wider text-slate-600">Company Actions</th>
               </tr>
             </thead>
-            <tbody>
+            <tbody className="[&_tr:last-child>td]:border-b-0">
               {filteredSuppliers.map((s, idx) => {
                 const debt = Number(s.outstandingDebt || s.pendingBalance || 0);
 
                 return (
-                  <tr key={s.id || idx}>
-                    <td style={{ fontWeight: 700 }}>{s.name || s.companyName}</td>
-                    <td style={{ fontFamily: 'var(--font-mono)' }}>{s.phone}</td>
-                    <td>{s.gstin || s.licenseNo || 'PK-1234567-8'}</td>
-                    <td>{s.city}</td>
-                    <td style={{ textAlign: 'center' }}>
-                      <span className="badge badge-otc">{s.totalOrders || 0} Orders</span>
+                  <tr key={s.id || idx} className="transition-colors hover:bg-slate-50/70">
+                    <td className="border-b border-slate-200 px-4 py-3.5 font-bold text-slate-900">{s.name || s.companyName}</td>
+                    <td className="border-b border-slate-200 px-4 py-3.5 font-mono text-slate-900">{s.phone}</td>
+                    <td className="border-b border-slate-200 px-4 py-3.5 text-slate-900">{s.gstin || s.licenseNo || 'PK-1234567-8'}</td>
+                    <td className="border-b border-slate-200 px-4 py-3.5 text-slate-900">{s.city}</td>
+                    <td className="border-b border-slate-200 px-4 py-3.5 text-center">
+                      <span className="inline-flex items-center rounded-full bg-slate-100 px-2.5 py-0.5 text-[10px] font-bold uppercase leading-tight tracking-wider text-slate-700">
+                        {s.totalOrders || 0} Orders
+                      </span>
                     </td>
-                    <td style={{ textAlign: 'right', fontWeight: 700, color: debt > 0 ? '#dc2626' : '#16a34a' }}>
+                    <td className={`border-b border-slate-200 px-4 py-3.5 text-right font-bold ${debt > 0 ? 'text-red-600' : 'text-green-600'}`}>
                       Rs. {debt.toLocaleString('en-PK', { minimumFractionDigits: 2 })}
                     </td>
-                    <td style={{ textAlign: 'center' }}>
-                      <div style={{ display: 'flex', gap: '0.35rem', justifyContent: 'center' }}>
+                    <td className="border-b border-slate-200 px-4 py-3.5 text-center">
+                      <div className="flex justify-center gap-1.5">
                         <button
                           onClick={() => setSelectedSupplierForLedger(s)}
-                          className="btn btn-outline"
-                          style={{ fontSize: '10px', padding: '0.2rem 0.5rem' }}
+                          className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-slate-200 bg-white px-2 py-1 text-[10px] font-semibold text-slate-900 transition-colors hover:bg-slate-50"
                         >
                           <FileText size={11} /> View Ledger
                         </button>
                         <button
                           onClick={() => (isRetail ? setIsRetailPOOpen(true) : setIsNewPOOpen(true))}
-                          className="btn btn-outline"
-                          style={{ fontSize: '10px', padding: '0.2rem 0.4rem', color: '#0284c7' }}
+                          className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-slate-200 bg-white px-2 py-1 text-[10px] font-semibold text-brand transition-colors hover:bg-sky-50"
                         >
                           + Inward PO
                         </button>
                         <button
                           onClick={() => setSelectedSupplierForPay(s)}
-                          className="btn btn-primary"
-                          style={{ fontSize: '10px', padding: '0.2rem 0.45rem', backgroundColor: '#16a34a' }}
+                          className="inline-flex cursor-pointer items-center gap-1 rounded-lg border-0 bg-green-600 px-2 py-1 text-[10px] font-semibold text-white shadow-xs transition-colors hover:bg-green-700"
                         >
                           $ Pay
                         </button>
@@ -216,58 +219,49 @@ export const SuppliersPage = () => {
 
         {/* INWARD STOCK PURCHASE ORDERS TABLE */}
         <div>
-          <div style={{ fontSize: '13px', fontWeight: 800, color: '#0f172a', marginBottom: '0.65rem' }}>
+          <div className="mb-2.5 text-[13px] font-extrabold text-slate-900">
             Inward Stock Purchase Orders ({purchaseOrders.length})
           </div>
 
-          <div className="table-container">
-            <table className="table" style={{ fontSize: '11px' }}>
+          <div className="w-full overflow-x-auto rounded-2xl border border-slate-200 bg-white">
+            <table className="w-full border-collapse text-left text-[11px]">
               <thead>
                 <tr>
-                  <th>PO Reference #</th>
-                  <th>Distributor / Supplier</th>
-                  <th>Date</th>
-                  <th>Item Lines</th>
-                  <th style={{ textAlign: 'right' }}>Total Cost</th>
-                  <th style={{ textAlign: 'center' }}>Payment Status</th>
-                  <th style={{ textAlign: 'center' }}>Stock Status</th>
-                  <th style={{ textAlign: 'center' }}>Invoice Voucher</th>
+                  <th className="border-b border-slate-200 bg-slate-50 px-4 py-3 text-[11px] font-bold uppercase tracking-wider text-slate-600">PO Reference #</th>
+                  <th className="border-b border-slate-200 bg-slate-50 px-4 py-3 text-[11px] font-bold uppercase tracking-wider text-slate-600">Distributor / Supplier</th>
+                  <th className="border-b border-slate-200 bg-slate-50 px-4 py-3 text-[11px] font-bold uppercase tracking-wider text-slate-600">Date</th>
+                  <th className="border-b border-slate-200 bg-slate-50 px-4 py-3 text-[11px] font-bold uppercase tracking-wider text-slate-600">Item Lines</th>
+                  <th className="border-b border-slate-200 bg-slate-50 px-4 py-3 text-right text-[11px] font-bold uppercase tracking-wider text-slate-600">Total Cost</th>
+                  <th className="border-b border-slate-200 bg-slate-50 px-4 py-3 text-center text-[11px] font-bold uppercase tracking-wider text-slate-600">Payment Status</th>
+                  <th className="border-b border-slate-200 bg-slate-50 px-4 py-3 text-center text-[11px] font-bold uppercase tracking-wider text-slate-600">Stock Status</th>
+                  <th className="border-b border-slate-200 bg-slate-50 px-4 py-3 text-center text-[11px] font-bold uppercase tracking-wider text-slate-600">Invoice Voucher</th>
                 </tr>
               </thead>
-              <tbody>
+              <tbody className="[&_tr:last-child>td]:border-b-0">
                 {purchaseOrders.map((po, idx) => (
-                  <tr key={idx}>
-                    <td style={{ fontWeight: 700, fontFamily: 'var(--font-mono)', color: '#0284c7' }}>{po.poNumber || po.poReference}</td>
-                    <td style={{ fontWeight: 600 }}>{po.distributor || po.supplierName}</td>
-                    <td>{po.date}</td>
-                    <td>{po.itemLines || `${po.itemName} (${po.boxesReceived} Boxes)`}</td>
-                    <td style={{ textAlign: 'right', fontWeight: 700 }}>
+                  <tr key={idx} className="transition-colors hover:bg-slate-50/70">
+                    <td className="border-b border-slate-200 px-4 py-3.5 font-mono font-bold text-brand">{po.poNumber || po.poReference}</td>
+                    <td className="border-b border-slate-200 px-4 py-3.5 font-semibold text-slate-900">{po.distributor || po.supplierName}</td>
+                    <td className="border-b border-slate-200 px-4 py-3.5 text-slate-900">{po.date}</td>
+                    <td className="border-b border-slate-200 px-4 py-3.5 text-slate-900">{po.itemLines || `${po.itemName} (${po.boxesReceived} Boxes)`}</td>
+                    <td className="border-b border-slate-200 px-4 py-3.5 text-right font-bold text-slate-900">
                       Rs. {Number(po.totalAmount || 96000).toLocaleString('en-PK', { minimumFractionDigits: 2 })}
                     </td>
-                    <td style={{ textAlign: 'center' }}>
-                      <span className="badge badge-success">{po.paymentStatus || 'PAID IN FULL'}</span>
+                    <td className="border-b border-slate-200 px-4 py-3.5 text-center">
+                      <span className="inline-flex items-center rounded-full bg-emerald-50 px-2.5 py-0.5 text-[10px] font-bold uppercase leading-tight tracking-wider text-emerald-700">
+                        {po.paymentStatus || 'PAID IN FULL'}
+                      </span>
                     </td>
-                    <td style={{ textAlign: 'center' }}>
-                      <span className="badge badge-otc">{po.stockStatus || 'Stock Received'}</span>
+                    <td className="border-b border-slate-200 px-4 py-3.5 text-center">
+                      <span className="inline-flex items-center rounded-full bg-slate-100 px-2.5 py-0.5 text-[10px] font-bold uppercase leading-tight tracking-wider text-slate-700">
+                        {po.stockStatus || 'Stock Received'}
+                      </span>
                     </td>
-                    <td style={{ textAlign: 'center' }}>
+                    <td className="border-b border-slate-200 px-4 py-3.5 text-center">
                       <button
                         type="button"
                         onClick={() => setSelectedPOForInvoice(po)}
-                        className="btn btn-outline"
-                        style={{
-                          fontSize: '10px',
-                          padding: '0.25rem 0.55rem',
-                          borderRadius: '6px',
-                          color: '#0284c7',
-                          borderColor: '#bae6fd',
-                          backgroundColor: '#f0f9ff',
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: '0.3rem',
-                          fontWeight: 700,
-                          cursor: 'pointer'
-                        }}
+                        className="inline-flex cursor-pointer items-center gap-1 rounded-md border border-sky-200 bg-sky-50 px-2.5 py-1 text-[10px] font-bold text-brand transition-colors hover:bg-sky-100"
                         title="View & Print Inward PO Invoice"
                       >
                         <FileText size={11} /> PO Invoice

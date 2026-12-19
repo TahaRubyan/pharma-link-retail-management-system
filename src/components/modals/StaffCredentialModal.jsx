@@ -87,44 +87,20 @@ export const StaffCredentialModal = ({ isOpen, staff, onSave, onClose }) => {
   };
 
   return (
-    <div 
-      style={{ 
-        position: 'fixed', 
-        inset: 0, 
-        backgroundColor: 'rgba(15, 23, 42, 0.5)', 
-        backdropFilter: 'blur(4px)', 
-        display: 'flex', 
-        alignItems: 'center', 
-        justifyContent: 'center', 
-        zIndex: 1000, 
-        fontFamily: 'var(--font-sans)',
-        padding: '1rem' 
-      }}
-    >
-      <div 
-        className="card" 
-        style={{ 
-          width: '100%', 
-          maxWidth: '520px', 
-          padding: '1.75rem', 
-          backgroundColor: '#ffffff', 
-          borderRadius: '16px', 
-          boxShadow: '0 20px 40px -15px rgba(15, 23, 42, 0.3)', 
-          border: '1px solid #e2e8f0' 
-        }}
-      >
+    <div className="modal-overlay fixed inset-0 z-[1000] flex items-center justify-center bg-slate-900/55 p-4 font-sans backdrop-blur-xs">
+      <div className="w-full max-w-[520px] rounded-2xl border border-slate-200 bg-white p-7 shadow-2xl">
         {/* Header */}
-        <div className="flex-between" style={{ borderBottom: '1px solid #f1f5f9', paddingBottom: '0.85rem', marginBottom: '1.25rem' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-            <div style={{ width: '36px', height: '36px', borderRadius: '10px', backgroundColor: '#e0f2fe', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-              <KeyRound size={18} color="#0284c7" />
+        <div className="mb-5 flex items-center justify-between border-b border-slate-100 pb-3.5">
+          <div className="flex items-center gap-2">
+            <div className="flex h-9 w-9 items-center justify-center rounded-[10px] bg-sky-100 text-sky-600">
+              <KeyRound size={18} />
             </div>
             <div>
-              <h3 className="section-title" style={{ fontSize: '16px', margin: 0, color: '#0f172a' }}>
+              <h3 className="m-0 text-base font-bold text-slate-900">
                 Manage Staff Credentials & Access
               </h3>
-              <p className="subtext" style={{ margin: 0, fontSize: '11px' }}>
-                Employee ID: <strong style={{ fontFamily: 'var(--font-mono)' }}>{staff.id}</strong>
+              <p className="m-0 text-[11px] text-slate-500">
+                Employee ID: <strong className="font-mono text-slate-700">{staff.id}</strong>
               </p>
             </div>
           </div>
@@ -132,7 +108,8 @@ export const StaffCredentialModal = ({ isOpen, staff, onSave, onClose }) => {
           <button 
             type="button" 
             onClick={onClose} 
-            style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#64748b' }}
+            aria-label="Close modal"
+            className="rounded-lg p-1 text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-700"
           >
             <X size={18} />
           </button>
@@ -140,24 +117,24 @@ export const StaffCredentialModal = ({ isOpen, staff, onSave, onClose }) => {
 
         {/* Error / Success Notifications */}
         {errorMsg && (
-          <div style={{ backgroundColor: '#fef2f2', border: '1px solid #fecaca', borderRadius: '8px', padding: '0.65rem 0.85rem', marginBottom: '1rem', display: 'flex', alignItems: 'center', gap: '0.4rem', fontSize: '11.5px', color: '#dc2626' }}>
+          <div className="mb-4 flex items-center gap-1.5 rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5 text-[11.5px] text-red-600">
             <AlertCircle size={14} />
             <span>{errorMsg}</span>
           </div>
         )}
 
         {successMsg && (
-          <div style={{ backgroundColor: '#f0fdf4', border: '1px solid #bbf7d0', borderRadius: '8px', padding: '0.65rem 0.85rem', marginBottom: '1rem', display: 'flex', alignItems: 'center', gap: '0.4rem', fontSize: '11.5px', color: '#16a34a' }}>
+          <div className="mb-4 flex items-center gap-1.5 rounded-lg border border-green-200 bg-green-50 px-3.5 py-2.5 text-[11.5px] text-green-600">
             <CheckCircle2 size={14} />
             <span>{successMsg}</span>
           </div>
         )}
 
         {/* Edit Form */}
-        <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+        <form onSubmit={handleSubmit} className="flex flex-col gap-4">
           {/* Full Name */}
           <div>
-            <label className="subtext" style={{ fontWeight: 700, display: 'block', marginBottom: '0.25rem', color: '#334155' }}>
+            <label className="mb-1 block text-xs font-bold text-slate-700">
               Staff Full Name *
             </label>
             <input
@@ -166,91 +143,58 @@ export const StaffCredentialModal = ({ isOpen, staff, onSave, onClose }) => {
               onChange={(e) => setName(e.target.value)}
               placeholder="e.g. Hassan Raza"
               required
-              style={{
-                width: '100%',
-                padding: '0.55rem 0.75rem',
-                borderRadius: '8px',
-                border: '1px solid #cbd5e1',
-                fontSize: '12.5px',
-                outline: 'none'
-              }}
+              className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-[12.5px] text-slate-900 outline-none focus:border-sky-600 focus:ring-2 focus:ring-sky-500/20"
             />
           </div>
 
           {/* Username */}
           <div>
-            <label className="subtext" style={{ fontWeight: 700, display: 'block', marginBottom: '0.25rem', color: '#334155' }}>
+            <label className="mb-1 block text-xs font-bold text-slate-700">
               System Login Username *
             </label>
-            <div style={{ position: 'relative' }}>
+            <div className="relative">
               <input
                 type="text"
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
                 placeholder="e.g. wholesale.cashier"
                 required
-                style={{
-                  width: '100%',
-                  padding: '0.55rem 0.75rem 0.55rem 2.2rem',
-                  borderRadius: '8px',
-                  border: '1px solid #cbd5e1',
-                  fontSize: '12.5px',
-                  fontFamily: 'var(--font-mono)',
-                  outline: 'none'
-                }}
+                className="w-full rounded-lg border border-slate-300 bg-white py-2 pr-3 pl-9 font-mono text-[12.5px] text-slate-900 outline-none focus:border-sky-600 focus:ring-2 focus:ring-sky-500/20"
               />
-              <User size={15} color="#94a3b8" style={{ position: 'absolute', left: '0.75rem', top: '50%', transform: 'translateY(-50%)' }} />
+              <User size={15} className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-slate-400" />
             </div>
-            <div style={{ fontSize: '10px', color: '#64748b', marginTop: '0.2rem' }}>
+            <div className="mt-1 text-[10px] text-slate-500">
               This username is used at login. Characters will be converted to lowercase.
             </div>
           </div>
 
           {/* Reset Password / PIN */}
           <div>
-            <div className="flex-between" style={{ marginBottom: '0.25rem' }}>
-              <label className="subtext" style={{ fontWeight: 700, color: '#334155' }}>
+            <div className="mb-1 flex items-center justify-between">
+              <label className="text-xs font-bold text-slate-700">
                 Password / Security PIN *
               </label>
-              <span style={{ fontSize: '10.5px', color: '#0284c7', fontWeight: 600 }}>
+              <span className="text-[10.5px] font-semibold text-sky-600">
                 Min 4 characters
               </span>
             </div>
 
-            <div style={{ position: 'relative' }}>
+            <div className="relative">
               <input
                 type={showPassword ? 'text' : 'password'}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="Enter new password or 4-digit PIN"
                 required
-                style={{
-                  width: '100%',
-                  padding: '0.55rem 2.4rem 0.55rem 2.2rem',
-                  borderRadius: '8px',
-                  border: '1px solid #cbd5e1',
-                  fontSize: '12.5px',
-                  fontFamily: showPassword ? 'var(--font-mono)' : 'inherit',
-                  outline: 'none'
-                }}
+                className={`w-full rounded-lg border border-slate-300 bg-white py-2 pr-10 pl-9 text-[12.5px] text-slate-900 outline-none focus:border-sky-600 focus:ring-2 focus:ring-sky-500/20 ${showPassword ? 'font-mono' : 'font-sans'}`}
               />
-              <Lock size={15} color="#94a3b8" style={{ position: 'absolute', left: '0.75rem', top: '50%', transform: 'translateY(-50%)' }} />
+              <Lock size={15} className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-slate-400" />
               
               <button
                 type="button"
                 onClick={() => setShowPassword(!showPassword)}
-                style={{
-                  position: 'absolute',
-                  right: '0.75rem',
-                  top: '50%',
-                  transform: 'translateY(-50%)',
-                  background: 'none',
-                  border: 'none',
-                  cursor: 'pointer',
-                  color: '#64748b',
-                  display: 'flex',
-                  alignItems: 'center'
-                }}
+                aria-label={showPassword ? 'Hide password' : 'Show password'}
+                className="absolute top-1/2 right-3 flex -translate-y-1/2 items-center text-slate-500 transition-colors hover:text-slate-700"
               >
                 {showPassword ? <EyeOff size={15} /> : <Eye size={15} />}
               </button>
@@ -258,23 +202,15 @@ export const StaffCredentialModal = ({ isOpen, staff, onSave, onClose }) => {
           </div>
 
           {/* Role & Account Status in 2 Columns */}
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
+          <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="subtext" style={{ fontWeight: 700, display: 'block', marginBottom: '0.25rem', color: '#334155' }}>
+              <label className="mb-1 block text-xs font-bold text-slate-700">
                 Assigned Role
               </label>
               <select
                 value={role}
                 onChange={(e) => setRole(e.target.value)}
-                style={{
-                  width: '100%',
-                  padding: '0.5rem 0.75rem',
-                  borderRadius: '8px',
-                  border: '1px solid #cbd5e1',
-                  fontSize: '12px',
-                  outline: 'none',
-                  backgroundColor: '#ffffff'
-                }}
+                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 outline-none focus:border-sky-600 focus:ring-2 focus:ring-sky-500/20"
               >
                 <option value="Cashier">Cashier (POS & Billing)</option>
                 <option value="Admin">Admin (Full Access)</option>
@@ -284,21 +220,13 @@ export const StaffCredentialModal = ({ isOpen, staff, onSave, onClose }) => {
             </div>
 
             <div>
-              <label className="subtext" style={{ fontWeight: 700, display: 'block', marginBottom: '0.25rem', color: '#334155' }}>
+              <label className="mb-1 block text-xs font-bold text-slate-700">
                 Account Status
               </label>
               <select
                 value={status}
                 onChange={(e) => setStatus(e.target.value)}
-                style={{
-                  width: '100%',
-                  padding: '0.5rem 0.75rem',
-                  borderRadius: '8px',
-                  border: '1px solid #cbd5e1',
-                  fontSize: '12px',
-                  outline: 'none',
-                  backgroundColor: '#ffffff'
-                }}
+                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 outline-none focus:border-sky-600 focus:ring-2 focus:ring-sky-500/20"
               >
                 <option value="Active">Active (Allowed to Log in)</option>
                 <option value="Suspended">Suspended (Locked Out)</option>
@@ -307,19 +235,17 @@ export const StaffCredentialModal = ({ isOpen, staff, onSave, onClose }) => {
           </div>
 
           {/* Action Buttons */}
-          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.5rem', marginTop: '0.5rem', paddingTop: '0.85rem', borderTop: '1px solid #f1f5f9' }}>
+          <div className="mt-2 flex justify-end gap-2 border-t border-slate-100 pt-3.5">
             <button
               type="button"
               onClick={onClose}
-              className="btn btn-outline"
-              style={{ fontSize: '12px', padding: '0.5rem 1rem', borderRadius: '8px' }}
+              className="inline-flex items-center justify-center rounded-lg border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-900 transition-colors hover:bg-slate-50"
             >
               Cancel
             </button>
             <button
               type="submit"
-              className="btn btn-primary"
-              style={{ fontSize: '12px', padding: '0.5rem 1.25rem', borderRadius: '8px', backgroundColor: '#0284c7', display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-sky-600 px-5 py-2 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-sky-700"
             >
               <CheckCircle2 size={14} /> Save Credentials
             </button>

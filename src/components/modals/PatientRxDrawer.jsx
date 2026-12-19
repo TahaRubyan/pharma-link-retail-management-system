@@ -88,90 +88,49 @@ export const PatientRxDrawer = () => {
       icon={ShieldAlert}
       maxWidth="600px"
     >
-      <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+      <form onSubmit={handleSubmit} className="flex flex-col gap-5">
         {/* Compliance Warning Banner */}
-        <div
-          style={{
-            backgroundColor: '#FEE2E2',
-            border: '1px solid #FCA5A5',
-            borderRadius: 'var(--radius-md)',
-            padding: '0.875rem',
-            display: 'flex',
-            alignItems: 'flex-start',
-            gap: '0.75rem'
-          }}
-        >
-          <ShieldAlert color="#991B1B" size={22} style={{ flexShrink: 0, marginTop: '2px' }} />
-          <div style={{ fontSize: '0.8rem', color: '#7F1D1D', lineHeight: 1.4 }}>
-            <strong>Schedule H / H1 Drug Regulatory Notice:</strong> Under Drugs & Cosmetics Rules, Schedule H drugs can only be sold against a valid prescription from a Registered Medical Practitioner.
+        <div className="flex items-start gap-3 rounded-xl border border-red-300 bg-red-100 p-3.5">
+          <ShieldAlert size={22} className="mt-0.5 shrink-0 text-red-800" />
+          <div className="text-[13px] leading-snug text-red-900">
+            <strong>Schedule H / H1 Drug Regulatory Notice:</strong> Under Drugs &amp; Cosmetics Rules, Schedule H drugs can only be sold against a valid prescription from a Registered Medical Practitioner.
           </div>
         </div>
 
         {/* Existing Patient Quick Search */}
-        {/* Existing Patient Quick Search */}
-        <div style={{ position: 'relative' }}>
-          <label style={{ fontSize: '0.85rem', fontWeight: 700, color: 'var(--color-text-main)', marginBottom: '0.35rem', display: 'block' }}>
+        <div className="relative">
+          <label className="mb-1.5 block text-[13.5px] font-bold text-slate-900">
             🔍 Search Existing Patient Directory
           </label>
-          <div style={{ position: 'relative' }}>
-            <Search size={16} style={{ position: 'absolute', left: '0.75rem', top: '50%', transform: 'translateY(-50%)', color: '#0284c7' }} />
+          <div className="relative">
+            <Search size={16} className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-sky-600" />
             <input
               type="text"
               placeholder="Type Patient Name or Mobile No to auto-fill..."
               value={searchQuery}
               onChange={(e) => handleSearch(e.target.value)}
-              style={{
-                width: '100%',
-                padding: '0.6rem 0.75rem 0.6rem 2.25rem',
-                borderRadius: 'var(--radius-md)',
-                border: '1px solid var(--color-border)',
-                fontSize: '0.875rem'
-              }}
+              className="w-full rounded-xl border border-slate-300 py-2.5 pr-3 pl-9 text-sm text-slate-900 outline-none focus:border-sky-600"
             />
           </div>
 
           {/* Autocomplete Search Dropdown */}
           {searchResults.length > 0 && (
-            <div
-              style={{
-                position: 'absolute',
-                top: '100%',
-                left: 0,
-                right: 0,
-                backgroundColor: '#FFFFFF',
-                border: '1px solid #cbd5e1',
-                borderRadius: '12px',
-                boxShadow: '0 10px 25px -5px rgba(0,0,0,0.15)',
-                zIndex: 10,
-                maxHeight: '180px',
-                overflowY: 'auto',
-                marginTop: '4px'
-              }}
-            >
+            <div className="absolute top-full right-0 left-0 z-10 mt-1 max-h-[180px] overflow-y-auto rounded-xl border border-slate-300 bg-white shadow-xl">
               {searchResults.map((patient) => (
                 <div
                   key={patient.id}
                   onClick={() => handleSelectPatient(patient)}
-                  style={{
-                    padding: '0.65rem 0.875rem',
-                    borderBottom: '1px solid #F1F5F9',
-                    cursor: 'pointer',
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    alignItems: 'center'
-                  }}
-                  onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = '#f0f9ff')}
-                  onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = 'transparent')}
+                  className="flex cursor-pointer items-center justify-between border-b border-slate-100 px-3.5 py-2.5 transition-colors last:border-b-0 hover:bg-sky-50"
                 >
                   <div>
-                    <div style={{ fontWeight: 700, fontSize: '0.85rem', color: '#0f172a' }}>
+                    <div className="text-[13.5px] font-bold text-slate-900">
                       👤 {patient.name} ({patient.phone || 'No Phone'})
                     </div>
-                    <div style={{ fontSize: '0.75rem', color: '#64748b' }}>
+                    <div className="text-xs text-slate-500">
                       Dr: {patient.doctorName || 'N/A'} {patient.cnic ? `• CNIC: ${patient.cnic}` : ''}
                     </div>
                   </div>
-                  <UserCheck size={16} color="#0284c7" />
+                  <UserCheck size={16} className="text-sky-600" />
                 </div>
               ))}
             </div>
@@ -180,18 +139,18 @@ export const PatientRxDrawer = () => {
 
         {/* Selected Patient Banner */}
         {formData.name && (
-          <div style={{ backgroundColor: '#ecfdf5', border: '1px solid #a7f3d0', padding: '0.65rem 0.85rem', borderRadius: '10px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <span style={{ fontSize: '12px', color: '#065f46', fontWeight: 700 }}>
-              Active Patient: <strong style={{ color: '#047857' }}>{formData.name}</strong> ({formData.phone})
+          <div className="flex items-center justify-between rounded-[10px] border border-emerald-200 bg-emerald-50 px-3.5 py-2.5">
+            <span className="text-xs font-bold text-emerald-800">
+              Active Patient: <strong className="text-emerald-700">{formData.name}</strong> ({formData.phone})
             </span>
-            <span style={{ fontSize: '11px', color: '#047857' }}>✓ Details Loaded</span>
+            <span className="text-[11px] font-semibold text-emerald-700">✓ Details Loaded</span>
           </div>
         )}
 
         {/* Patient Details Form Fields */}
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div>
-            <label style={{ fontSize: '0.825rem', fontWeight: 600, color: 'var(--color-text-main)', marginBottom: '0.3rem', display: 'block' }}>
+            <label className="mb-1 block text-[13px] font-semibold text-slate-900">
               Patient Full Name *
             </label>
             <input
@@ -200,18 +159,12 @@ export const PatientRxDrawer = () => {
               placeholder="e.g. Rajesh Kumar"
               value={formData.name}
               onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-              style={{
-                width: '100%',
-                padding: '0.55rem 0.75rem',
-                borderRadius: 'var(--radius-md)',
-                border: '1px solid var(--color-border)',
-                fontSize: '0.875rem'
-              }}
+              className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900 outline-none focus:border-sky-600"
             />
           </div>
 
           <div>
-            <label style={{ fontSize: '0.825rem', fontWeight: 600, color: 'var(--color-text-main)', marginBottom: '0.3rem', display: 'block' }}>
+            <label className="mb-1 block text-[13px] font-semibold text-slate-900">
               Patient Phone Number *
             </label>
             <input
@@ -220,18 +173,12 @@ export const PatientRxDrawer = () => {
               placeholder="+91 98765 43210"
               value={formData.phone}
               onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-              style={{
-                width: '100%',
-                padding: '0.55rem 0.75rem',
-                borderRadius: 'var(--radius-md)',
-                border: '1px solid var(--color-border)',
-                fontSize: '0.875rem'
-              }}
+              className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900 outline-none focus:border-sky-600"
             />
           </div>
 
           <div>
-            <label style={{ fontSize: '0.825rem', fontWeight: 600, color: 'var(--color-text-main)', marginBottom: '0.3rem', display: 'block' }}>
+            <label className="mb-1 block text-[13px] font-semibold text-slate-900">
               Prescribing Doctor Name *
             </label>
             <input
@@ -240,18 +187,12 @@ export const PatientRxDrawer = () => {
               placeholder="e.g. Dr. S. K. Gupta (MD)"
               value={formData.doctorName}
               onChange={(e) => setFormData({ ...formData, doctorName: e.target.value })}
-              style={{
-                width: '100%',
-                padding: '0.55rem 0.75rem',
-                borderRadius: 'var(--radius-md)',
-                border: '1px solid var(--color-border)',
-                fontSize: '0.875rem'
-              }}
+              className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900 outline-none focus:border-sky-600"
             />
           </div>
 
           <div>
-            <label style={{ fontSize: '0.825rem', fontWeight: 600, color: 'var(--color-text-main)', marginBottom: '0.3rem', display: 'block' }}>
+            <label className="mb-1 block text-[13px] font-semibold text-slate-900">
               Doctor Reg No / Council
             </label>
             <input
@@ -259,49 +200,31 @@ export const PatientRxDrawer = () => {
               placeholder="e.g. MMC-48921"
               value={formData.doctorRegNo}
               onChange={(e) => setFormData({ ...formData, doctorRegNo: e.target.value })}
-              style={{
-                width: '100%',
-                padding: '0.55rem 0.75rem',
-                borderRadius: 'var(--radius-md)',
-                border: '1px solid var(--color-border)',
-                fontSize: '0.875rem'
-              }}
+              className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900 outline-none focus:border-sky-600"
             />
           </div>
 
           <div>
-            <label style={{ fontSize: '0.825rem', fontWeight: 600, color: 'var(--color-text-main)', marginBottom: '0.3rem', display: 'block' }}>
+            <label className="mb-1 block text-[13px] font-semibold text-slate-900">
               Prescription Date
             </label>
             <input
               type="date"
               value={formData.rxDate}
               onChange={(e) => setFormData({ ...formData, rxDate: e.target.value })}
-              style={{
-                width: '100%',
-                padding: '0.55rem 0.75rem',
-                borderRadius: 'var(--radius-md)',
-                border: '1px solid var(--color-border)',
-                fontSize: '0.875rem'
-              }}
+              className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900 outline-none focus:border-sky-600"
             />
           </div>
 
           <div>
-            <label style={{ fontSize: '0.825rem', fontWeight: 600, color: 'var(--color-text-main)', marginBottom: '0.3rem', display: 'block' }}>
-              Gender & Age
+            <label className="mb-1 block text-[13px] font-semibold text-slate-900">
+              Gender &amp; Age
             </label>
-            <div style={{ display: 'flex', gap: '0.5rem' }}>
+            <div className="flex gap-2">
               <select
                 value={formData.gender}
                 onChange={(e) => setFormData({ ...formData, gender: e.target.value })}
-                style={{
-                  flex: 1,
-                  padding: '0.55rem',
-                  borderRadius: 'var(--radius-md)',
-                  border: '1px solid var(--color-border)',
-                  fontSize: '0.85rem'
-                }}
+                className="flex-1 rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-[13.5px] text-slate-900 outline-none focus:border-sky-600"
               >
                 <option value="Male">Male</option>
                 <option value="Female">Female</option>
@@ -312,20 +235,14 @@ export const PatientRxDrawer = () => {
                 placeholder="Age"
                 value={formData.age}
                 onChange={(e) => setFormData({ ...formData, age: e.target.value })}
-                style={{
-                  width: '80px',
-                  padding: '0.55rem',
-                  borderRadius: 'var(--radius-md)',
-                  border: '1px solid var(--color-border)',
-                  fontSize: '0.85rem'
-                }}
+                className="w-20 rounded-xl border border-slate-300 px-2.5 py-2 text-[13.5px] text-slate-900 outline-none focus:border-sky-600"
               />
             </div>
           </div>
         </div>
 
         {/* Modal Action Buttons */}
-        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.75rem', marginTop: '0.5rem' }}>
+        <div className="mt-2 flex justify-end gap-3">
           <button type="button" className="btn btn-outline" onClick={closeModal}>
             Cancel
           </button>

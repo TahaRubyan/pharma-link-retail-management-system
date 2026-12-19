@@ -3,6 +3,10 @@ test/
 *.test.js
 test-results/
 
+# Local docs & sample sheets (not required for production build)
+documentation/
+excel sample/
+
 # Temporary / Scratch files
 scratch/
 

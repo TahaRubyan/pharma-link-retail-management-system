@@ -1,26 +1,26 @@
 import React, { useState, useMemo, useEffect } from 'react';
-import { 
-  TrendingUp, 
-  DollarSign, 
-  Calendar, 
-  FileText, 
-  Printer, 
-  ShieldCheck, 
-  Search, 
-  CheckCircle, 
-  Eye, 
-  Activity, 
-  Package, 
-  Layers, 
-  Percent, 
-  ArrowUpRight, 
-  ArrowDownRight, 
-  Truck, 
-  ChevronDown, 
+import {
+  TrendingUp,
+  DollarSign,
+  Calendar,
+  FileText,
+  Printer,
+  ShieldCheck,
+  Search,
+  CheckCircle,
+  Eye,
+  Activity,
+  Package,
+  Layers,
+  Percent,
+  ArrowUpRight,
+  ArrowDownRight,
+  Truck,
+  ChevronDown,
   ChevronRight,
   ClipboardList,
   BarChart3,
-  UserCheck
+  UserCheck,
 } from 'lucide-react';
 import { useSales } from '../context/SalesContext';
 import { useInventory } from '../context/InventoryContext';
@@ -123,7 +123,7 @@ export const AnalyticsPage = () => {
   const toggleDateAccordion = (dateKey) => {
     setExpandedDates((prev) => ({
       ...prev,
-      [dateKey]: !prev[dateKey]
+      [dateKey]: !prev[dateKey],
     }));
   };
 
@@ -160,7 +160,7 @@ export const AnalyticsPage = () => {
         const batchNo = item.batchNo || item.batchNumber || item.batch || 'B26-BATCH-01';
         const qty = Number(item.qty || item.quantity || 1);
         const unitPrice = Number(item.boxPrice || item.price || item.unitPrice || 0);
-        const total = Number(item.total !== undefined ? item.total : (qty * unitPrice));
+        const total = Number(item.total !== undefined ? item.total : qty * unitPrice);
 
         logs.push({
           id: `${invoiceNo}-${itemIdx}`,
@@ -173,7 +173,7 @@ export const AnalyticsPage = () => {
           batchNo,
           qty,
           unitPrice,
-          total
+          total,
         });
       });
     });
@@ -230,7 +230,7 @@ export const AnalyticsPage = () => {
         };
 
         const qty = Number(item.qty || item.quantity || 1);
-        const lineTot = Number(item.total || (qty * (item.price || item.boxPrice || 10)));
+        const lineTot = Number(item.total || qty * (item.price || item.boxPrice || 10));
         existing.totalTabsSold += qty;
         existing.totalRevenue += lineTot;
         if (isCredit) {
@@ -261,36 +261,41 @@ export const AnalyticsPage = () => {
   const movementStats = useMemo(() => {
     const totalDispatched = itemizedMovementLogs.reduce((sum, l) => sum + l.qty, 0);
     const totalBilled = itemizedMovementLogs.reduce((sum, l) => sum + l.total, 0);
-    const uniqueBuyers = new Set(itemizedMovementLogs.map(l => l.customer)).size;
+    const uniqueBuyers = new Set(itemizedMovementLogs.map((l) => l.customer)).size;
     return { totalDispatched, totalBilled, uniqueBuyers };
   }, [itemizedMovementLogs]);
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem', fontFamily: 'var(--font-sans)' }}>
+    <div className="flex flex-col gap-5 font-sans">
       {/* 2 PRIMARY TOP TAB CONTROLS */}
-      <div className="card" style={{ padding: '0.65rem 1rem', backgroundColor: '#ffffff', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.5rem', border: '1px solid #e2e8f0' }}>
-        <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-200 bg-white px-4 py-2.5 shadow-xs">
+        <div className="flex flex-wrap gap-2">
           <button
             onClick={() => setActiveTab('SALES_LOGS')}
-            className={`btn ${activeTab === 'SALES_LOGS' ? 'btn-primary' : 'btn-outline'}`}
-            style={{ fontSize: '12px', borderRadius: '10px' }}
+            className={`inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-[10px] border px-4 py-2 text-xs font-semibold transition-colors ${
+              activeTab === 'SALES_LOGS'
+                ? 'border-transparent bg-gray-900 text-white shadow-xs hover:bg-gray-800'
+                : 'border-slate-200 bg-white text-slate-900 hover:bg-slate-50'
+            }`}
           >
-            <TrendingUp size={14} /> Daily & Detailed Sales Logs ({filteredInvoices.length})
+            <TrendingUp size={14} /> Daily &amp; Detailed Sales Logs ({filteredInvoices.length})
           </button>
 
           <button
             onClick={() => setActiveTab('MEDICINE_MOVEMENT')}
-            className={`btn ${activeTab === 'MEDICINE_MOVEMENT' ? 'btn-primary' : 'btn-outline'}`}
-            style={{ fontSize: '12px', borderRadius: '10px' }}
+            className={`inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-[10px] border px-4 py-2 text-xs font-semibold transition-colors ${
+              activeTab === 'MEDICINE_MOVEMENT'
+                ? 'border-transparent bg-gray-900 text-white shadow-xs hover:bg-gray-800'
+                : 'border-slate-200 bg-white text-slate-900 hover:bg-slate-50'
+            }`}
           >
-            <Activity size={14} /> Medicine Movement & Traceability ({itemizedMovementLogs.length} Records)
+            <Activity size={14} /> Medicine Movement &amp; Traceability ({itemizedMovementLogs.length} Records)
           </button>
         </div>
 
         <button
           onClick={() => setIsAnalyticsReportOpen(true)}
-          className="btn btn-primary"
-          style={{ fontSize: '12px', borderRadius: '10px', backgroundColor: '#0284c7', display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}
+          className="inline-flex cursor-pointer items-center gap-1.5 rounded-[10px] border-0 bg-brand px-4 py-2 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-brand-hover"
         >
           <Printer size={14} /> Export Analytics PDF
         </button>
@@ -300,82 +305,85 @@ export const AnalyticsPage = () => {
       {/* TAB 1: DAILY & DETAILED SALES LOGS */}
       {/* ========================================================================= */}
       {activeTab === 'SALES_LOGS' && (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+        <div className="flex flex-col gap-5">
           {/* 4 SUMMARY KPI CARDS */}
-          <div className="grid-4" style={{ gap: '0.75rem' }}>
-            <div className="card" style={{ padding: '0.85rem 1rem', backgroundColor: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '12px' }}>
-              <div style={{ fontSize: '10px', color: '#64748b', fontWeight: 700, textTransform: 'uppercase' }}>Gross Sales Turnover</div>
-              <div style={{ fontSize: '20px', fontWeight: 900, color: '#0f172a', marginTop: '0.2rem' }}>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="rounded-xl border border-slate-200 bg-white px-4 py-3.5 shadow-xs">
+              <div className="text-[10px] font-bold uppercase text-slate-500">Gross Sales Turnover</div>
+              <div className="mt-1 text-xl font-black text-slate-900">
                 Rs. {grossTurnover.toLocaleString('en-PK', { minimumFractionDigits: 2 })}
               </div>
-              <div style={{ fontSize: '10px', color: '#64748b' }}>From {filteredInvoices.length} Orders</div>
+              <div className="text-[10px] text-slate-500">From {filteredInvoices.length} Orders</div>
             </div>
 
-            <div className="card" style={{ padding: '0.85rem 1rem', backgroundColor: '#f0fdf4', border: '1px solid #bbf7d0', borderRadius: '12px' }}>
-              <div style={{ fontSize: '10px', color: '#166534', fontWeight: 700, textTransform: 'uppercase' }}>Net Collected Revenue</div>
-              <div style={{ fontSize: '20px', fontWeight: 900, color: '#16a34a', marginTop: '0.2rem' }}>
+            <div className="rounded-xl border border-green-200 bg-green-50 px-4 py-3.5 shadow-xs">
+              <div className="text-[10px] font-bold uppercase text-green-800">Net Collected Revenue</div>
+              <div className="mt-1 text-xl font-black text-green-600">
                 Rs. {netTurnover.toLocaleString('en-PK', { minimumFractionDigits: 2 })}
               </div>
-              <div style={{ fontSize: '10px', color: '#16a34a' }}>After Rs. {totalDiscounts.toFixed(2)} discounts</div>
+              <div className="text-[10px] text-green-600">After Rs. {totalDiscounts.toFixed(2)} discounts</div>
             </div>
 
-            <div className="card" style={{ padding: '0.85rem 1rem', backgroundColor: '#eff6ff', border: '1px solid #bfdbfe', borderRadius: '12px' }}>
-              <div style={{ fontSize: '10px', color: '#1e40af', fontWeight: 700, textTransform: 'uppercase' }}>Estimated Profit (22%)</div>
-              <div style={{ fontSize: '20px', fontWeight: 900, color: '#0284c7', marginTop: '0.2rem' }}>
+            <div className="rounded-xl border border-blue-200 bg-blue-50 px-4 py-3.5 shadow-xs">
+              <div className="text-[10px] font-bold uppercase text-blue-800">Estimated Profit (22%)</div>
+              <div className="mt-1 text-xl font-black text-brand">
                 Rs. {estProfit.toLocaleString('en-PK', { minimumFractionDigits: 2 })}
               </div>
-              <div style={{ fontSize: '10px', color: '#0284c7' }}>Gross margin on net billing</div>
+              <div className="text-[10px] text-brand">Gross margin on net billing</div>
             </div>
 
-            <div className="card" style={{ padding: '0.85rem 1rem', backgroundColor: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '12px' }}>
-              <div style={{ fontSize: '10px', color: '#64748b', fontWeight: 700, textTransform: 'uppercase' }}>Average Order Value</div>
-              <div style={{ fontSize: '20px', fontWeight: 900, color: '#0f172a', marginTop: '0.2rem' }}>
+            <div className="rounded-xl border border-slate-200 bg-white px-4 py-3.5 shadow-xs">
+              <div className="text-[10px] font-bold uppercase text-slate-500">Average Order Value</div>
+              <div className="mt-1 text-xl font-black text-slate-900">
                 Rs. {filteredInvoices.length > 0 ? (netTurnover / filteredInvoices.length).toFixed(2) : '0.00'}
               </div>
-              <div style={{ fontSize: '10px', color: '#64748b' }}>Per counter transaction</div>
+              <div className="text-[10px] text-slate-500">Per counter transaction</div>
             </div>
           </div>
 
           {/* DEDICATED PREVIOUS INVOICE SEARCH BAR */}
-          <div className="card" style={{ padding: '1rem 1.25rem', backgroundColor: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '12px', display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
-            <div className="flex-between" style={{ flexWrap: 'wrap', gap: '0.5rem' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
-                <Search size={16} color="#0284c7" />
-                <span style={{ fontSize: '13px', fontWeight: 800, color: '#0f172a' }}>
+          <div className="flex flex-col gap-2.5 rounded-xl border border-slate-200 bg-white px-5 py-4 shadow-xs">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <Search size={16} className="text-brand" />
+                <span className="text-[13px] font-extrabold text-slate-900">
                   Search Previous Invoice by Invoice #:
                 </span>
               </div>
               {searchLogQuery && (
                 <button
                   onClick={() => setSearchLogQuery('')}
-                  style={{ background: 'none', border: 'none', fontSize: '11px', color: '#ef4444', fontWeight: 700, cursor: 'pointer', padding: 0 }}
+                  className="cursor-pointer border-0 bg-transparent p-0 text-[11px] font-bold text-red-500 transition-colors hover:text-red-600"
                 >
                   ✕ Clear Search
                 </button>
               )}
             </div>
 
-            <div style={{ position: 'relative', width: '100%' }}>
-              <Search size={16} style={{ position: 'absolute', left: '0.85rem', top: '50%', transform: 'translateY(-50%)', color: '#64748b' }} />
+            <div className="relative w-full">
+              <Search size={16} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500" />
               <input
                 type="text"
                 placeholder="Type Invoice Number (e.g. INV-20260822-320791 or 320791) to locate previous invoices across all dates..."
                 value={searchLogQuery}
                 onChange={(e) => setSearchLogQuery(e.target.value)}
-                style={{ width: '100%', padding: '0.55rem 0.85rem 0.55rem 2.4rem', borderRadius: '10px', border: searchLogQuery ? '2px solid #0284c7' : '1px solid #cbd5e1', fontSize: '12.5px', fontWeight: 600, outline: 'none', backgroundColor: searchLogQuery ? '#f0f9ff' : '#ffffff' }}
+                className={`w-full rounded-[10px] py-2 pl-9.5 pr-3.5 text-[12.5px] font-semibold outline-none transition-colors ${
+                  searchLogQuery
+                    ? 'border-2 border-brand bg-sky-50'
+                    : 'border border-slate-300 bg-white focus:border-brand focus:ring-2 focus:ring-brand/15'
+                }`}
               />
             </div>
 
             {searchLogQuery && (
-              <div style={{ fontSize: '11.5px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', backgroundColor: '#e0f2fe', padding: '0.45rem 0.85rem', borderRadius: '8px', flexWrap: 'wrap', gap: '0.5rem' }}>
-                <span style={{ color: '#0369a1', fontWeight: 700 }}>
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-sky-100 px-3.5 py-2 text-[11.5px]">
+                <span className="font-bold text-sky-700">
                   ✓ Found {filteredInvoices.length} matching invoice(s) • Date group(s) auto-expanded below
                 </span>
                 {filteredInvoices.length === 1 && (
                   <button
                     onClick={() => setViewInvoice(filteredInvoices[0])}
-                    className="btn btn-primary"
-                    style={{ fontSize: '11px', padding: '0.25rem 0.65rem', borderRadius: '6px', backgroundColor: '#0284c7' }}
+                    className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border-0 bg-brand px-2.5 py-1 text-[11px] font-semibold text-white shadow-xs transition-colors hover:bg-brand-hover"
                   >
                     <FileText size={13} /> View A4 Commercial Invoice
                   </button>
@@ -385,129 +393,145 @@ export const AnalyticsPage = () => {
           </div>
 
           {/* DATE RANGE FILTER CONTROLS */}
-          <div className="card" style={{ padding: '0.85rem 1.25rem', backgroundColor: '#ffffff', border: '1px solid #e2e8f0', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
-              <span style={{ fontSize: '12px', fontWeight: 700, color: '#334155' }}>Filter Period:</span>
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white px-5 py-3.5 shadow-xs">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-xs font-bold text-slate-700">Filter Period:</span>
               {[
                 { id: 'TODAY', label: "Today's Sales" },
                 { id: '7_DAYS', label: 'Past 7 Days' },
                 { id: '30_DAYS', label: 'Past 30 Days' },
-                { id: 'CUSTOM', label: 'Custom Date Range' }
+                { id: 'CUSTOM', label: 'Custom Date Range' },
               ].map((btn) => (
                 <button
                   key={btn.id}
                   onClick={() => setSelectedPeriod(btn.id)}
-                  className={`btn ${selectedPeriod === btn.id ? 'btn-primary' : 'btn-outline'}`}
-                  style={{ fontSize: '11px', padding: '0.35rem 0.65rem', borderRadius: '6px' }}
+                  className={`inline-flex cursor-pointer items-center justify-center rounded-md border px-2.5 py-1.5 text-[11px] font-semibold transition-colors ${
+                    selectedPeriod === btn.id
+                      ? 'border-transparent bg-gray-900 text-white shadow-xs hover:bg-gray-800'
+                      : 'border-slate-200 bg-white text-slate-900 hover:bg-slate-50'
+                  }`}
                 >
                   {btn.label}
                 </button>
               ))}
 
               {selectedPeriod === 'CUSTOM' && (
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', marginLeft: '0.5rem' }}>
-                  <input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} style={{ padding: '0.3rem 0.5rem', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '11px' }} />
-                  <span style={{ fontSize: '11px', color: '#64748b' }}>to</span>
-                  <input type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} style={{ padding: '0.3rem 0.5rem', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '11px' }} />
+                <div className="ml-2 flex items-center gap-1.5">
+                  <input
+                    type="date"
+                    value={startDate}
+                    onChange={(e) => setStartDate(e.target.value)}
+                    className="rounded-md border border-slate-300 px-2 py-1 text-[11px] outline-none focus:border-brand"
+                  />
+                  <span className="text-[11px] text-slate-500">to</span>
+                  <input
+                    type="date"
+                    value={endDate}
+                    onChange={(e) => setEndDate(e.target.value)}
+                    className="rounded-md border border-slate-300 px-2 py-1 text-[11px] outline-none focus:border-brand"
+                  />
                 </div>
               )}
             </div>
 
-            <span style={{ fontSize: '11px', color: '#64748b' }}>
+            <span className="text-[11px] text-slate-500">
               Showing {filteredInvoices.length} transactions
             </span>
           </div>
 
           {/* DAILY COLLAPSIBLE SALES ACCORDIONS */}
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+          <div className="flex flex-col gap-3">
             {dateGroupedInvoices.length === 0 ? (
-              <div className="card" style={{ padding: '2rem', textAlign: 'center', backgroundColor: '#ffffff' }}>
-                <p className="subtext">No transactions found for the selected period.</p>
+              <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-xs">
+                <p className="text-xs text-slate-500">No transactions found for the selected period.</p>
               </div>
             ) : (
               dateGroupedInvoices.map((group) => {
                 const isOpen = !!expandedDates[group.date];
                 return (
-                  <div key={group.date} className="card" style={{ padding: '0', backgroundColor: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '12px', overflow: 'hidden' }}>
+                  <div key={group.date} className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xs">
                     <div
                       onClick={() => toggleDateAccordion(group.date)}
-                      style={{
-                        padding: '0.85rem 1.25rem',
-                        backgroundColor: group.isToday ? '#f0fdf4' : '#f8fafc',
-                        borderBottom: isOpen ? '1px solid #e2e8f0' : 'none',
-                        cursor: 'pointer',
-                        display: 'flex',
-                        justifyContent: 'space-between',
-                        alignItems: 'center'
-                      }}
+                      className={`flex cursor-pointer items-center justify-between px-5 py-3.5 transition-colors ${
+                        group.isToday ? 'bg-green-50 hover:bg-green-100/60' : 'bg-slate-50 hover:bg-slate-100/70'
+                      } ${isOpen ? 'border-b border-slate-200' : ''}`}
                     >
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-                        {isOpen ? <ChevronDown size={16} color="#0284c7" /> : <ChevronRight size={16} color="#64748b" />}
-                        <Calendar size={15} color={group.isToday ? '#16a34a' : '#0284c7'} />
-                        <span style={{ fontWeight: 800, fontSize: '13px', color: '#0f172a' }}>
+                      <div className="flex items-center gap-3">
+                        {isOpen ? <ChevronDown size={16} className="text-brand" /> : <ChevronRight size={16} className="text-slate-500" />}
+                        <Calendar size={15} className={group.isToday ? 'text-green-600' : 'text-brand'} />
+                        <span className="text-[13px] font-extrabold text-slate-900">
                           {formatDateDDMMYYYY(group.date)} {group.isToday && '(Today)'}
                         </span>
-                        <span className="badge badge-otc" style={{ fontSize: '10px' }}>
+                        <span className="inline-flex items-center rounded-full bg-slate-100 px-2.5 py-0.5 text-[10px] font-bold uppercase leading-tight tracking-wider text-slate-700">
                           {group.invoices.length} Invoices
                         </span>
                       </div>
 
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '1.25rem' }}>
-                        <div style={{ textAlign: 'right' }}>
-                          <span style={{ fontSize: '10px', color: '#64748b' }}>Day Gross: </span>
-                          <span style={{ fontWeight: 700, fontSize: '12px', color: '#0f172a' }}>Rs. {group.dayGross.toFixed(2)}</span>
+                      <div className="flex items-center gap-5">
+                        <div className="text-right">
+                          <span className="text-[10px] text-slate-500">Day Gross: </span>
+                          <span className="text-xs font-bold text-slate-900">Rs. {group.dayGross.toFixed(2)}</span>
                         </div>
-                        <div style={{ textAlign: 'right' }}>
-                          <span style={{ fontSize: '10px', color: '#166534' }}>Net: </span>
-                          <span style={{ fontWeight: 800, fontSize: '13px', color: '#16a34a' }}>Rs. {group.dayNet.toFixed(2)}</span>
+                        <div className="text-right">
+                          <span className="text-[10px] text-green-800">Net: </span>
+                          <span className="text-[13px] font-extrabold text-green-600">Rs. {group.dayNet.toFixed(2)}</span>
                         </div>
                       </div>
                     </div>
 
                     {isOpen && (
-                      <div style={{ padding: '0.85rem 1.25rem' }}>
-                        <div className="table-container">
-                          <table className="table" style={{ fontSize: '11px' }}>
+                      <div className="px-5 py-3.5">
+                        <div className="w-full overflow-x-auto rounded-2xl border border-slate-200 bg-white">
+                          <table className="w-full border-collapse text-left text-[11px]">
                             <thead>
                               <tr>
-                                <th>Invoice #</th>
-                                <th>Time</th>
-                                <th>Customer / Shop</th>
-                                <th>Payment Mode</th>
-                                <th style={{ textAlign: 'right' }}>Subtotal</th>
-                                <th style={{ textAlign: 'right' }}>Discount</th>
-                                <th style={{ textAlign: 'right' }}>Net Total</th>
-                                <th style={{ textAlign: 'center' }}>Status</th>
-                                <th style={{ textAlign: 'center' }}>Action</th>
+                                <th className="border-b border-slate-200 bg-slate-50 px-4 py-3 text-[11px] font-bold uppercase tracking-wider text-slate-600">Invoice #</th>
+                                <th className="border-b border-slate-200 bg-slate-50 px-4 py-3 text-[11px] font-bold uppercase tracking-wider text-slate-600">Time</th>
+                                <th className="border-b border-slate-200 bg-slate-50 px-4 py-3 text-[11px] font-bold uppercase tracking-wider text-slate-600">Customer / Shop</th>
+                                <th className="border-b border-slate-200 bg-slate-50 px-4 py-3 text-[11px] font-bold uppercase tracking-wider text-slate-600">Payment Mode</th>
+                                <th className="border-b border-slate-200 bg-slate-50 px-4 py-3 text-right text-[11px] font-bold uppercase tracking-wider text-slate-600">Subtotal</th>
+                                <th className="border-b border-slate-200 bg-slate-50 px-4 py-3 text-right text-[11px] font-bold uppercase tracking-wider text-slate-600">Discount</th>
+                                <th className="border-b border-slate-200 bg-slate-50 px-4 py-3 text-right text-[11px] font-bold uppercase tracking-wider text-slate-600">Net Total</th>
+                                <th className="border-b border-slate-200 bg-slate-50 px-4 py-3 text-center text-[11px] font-bold uppercase tracking-wider text-slate-600">Status</th>
+                                <th className="border-b border-slate-200 bg-slate-50 px-4 py-3 text-center text-[11px] font-bold uppercase tracking-wider text-slate-600">Action</th>
                               </tr>
                             </thead>
-                            <tbody>
+                            <tbody className="[&_tr:last-child>td]:border-b-0">
                               {group.invoices.map((inv) => {
                                 const isMatched = searchLogQuery.trim().length > 0 && inv.invoiceNo && inv.invoiceNo.toLowerCase().includes(searchLogQuery.toLowerCase().trim());
                                 return (
-                                  <tr key={inv.invoiceNo} style={{ backgroundColor: isMatched ? '#eff6ff' : undefined }}>
-                                    <td style={{ fontWeight: 700, fontFamily: 'var(--font-mono)', color: isMatched ? '#0284c7' : 'inherit' }}>
+                                  <tr key={inv.invoiceNo} className={isMatched ? 'bg-blue-50' : 'transition-colors hover:bg-slate-50/70'}>
+                                    <td className={`border-b border-slate-200 px-4 py-3.5 font-mono font-bold ${isMatched ? 'text-brand' : 'text-slate-900'}`}>
                                       {inv.invoiceNo}
                                     </td>
-                                    <td>{inv.time || '-'}</td>
-                                    <td style={{ fontWeight: 700 }}>{inv.shopName || inv.customerName || 'Walk-in'}</td>
-                                    <td><span className="badge badge-success">{inv.paymentMode || 'Cash'}</span></td>
-                                    <td style={{ textAlign: 'right' }}>Rs. {Number(inv.subtotal || inv.grossTotal || inv.netTotal || 0).toFixed(2)}</td>
-                                    <td style={{ textAlign: 'right', color: '#dc2626' }}>Rs. {Number(inv.discount || 0).toFixed(2)}</td>
-                                    <td style={{ textAlign: 'right', fontWeight: 800, color: '#0f172a' }}>Rs. {Number(inv.netTotal || 0).toFixed(2)}</td>
-                                    <td style={{ textAlign: 'center' }}>
-                                      <span className={`badge ${inv.paymentStatus === 'PAID' ? 'badge-success' : 'badge-danger'}`}>
+                                    <td className="border-b border-slate-200 px-4 py-3.5 text-slate-900">{inv.time || '-'}</td>
+                                    <td className="border-b border-slate-200 px-4 py-3.5 font-bold text-slate-900">{inv.shopName || inv.customerName || 'Walk-in'}</td>
+                                    <td className="border-b border-slate-200 px-4 py-3.5">
+                                      <span className="inline-flex items-center rounded-full bg-emerald-50 px-2.5 py-0.5 text-[10px] font-bold uppercase leading-tight tracking-wider text-emerald-700">
+                                        {inv.paymentMode || 'Cash'}
+                                      </span>
+                                    </td>
+                                    <td className="border-b border-slate-200 px-4 py-3.5 text-right text-slate-900">Rs. {Number(inv.subtotal || inv.grossTotal || inv.netTotal || 0).toFixed(2)}</td>
+                                    <td className="border-b border-slate-200 px-4 py-3.5 text-right text-red-600">Rs. {Number(inv.discount || 0).toFixed(2)}</td>
+                                    <td className="border-b border-slate-200 px-4 py-3.5 text-right font-extrabold text-slate-900">Rs. {Number(inv.netTotal || 0).toFixed(2)}</td>
+                                    <td className="border-b border-slate-200 px-4 py-3.5 text-center">
+                                      <span
+                                        className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase leading-tight tracking-wider ${
+                                          inv.paymentStatus === 'PAID'
+                                            ? 'bg-emerald-50 text-emerald-700'
+                                            : 'bg-red-50 text-red-500'
+                                        }`}
+                                      >
                                         {inv.paymentStatus || 'PAID'}
                                       </span>
                                     </td>
-                                    <td style={{ textAlign: 'center' }}>
+                                    <td className="border-b border-slate-200 px-4 py-3.5 text-center">
                                       <button
                                         onClick={() => setViewInvoice(inv)}
-                                        className="btn btn-outline"
-                                        style={{ fontSize: '10px', padding: '0.2rem 0.5rem', borderRadius: '6px', display: 'inline-flex', alignItems: 'center', gap: '0.25rem' }}
+                                        className="inline-flex cursor-pointer items-center gap-1 rounded-md border border-slate-200 bg-white px-2 py-1 text-[10px] font-semibold text-slate-900 transition-colors hover:bg-slate-50"
                                         title="View Commercial A4 Tax Invoice (Form 2A)"
                                       >
-                                        <FileText size={11} color="#0284c7" /> A4 Invoice
+                                        <FileText size={11} className="text-brand" /> A4 Invoice
                                       </button>
                                     </td>
                                   </tr>
@@ -530,97 +554,92 @@ export const AnalyticsPage = () => {
       {/* TAB 2: MEDICINE MOVEMENT & TRACEABILITY */}
       {/* ========================================================================= */}
       {activeTab === 'MEDICINE_MOVEMENT' && (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+        <div className="flex flex-col gap-5">
           {/* TRACEABILITY KPI METRICS */}
-          <div className="grid-3" style={{ gap: '0.75rem' }}>
-            <div className="card" style={{ padding: '1rem', backgroundColor: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '12px' }}>
-              <div style={{ fontSize: '10.5px', color: '#64748b', fontWeight: 700, textTransform: 'uppercase' }}>Total Traceable Dispatches</div>
-              <div style={{ fontSize: '20px', fontWeight: 900, color: '#0284c7', marginTop: '0.2rem' }}>
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
+            <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
+              <div className="text-[10.5px] font-bold uppercase text-slate-500">Total Traceable Dispatches</div>
+              <div className="mt-1 text-xl font-black text-brand">
                 {movementStats.totalDispatched.toLocaleString()} Units / Packs
               </div>
-              <div style={{ fontSize: '10.5px', color: '#64748b' }}>Across {itemizedMovementLogs.length} Sale Item Lines</div>
+              <div className="text-[10.5px] text-slate-500">Across {itemizedMovementLogs.length} Sale Item Lines</div>
             </div>
 
-            <div className="card" style={{ padding: '1rem', backgroundColor: '#f0fdf4', border: '1px solid #bbf7d0', borderRadius: '12px' }}>
-              <div style={{ fontSize: '10.5px', color: '#166534', fontWeight: 700, textTransform: 'uppercase' }}>Dispatched Product Volume</div>
-              <div style={{ fontSize: '20px', fontWeight: 900, color: '#16a34a', marginTop: '0.2rem' }}>
+            <div className="rounded-xl border border-green-200 bg-green-50 p-4 shadow-xs">
+              <div className="text-[10.5px] font-bold uppercase text-green-800">Dispatched Product Volume</div>
+              <div className="mt-1 text-xl font-black text-green-600">
                 Rs. {movementStats.totalBilled.toLocaleString('en-PK', { minimumFractionDigits: 2 })}
               </div>
-              <div style={{ fontSize: '10.5px', color: '#16a34a' }}>B2B & Counter Movement Revenue</div>
+              <div className="text-[10.5px] text-green-600">B2B &amp; Counter Movement Revenue</div>
             </div>
 
-            <div className="card" style={{ padding: '1rem', backgroundColor: '#eff6ff', border: '1px solid #bfdbfe', borderRadius: '12px' }}>
-              <div style={{ fontSize: '10.5px', color: '#1e40af', fontWeight: 700, textTransform: 'uppercase' }}>Verified Destination Buyers</div>
-              <div style={{ fontSize: '20px', fontWeight: 900, color: '#0f172a', marginTop: '0.2rem' }}>
+            <div className="rounded-xl border border-blue-200 bg-blue-50 p-4 shadow-xs">
+              <div className="text-[10.5px] font-bold uppercase text-blue-800">Verified Destination Buyers</div>
+              <div className="mt-1 text-xl font-black text-slate-900">
                 {movementStats.uniqueBuyers} Distinct Pharmacies / Clients
               </div>
-              <div style={{ fontSize: '10.5px', color: '#0284c7' }}>Complete DRAP-compliant batch custody</div>
+              <div className="text-[10.5px] text-brand">Complete DRAP-compliant batch custody</div>
             </div>
           </div>
 
           {/* VIEW SWITCHER & SEARCH CONTROLS */}
-          <div className="card" style={{ padding: '0.85rem 1.25rem', backgroundColor: '#ffffff', border: '1px solid #e2e8f0', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem' }}>
-            <div style={{ display: 'flex', gap: '0.4rem' }}>
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white px-5 py-3.5 shadow-xs">
+            <div className="flex flex-wrap gap-1.5">
               <button
                 onClick={() => setMovementViewMode('TRACEABILITY')}
-                className={`btn ${movementViewMode === 'TRACEABILITY' ? 'btn-primary' : 'btn-outline'}`}
-                style={{ fontSize: '11.5px', borderRadius: '8px' }}
+                className={`inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-lg border px-4 py-2 text-[11.5px] font-semibold transition-colors ${
+                  movementViewMode === 'TRACEABILITY'
+                    ? 'border-transparent bg-gray-900 text-white shadow-xs hover:bg-gray-800'
+                    : 'border-slate-200 bg-white text-slate-900 hover:bg-slate-50'
+                }`}
               >
                 <ClipboardList size={13} /> Itemized Sales Traceability Ledger (Audit Trail)
               </button>
 
               <button
                 onClick={() => setMovementViewMode('VELOCITY')}
-                className={`btn ${movementViewMode === 'VELOCITY' ? 'btn-primary' : 'btn-outline'}`}
-                style={{ fontSize: '11.5px', borderRadius: '8px' }}
+                className={`inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-lg border px-4 py-2 text-[11.5px] font-semibold transition-colors ${
+                  movementViewMode === 'VELOCITY'
+                    ? 'border-transparent bg-gray-900 text-white shadow-xs hover:bg-gray-800'
+                    : 'border-slate-200 bg-white text-slate-900 hover:bg-slate-50'
+                }`}
               >
-                <BarChart3 size={13} /> Catalog Velocity & Stock Aggregates
+                <BarChart3 size={13} /> Catalog Velocity &amp; Stock Aggregates
               </button>
             </div>
 
-            <div style={{ position: 'relative', width: '320px' }}>
-              <Search size={14} style={{ position: 'absolute', left: '0.75rem', top: '50%', transform: 'translateY(-50%)', color: '#0284c7' }} />
+            <div className="relative w-80 max-w-full">
+              <Search size={14} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-brand" />
               <input
                 type="text"
                 placeholder="Search Medicine, Batch #, Buyer Shop, Invoice..."
                 value={movementSearch}
                 onChange={(e) => setMovementSearch(e.target.value)}
-                style={{ width: '100%', padding: '0.45rem 0.65rem 0.45rem 2.2rem', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '11.5px', outline: 'none' }}
+                className="w-full rounded-lg border border-slate-300 py-2 pl-9 pr-2.5 text-[11.5px] outline-none transition-colors focus:border-brand focus:ring-2 focus:ring-brand/15"
               />
             </div>
           </div>
 
           {/* VIEW 1: ITEMIZED SALES TRACEABILITY LEDGER */}
           {movementViewMode === 'TRACEABILITY' && (
-            <div className="card" style={{ padding: '1.25rem', backgroundColor: '#ffffff', border: '1px solid #e2e8f0' }}>
-              <div className="flex-between" style={{ marginBottom: '0.85rem' }}>
+            <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
+              <div className="mb-3.5 flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <h3 style={{ fontSize: '14px', fontWeight: 800, color: '#0f172a', margin: 0 }}>
+                  <h3 className="m-0 text-sm font-extrabold text-slate-900">
                     Itemized Medicine Traceability Log (Sold To Destination Audit)
                   </h3>
-                  <div style={{ fontSize: '11px', color: '#64748b' }}>
+                  <div className="text-[11px] text-slate-500">
                     DRAP-compliant batch tracking: identifies exact shop/person, date, batch number, quantity, and unit price for every sold medicine
                   </div>
                 </div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
-                  <span className="badge badge-success">{itemizedMovementLogs.length} Line Items Traced</span>
+                <div className="flex items-center gap-2.5">
+                  <span className="inline-flex items-center rounded-full bg-emerald-50 px-2.5 py-0.5 text-[10px] font-bold uppercase leading-tight tracking-wider text-emerald-700">
+                    {itemizedMovementLogs.length} Line Items Traced
+                  </span>
                   <button
                     type="button"
                     onClick={() => setIsTraceabilityPrintOpen(true)}
-                    className="btn btn-primary"
-                    style={{
-                      backgroundColor: '#0284c7',
-                      color: '#ffffff',
-                      border: 'none',
-                      borderRadius: '8px',
-                      fontSize: '11px',
-                      padding: '0.35rem 0.75rem',
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: '0.35rem',
-                      fontWeight: 700,
-                      cursor: 'pointer'
-                    }}
+                    className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border-0 bg-brand px-3 py-1.5 text-[11px] font-bold text-white shadow-xs transition-colors hover:bg-brand-hover"
                     title="Export / Print itemized sales traceability ledger to A4 PDF"
                   >
                     <Printer size={13} /> Export Traceability PDF
@@ -628,58 +647,60 @@ export const AnalyticsPage = () => {
                 </div>
               </div>
 
-              <div className="table-container">
-                <table className="table" style={{ fontSize: '11px' }}>
+              <div className="w-full overflow-x-auto rounded-2xl border border-slate-200 bg-white">
+                <table className="w-full border-collapse text-left text-[11px]">
                   <thead>
                     <tr>
-                      <th>Date</th>
-                      <th>Medicine Name & Formula</th>
-                      <th>Batch Number</th>
-                      <th>Sold To (Customer / Pharmacy)</th>
-                      <th>Invoice #</th>
-                      <th style={{ textAlign: 'center' }}>Quantity Sold</th>
-                      <th style={{ textAlign: 'right' }}>Unit Price</th>
-                      <th style={{ textAlign: 'right' }}>Line Total</th>
-                      <th style={{ textAlign: 'center' }}>Payment Mode</th>
+                      <th className="border-b border-slate-200 bg-slate-50 px-4 py-3 text-[11px] font-bold uppercase tracking-wider text-slate-600">Date</th>
+                      <th className="border-b border-slate-200 bg-slate-50 px-4 py-3 text-[11px] font-bold uppercase tracking-wider text-slate-600">Medicine Name &amp; Formula</th>
+                      <th className="border-b border-slate-200 bg-slate-50 px-4 py-3 text-[11px] font-bold uppercase tracking-wider text-slate-600">Batch Number</th>
+                      <th className="border-b border-slate-200 bg-slate-50 px-4 py-3 text-[11px] font-bold uppercase tracking-wider text-slate-600">Sold To (Customer / Pharmacy)</th>
+                      <th className="border-b border-slate-200 bg-slate-50 px-4 py-3 text-[11px] font-bold uppercase tracking-wider text-slate-600">Invoice #</th>
+                      <th className="border-b border-slate-200 bg-slate-50 px-4 py-3 text-center text-[11px] font-bold uppercase tracking-wider text-slate-600">Quantity Sold</th>
+                      <th className="border-b border-slate-200 bg-slate-50 px-4 py-3 text-right text-[11px] font-bold uppercase tracking-wider text-slate-600">Unit Price</th>
+                      <th className="border-b border-slate-200 bg-slate-50 px-4 py-3 text-right text-[11px] font-bold uppercase tracking-wider text-slate-600">Line Total</th>
+                      <th className="border-b border-slate-200 bg-slate-50 px-4 py-3 text-center text-[11px] font-bold uppercase tracking-wider text-slate-600">Payment Mode</th>
                     </tr>
                   </thead>
-                  <tbody>
+                  <tbody className="[&_tr:last-child>td]:border-b-0">
                     {itemizedMovementLogs.length === 0 ? (
                       <tr>
-                        <td colSpan={9} style={{ textAlign: 'center', padding: '2rem', color: '#64748b' }}>
+                        <td colSpan={9} className="p-8 text-center text-slate-500">
                           No medicine movements match the search criteria.
                         </td>
                       </tr>
                     ) : (
                       itemizedMovementLogs.map((log) => (
-                        <tr key={log.id}>
-                          <td style={{ fontFamily: 'var(--font-mono)', fontSize: '11px' }}>{formatDateDDMMYYYY(log.date)}</td>
-                          <td>
-                            <div style={{ fontWeight: 800, color: '#0f172a' }}>{log.tradeName}</div>
-                            <div style={{ fontSize: '10px', color: '#64748b' }}>{log.generic}</div>
+                        <tr key={log.id} className="transition-colors hover:bg-slate-50/70">
+                          <td className="border-b border-slate-200 px-4 py-3.5 font-mono text-[11px] text-slate-900">{formatDateDDMMYYYY(log.date)}</td>
+                          <td className="border-b border-slate-200 px-4 py-3.5 text-slate-900">
+                            <div className="font-extrabold text-slate-900">{log.tradeName}</div>
+                            <div className="text-[10px] text-slate-500">{log.generic}</div>
                           </td>
-                          <td>
-                            <span className="badge badge-otc" style={{ fontFamily: 'var(--font-mono)', fontSize: '10.5px' }}>
+                          <td className="border-b border-slate-200 px-4 py-3.5">
+                            <span className="inline-flex items-center rounded-full bg-slate-100 px-2.5 py-0.5 font-mono text-[10.5px] font-bold uppercase leading-tight tracking-wider text-slate-700">
                               {log.batchNo}
                             </span>
                           </td>
-                          <td style={{ fontWeight: 700, color: '#0284c7' }}>
+                          <td className="border-b border-slate-200 px-4 py-3.5 font-bold text-brand">
                             {log.customer}
                           </td>
-                          <td style={{ fontFamily: 'var(--font-mono)', fontWeight: 700 }}>
+                          <td className="border-b border-slate-200 px-4 py-3.5 font-mono font-bold text-slate-900">
                             {log.invoiceNo}
                           </td>
-                          <td style={{ textAlign: 'center', fontWeight: 800, color: '#0f172a', fontSize: '12px' }}>
+                          <td className="border-b border-slate-200 px-4 py-3.5 text-center text-xs font-extrabold text-slate-900">
                             {log.qty}
                           </td>
-                          <td style={{ textAlign: 'right', fontWeight: 600 }}>
+                          <td className="border-b border-slate-200 px-4 py-3.5 text-right font-semibold text-slate-900">
                             Rs. {log.unitPrice.toFixed(2)}
                           </td>
-                          <td style={{ textAlign: 'right', fontWeight: 800, color: '#16a34a' }}>
+                          <td className="border-b border-slate-200 px-4 py-3.5 text-right font-extrabold text-green-600">
                             Rs. {log.total.toFixed(2)}
                           </td>
-                          <td style={{ textAlign: 'center' }}>
-                            <span className="badge badge-success">{log.paymentMode}</span>
+                          <td className="border-b border-slate-200 px-4 py-3.5 text-center">
+                            <span className="inline-flex items-center rounded-full bg-emerald-50 px-2.5 py-0.5 text-[10px] font-bold uppercase leading-tight tracking-wider text-emerald-700">
+                              {log.paymentMode}
+                            </span>
                           </td>
                         </tr>
                       ))
@@ -692,35 +713,24 @@ export const AnalyticsPage = () => {
 
           {/* VIEW 2: CATALOG VELOCITY & STOCK AGGREGATES */}
           {movementViewMode === 'VELOCITY' && (
-            <div className="card" style={{ padding: '1.25rem', backgroundColor: '#ffffff', border: '1px solid #e2e8f0' }}>
-              <div className="flex-between" style={{ marginBottom: '0.85rem' }}>
+            <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
+              <div className="mb-3.5 flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <h3 style={{ fontSize: '14px', fontWeight: 800, color: '#0f172a', margin: 0 }}>
-                    Medicine Sales Velocity & Stock Consumption Register
+                  <h3 className="m-0 text-sm font-extrabold text-slate-900">
+                    Medicine Sales Velocity &amp; Stock Consumption Register
                   </h3>
-                  <div style={{ fontSize: '11px', color: '#64748b' }}>
+                  <div className="text-[11px] text-slate-500">
                     Aggregated consumption velocity, channel distribution (Counter vs Credit), and warehouse shelf location
                   </div>
                 </div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
-                  <span className="badge badge-otc">{medicineMovementData.length} Catalog Items</span>
+                <div className="flex items-center gap-2.5">
+                  <span className="inline-flex items-center rounded-full bg-slate-100 px-2.5 py-0.5 text-[10px] font-bold uppercase leading-tight tracking-wider text-slate-700">
+                    {medicineMovementData.length} Catalog Items
+                  </span>
                   <button
                     type="button"
                     onClick={() => setIsVelocityPrintOpen(true)}
-                    className="btn btn-primary"
-                    style={{
-                      backgroundColor: '#0284c7',
-                      color: '#ffffff',
-                      border: 'none',
-                      borderRadius: '8px',
-                      fontSize: '11px',
-                      padding: '0.35rem 0.75rem',
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: '0.35rem',
-                      fontWeight: 700,
-                      cursor: 'pointer'
-                    }}
+                    className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border-0 bg-brand px-3 py-1.5 text-[11px] font-bold text-white shadow-xs transition-colors hover:bg-brand-hover"
                     title="Export / Print catalog velocity & stock aggregates to A4 PDF"
                   >
                     <Printer size={13} /> Export Velocity PDF
@@ -728,46 +738,59 @@ export const AnalyticsPage = () => {
                 </div>
               </div>
 
-              <div className="table-container">
-                <table className="table" style={{ fontSize: '11px' }}>
+              <div className="w-full overflow-x-auto rounded-2xl border border-slate-200 bg-white">
+                <table className="w-full border-collapse text-left text-[11px]">
                   <thead>
                     <tr>
-                      <th>Medicine Trade Name</th>
-                      <th>Generic Formula</th>
-                      <th>Category</th>
-                      <th>Shelf Location</th>
-                      <th style={{ textAlign: 'center' }}>Total Units Sold</th>
-                      <th style={{ textAlign: 'center' }}>Counter vs Debt</th>
-                      <th style={{ textAlign: 'right' }}>Total Revenue</th>
-                      <th style={{ textAlign: 'center' }}>Remaining Stock</th>
-                      <th style={{ textAlign: 'center' }}>Movement Velocity</th>
+                      <th className="border-b border-slate-200 bg-slate-50 px-4 py-3 text-[11px] font-bold uppercase tracking-wider text-slate-600">Medicine Trade Name</th>
+                      <th className="border-b border-slate-200 bg-slate-50 px-4 py-3 text-[11px] font-bold uppercase tracking-wider text-slate-600">Generic Formula</th>
+                      <th className="border-b border-slate-200 bg-slate-50 px-4 py-3 text-[11px] font-bold uppercase tracking-wider text-slate-600">Category</th>
+                      <th className="border-b border-slate-200 bg-slate-50 px-4 py-3 text-[11px] font-bold uppercase tracking-wider text-slate-600">Shelf Location</th>
+                      <th className="border-b border-slate-200 bg-slate-50 px-4 py-3 text-center text-[11px] font-bold uppercase tracking-wider text-slate-600">Total Units Sold</th>
+                      <th className="border-b border-slate-200 bg-slate-50 px-4 py-3 text-center text-[11px] font-bold uppercase tracking-wider text-slate-600">Counter vs Debt</th>
+                      <th className="border-b border-slate-200 bg-slate-50 px-4 py-3 text-right text-[11px] font-bold uppercase tracking-wider text-slate-600">Total Revenue</th>
+                      <th className="border-b border-slate-200 bg-slate-50 px-4 py-3 text-center text-[11px] font-bold uppercase tracking-wider text-slate-600">Remaining Stock</th>
+                      <th className="border-b border-slate-200 bg-slate-50 px-4 py-3 text-center text-[11px] font-bold uppercase tracking-wider text-slate-600">Movement Velocity</th>
                     </tr>
                   </thead>
-                  <tbody>
+                  <tbody className="[&_tr:last-child>td]:border-b-0">
                     {medicineMovementData.map((item, idx) => {
                       const isFast = item.totalTabsSold >= 30;
                       const isModerate = item.totalTabsSold > 0 && item.totalTabsSold < 30;
 
                       return (
-                        <tr key={idx}>
-                          <td style={{ fontWeight: 800, color: '#0f172a' }}>{item.tradeName}</td>
-                          <td style={{ color: '#475569' }}>{item.genericFormula}</td>
-                          <td><span className="badge badge-otc">{item.category}</span></td>
-                          <td><strong>📍 {item.rackLocation}</strong></td>
-                          <td style={{ textAlign: 'center', fontWeight: 800, fontSize: '12px', color: '#0284c7' }}>
+                        <tr key={idx} className="transition-colors hover:bg-slate-50/70">
+                          <td className="border-b border-slate-200 px-4 py-3.5 font-extrabold text-slate-900">{item.tradeName}</td>
+                          <td className="border-b border-slate-200 px-4 py-3.5 text-slate-600">{item.genericFormula}</td>
+                          <td className="border-b border-slate-200 px-4 py-3.5">
+                            <span className="inline-flex items-center rounded-full bg-slate-100 px-2.5 py-0.5 text-[10px] font-bold uppercase leading-tight tracking-wider text-slate-700">
+                              {item.category}
+                            </span>
+                          </td>
+                          <td className="border-b border-slate-200 px-4 py-3.5 text-slate-900"><strong>📍 {item.rackLocation}</strong></td>
+                          <td className="border-b border-slate-200 px-4 py-3.5 text-center text-xs font-extrabold text-brand">
                             {item.totalTabsSold} Units
                           </td>
-                          <td style={{ textAlign: 'center', fontSize: '10.5px' }}>
-                            <span style={{ color: '#16a34a', fontWeight: 700 }}>{item.retailWalkinCount} Cash</span> / <span style={{ color: '#dc2626', fontWeight: 700 }}>{item.creditDebtCount} Debt</span>
+                          <td className="border-b border-slate-200 px-4 py-3.5 text-center text-[10.5px]">
+                            <span className="font-bold text-green-600">{item.retailWalkinCount} Cash</span> /{' '}
+                            <span className="font-bold text-red-600">{item.creditDebtCount} Debt</span>
                           </td>
-                          <td style={{ textAlign: 'right', fontWeight: 800, color: '#16a34a' }}>
+                          <td className="border-b border-slate-200 px-4 py-3.5 text-right font-extrabold text-green-600">
                             Rs. {item.totalRevenue.toFixed(2)}
                           </td>
-                          <td style={{ textAlign: 'center', fontWeight: 700 }}>
+                          <td className="border-b border-slate-200 px-4 py-3.5 text-center font-bold text-slate-900">
                             {item.boxStock} Boxes
                           </td>
-                          <td style={{ textAlign: 'center' }}>
-                            <span className={`badge ${isFast ? 'badge-success' : isModerate ? 'badge-warning' : 'badge-danger'}`}>
+                          <td className="border-b border-slate-200 px-4 py-3.5 text-center">
+                            <span
+                              className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase leading-tight tracking-wider ${
+                                isFast
+                                  ? 'bg-emerald-50 text-emerald-700'
+                                  : isModerate
+                                  ? 'border border-amber-200 bg-amber-50 text-amber-700'
+                                  : 'bg-red-50 text-red-500'
+                              }`}
+                            >
                               {isFast ? '⚡ Fast Moving' : isModerate ? '⏳ Moderate' : '🛑 Slow / Dead'}
                             </span>
                           </td>

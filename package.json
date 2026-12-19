@@ -17,13 +17,19 @@
     "test:visual": "node test/visual-regression.test.js",
     "test:perf": "node test/performance.test.js",
     "test:usability": "node test/usability.test.js",
-    "test:a11y": "node test/accessibility.test.js"
+    "test:a11y": "node test/accessibility.test.js",
+    "test:stress": "node test/heavy-load.test.js",
+    "test:excel": "node test/excel-import.test.js",
+    "test:ops": "node test/keyboard-and-ops.test.js"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.116.0",
+    "@tailwindcss/vite": "^4.3.5",
     "lucide-react": "^0.344.0",
     "react": "^18.2.0",
-    "react-dom": "^18.2.0"
+    "react-dom": "^18.2.0",
+    "tailwindcss": "^4.3.5",
+    "xlsx": "^0.18.5"
   },
   "devDependencies": {
     "@vitejs/plugin-react": "^4.2.1",

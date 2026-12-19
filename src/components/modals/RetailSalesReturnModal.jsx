@@ -1,137 +1,291 @@
-import React, { useState } from 'react';
-import { X, RotateCcw, Search, CheckCircle, Package } from 'lucide-react';
+import React, { useState, useEffect, useMemo } from 'react';
+import { X, RotateCcw, Search, CheckCircle2, AlertTriangle } from 'lucide-react';
 import { useSales } from '../../context/SalesContext';
 import { useInventory } from '../../context/InventoryContext';
+import { useAuth } from '../../context/AuthContext';
+import { getInvoiceReturnSummary, calculateReturnRefund } from '../../utils/salesReturnsUtils';
 
-export const RetailSalesReturnModal = ({ isOpen, onClose }) => {
-  const { invoices = [] } = useSales();
-  const { restoreStock } = useInventory();
+const RETURN_REASONS = [
+  'Customer Changed Mind',
+  'Wrong Medicine / Strength',
+  'Doctor Changed Prescription',
+  'Damaged / Unsealed Packaging',
+  'Billing Error Correction',
+  'Other',
+];
+
+export const RetailSalesReturnModal = ({ isOpen, onClose, initialInvoice = null }) => {
+  const { invoices = [], returns = [], recordReturn } = useSales();
+  const { restoreStock, addAuditLog } = useInventory();
+  const { user } = useAuth();
 
   const [receiptQuery, setReceiptQuery] = useState('');
   const [selectedInvoice, setSelectedInvoice] = useState(null);
   const [returnedUnits, setReturnedUnits] = useState({});
+  const [reason, setReason] = useState(RETURN_REASONS[0]);
 
-  if (!isOpen) return null;
-
-  const handleSearchReceipt = () => {
-    const found = invoices.find((inv) => inv.invoiceNo.toLowerCase().includes(receiptQuery.toLowerCase().trim()));
-    if (found) {
-      setSelectedInvoice(found);
+  useEffect(() => {
+    if (!isOpen) return;
+    if (initialInvoice) {
+      setSelectedInvoice(initialInvoice);
+      setReceiptQuery(initialInvoice.invoiceNo || '');
       const initial = {};
-      (found.items || []).forEach((item, idx) => {
+      (initialInvoice.items || []).forEach((_, idx) => {
         initial[idx] = 0;
       });
       setReturnedUnits(initial);
     } else {
-      alert('Thermal Receipt # not found. Please verify the receipt barcode.');
+      setSelectedInvoice(null);
+      setReceiptQuery('');
+      setReturnedUnits({});
+    }
+    setReason(RETURN_REASONS[0]);
+  }, [isOpen, initialInvoice]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleEsc = (e) => {
+      if (e.key === 'Escape' && onClose) {
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', handleEsc);
+    return () => window.removeEventListener('keydown', handleEsc);
+  }, [isOpen, onClose]);
+
+  const returnSummary = useMemo(
+    () => getInvoiceReturnSummary(selectedInvoice, returns),
+    [selectedInvoice, returns]
+  );
+
+  const { itemsToRestore, totalRefund, totalUnitsReturned } = useMemo(
+    () => calculateReturnRefund(selectedInvoice, returnedUnits, returns),
+    [selectedInvoice, returnedUnits, returns]
+  );
+
+  if (!isOpen) return null;
+
+  const handleSearchReceipt = (e) => {
+    if (e && typeof e.preventDefault === 'function') e.preventDefault();
+    const q = receiptQuery.toLowerCase().trim();
+    if (!q) return;
+    const found = invoices.find((inv) =>
+      String(inv.invoiceNo || inv.id || '').toLowerCase().includes(q)
+    );
+    if (found) {
+      setSelectedInvoice(found);
+      const initial = {};
+      (found.items || []).forEach((_, idx) => {
+        initial[idx] = 0;
+      });
+      setReturnedUnits(initial);
+    } else {
+      alert('Receipt # not found. Please verify the receipt number.');
     }
   };
 
-  const handleUnitChange = (idx, val, maxUnits) => {
-    const num = Math.min(maxUnits, Math.max(0, Number(val) || 0));
+  const handleUnitChange = (idx, val, maxRemaining) => {
+    const num = Math.min(maxRemaining, Math.max(0, Math.floor(Number(val) || 0)));
     setReturnedUnits((prev) => ({ ...prev, [idx]: num }));
   };
 
-  const totalRefund = selectedInvoice
-    ? (selectedInvoice.items || []).reduce((sum, item, idx) => {
-        const units = returnedUnits[idx] || 0;
-        const rate = Number(item.unitPrice || item.price || item.boxPrice || 0);
-        return sum + units * rate;
-      }, 0)
-    : 0;
+  const handleReturnAllRemaining = () => {
+    if (!selectedInvoice) return;
+    const next = {};
+    (selectedInvoice.items || []).forEach((_, idx) => {
+      next[idx] = returnSummary.lineSummaries[idx]?.remainingReturnableQty || 0;
+    });
+    setReturnedUnits(next);
+  };
 
   const handleProcessReturn = () => {
-    if (totalRefund <= 0) {
-      alert('Please select at least 1 unit to return.');
+    if (!selectedInvoice) return;
+    if (totalUnitsReturned <= 0 || itemsToRestore.length === 0) {
+      alert('Please enter at least 1 returnable unit.');
       return;
     }
 
-    const itemsToRestore = (selectedInvoice.items || [])
-      .map((item, idx) => ({
-        ...item,
-        quantity: returnedUnits[idx] || 0,
-        qty: returnedUnits[idx] || 0,
-        unitSelection: item.unitSelection || item.unitType || 'Tablet',
-      }))
-      .filter((i) => i.quantity > 0);
+    const now = new Date();
+    const returnId = `RET-${Date.now().toString().slice(-6)}`;
+    const performer = user?.name || user?.username || 'Counter Staff';
 
     restoreStock(itemsToRestore);
-    alert(`Retail Return processed! Restocked loose units on shelf and refunded Rs. ${totalRefund.toFixed(2)} cash.`);
+
+    if (typeof recordReturn === 'function') {
+      recordReturn({
+        id: returnId,
+        invoiceNo: selectedInvoice.invoiceNo || selectedInvoice.id,
+        originalInvoiceNo: selectedInvoice.invoiceNo || selectedInvoice.id,
+        date: now.toISOString().split('T')[0],
+        returnDate: now.toISOString().split('T')[0],
+        time: now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+        customerName: selectedInvoice.customerName || selectedInvoice.patient?.name || 'Walk-in Cash Customer',
+        items: itemsToRestore,
+        totalUnitsReturned,
+        refundAmount: totalRefund,
+        totalRefund,
+        amount: totalRefund,
+        reason,
+        processedBy: performer,
+      });
+    }
+
+    if (typeof addAuditLog === 'function') {
+      addAuditLog(
+        'Sales Return & Cash Refund',
+        `Receipt #${selectedInvoice.invoiceNo || selectedInvoice.id}`,
+        `Restocked ${totalUnitsReturned} unit(s) and refunded Rs. ${totalRefund.toFixed(2)} (${reason}). Return ID: ${returnId}.`,
+        'WARN',
+        performer
+      );
+    }
+
+    alert(
+      `Return ${returnId} processed!\n\n` +
+        `• Invoice: #${selectedInvoice.invoiceNo || selectedInvoice.id}\n` +
+        `• Units Restocked: ${totalUnitsReturned}\n` +
+        `• Cash Refund: Rs. ${totalRefund.toFixed(2)}\n` +
+        `• Daily Shift Closing cash drawer totals updated automatically.`
+    );
     onClose();
   };
 
   return (
-    <div style={{ position: 'fixed', inset: 0, backgroundColor: 'rgba(15, 23, 42, 0.45)', backdropFilter: 'blur(3px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000, fontFamily: 'var(--font-sans)', padding: '1rem' }}>
-      <div className="card" style={{ width: '100%', maxWidth: '640px', padding: '1.75rem', backgroundColor: '#ffffff', borderRadius: '18px', position: 'relative', boxShadow: '0 20px 40px -15px rgba(15, 23, 42, 0.25)', border: '1px solid #e2e8f0', maxHeight: '88vh', overflowY: 'auto' }}>
-        <button onClick={onClose} style={{ position: 'absolute', right: '1.25rem', top: '1.25rem', background: 'none', border: 'none', cursor: 'pointer', padding: '0.2rem', borderRadius: '50%', backgroundColor: '#f8fafc' }}>
-          <X size={18} color="#64748B" />
+    <div
+      role="dialog"
+      aria-modal="true"
+      className="modal-overlay fixed inset-0 z-[1050] flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4 font-sans"
+    >
+      <div className="card relative max-h-[90vh] w-full max-w-[700px] overflow-y-auto rounded-[18px] border border-slate-200 bg-white p-6 shadow-2xl">
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label="Close modal"
+          title="Close (Esc)"
+          className="absolute top-5 right-5 cursor-pointer rounded-full bg-slate-50 p-1.5 text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-700"
+        >
+          <X size={18} />
         </button>
 
-        <div style={{ marginBottom: '1.25rem', borderBottom: '1px solid #f1f5f9', paddingBottom: '0.65rem' }}>
-          <h3 className="section-title" style={{ fontSize: '17px', display: 'flex', alignItems: 'center', gap: '0.4rem', color: '#dc2626' }}>
-            <RotateCcw size={18} color="#dc2626" /> Retail Counter Fast Sales Return & Exchange
+        <div className="mb-4 border-b border-slate-100 pb-3 pr-8">
+          <h3 className="flex items-center gap-1.5 text-[17px] font-extrabold text-red-600">
+            <RotateCcw size={18} className="text-red-600" /> Retail Sales Return, Refund &amp; Stock Restock
           </h3>
-          <p className="subtext" style={{ marginTop: '0.15rem' }}>
-            Scan thermal receipt barcode or enter receipt # to refund loose tablets/strips and restock shelf
+          <p className="mt-0.5 text-xs text-slate-500">
+            Look up any receipt #, verify remaining returnable quantities, restock shelf/batches, and deduct cash refund cleanly
           </p>
         </div>
 
         {/* RECEIPT SEARCH */}
-        <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '1rem' }}>
+        <form onSubmit={handleSearchReceipt} className="mb-4 flex gap-2">
           <input
             type="text"
-            placeholder="Scan Barcode or Enter Receipt # (e.g. INV-20260822-320791)..."
+            placeholder="Scan Barcode or Enter Receipt # (e.g. INV-RET-...)..."
             value={receiptQuery}
             onChange={(e) => setReceiptQuery(e.target.value)}
-            style={{ flex: 1, padding: '0.55rem 0.75rem', borderRadius: '10px', border: '1px solid #cbd5e1', fontSize: '12px', outline: 'none' }}
-            autoFocus
+            className="flex-1 rounded-[10px] border border-slate-300 px-3 py-2 text-xs text-slate-900 outline-none focus:border-sky-600"
+            autoFocus={!initialInvoice}
           />
-          <button onClick={handleSearchReceipt} className="btn btn-primary" style={{ borderRadius: '10px', backgroundColor: '#0284c7', fontSize: '12px' }}>
+          <button
+            type="submit"
+            className="btn btn-primary cursor-pointer rounded-[10px] bg-sky-600 text-xs hover:bg-sky-700"
+          >
             <Search size={14} /> Lookup Receipt
           </button>
-        </div>
+        </form>
 
         {selectedInvoice && (
           <div>
-            <div style={{ backgroundColor: '#f8fafc', padding: '0.75rem', borderRadius: '10px', border: '1px solid #e2e8f0', marginBottom: '0.85rem' }}>
-              <div style={{ fontSize: '13px', fontWeight: 700, color: '#0f172a' }}>
-                Receipt #{selectedInvoice.invoiceNo} — {selectedInvoice.customerName || 'Walk-in Customer'}
+            <div className="mb-3.5 flex flex-wrap items-center justify-between gap-2 rounded-[10px] border border-slate-200 bg-slate-50 p-3">
+              <div>
+                <div className="text-[13px] font-bold text-slate-900">
+                  Receipt #{selectedInvoice.invoiceNo || selectedInvoice.id} —{' '}
+                  {selectedInvoice.customerName || selectedInvoice.patient?.name || 'Walk-in Customer'}
+                </div>
+                <div className="text-[11px] text-slate-500">
+                  Date: {selectedInvoice.date} {selectedInvoice.time || ''} | Net Bill: Rs.{' '}
+                  {Number(selectedInvoice.netTotal || selectedInvoice.subtotal || 0).toFixed(2)}
+                  {returnSummary.totalReturnedUnits > 0 && (
+                    <span className="ml-2 font-bold text-amber-700">
+                      • Already Returned: {returnSummary.totalReturnedUnits} unit(s) (Rs.{' '}
+                      {returnSummary.totalReturnedAmount.toFixed(2)})
+                    </span>
+                  )}
+                </div>
               </div>
-              <div style={{ fontSize: '11px', color: '#64748b' }}>
-                Date: {selectedInvoice.date} {selectedInvoice.time} | Total: Rs. {Number(selectedInvoice.netTotal || 0).toFixed(2)}
-              </div>
+              {returnSummary.returnStatus !== 'FULL' && (
+                <button
+                  type="button"
+                  onClick={handleReturnAllRemaining}
+                  className="cursor-pointer rounded-lg border border-red-200 bg-red-50 px-2.5 py-1 text-[11px] font-bold text-red-700 transition-colors hover:bg-red-100"
+                >
+                  Return All Remaining
+                </button>
+              )}
             </div>
 
-            <div className="table-container" style={{ marginBottom: '1rem' }}>
-              <table className="table" style={{ fontSize: '11px' }}>
+            {returnSummary.returnStatus === 'FULL' && (
+              <div className="mb-3.5 flex items-center gap-2 rounded-xl border border-amber-300 bg-amber-50 px-3.5 py-2.5 text-xs font-bold text-amber-800">
+                <AlertTriangle size={16} className="shrink-0 text-amber-600" />
+                All items on this invoice have already been returned in full. Further refunds are blocked.
+              </div>
+            )}
+
+            <div className="table-container mb-3.5">
+              <table className="table text-[11px]">
                 <thead>
                   <tr>
                     <th>Item Name</th>
                     <th>Batch #</th>
-                    <th>Sold Qty</th>
-                    <th>Unit Rate</th>
-                    <th style={{ width: '100px' }}>Return Qty</th>
+                    <th className="text-center">Sold</th>
+                    <th className="text-center">Remaining</th>
+                    <th className="text-right">Unit Rate</th>
+                    <th className="w-[100px] text-center">Return Qty</th>
                   </tr>
                 </thead>
                 <tbody>
                   {(selectedInvoice.items || []).map((item, idx) => {
-                    const unitRate = Number(item.unitPrice || item.price || (item.boxPrice / 200) || 3.0);
-                    const qtySold = Number(item.qty || item.quantity || 1);
+                    const unitRate = Number(
+                      item.unitPrice ?? item.price ?? item.boxPrice ?? 0
+                    );
+                    const lineInfo = returnSummary.lineSummaries[idx] || {
+                      soldQty: Number(item.qty || item.quantity || 1),
+                      remainingReturnableQty: Number(item.qty || item.quantity || 1),
+                    };
 
                     return (
                       <tr key={idx}>
-                        <td style={{ fontWeight: 700 }}>{item.name || item.brandName}</td>
-                        <td style={{ fontFamily: 'var(--font-mono)' }}>{item.batchNo || item.batchNumber}</td>
-                        <td>{qtySold} {item.unitSelection || item.unitType || 'Units'}</td>
-                        <td>Rs. {unitRate.toFixed(2)}</td>
-                        <td>
+                        <td className="font-bold text-slate-900">
+                          {item.name || item.brandName}
+                          <div className="text-[10px] font-normal text-slate-500">
+                            {item.unitSelection || item.unitType || 'Tablet'}
+                          </div>
+                        </td>
+                        <td className="font-mono text-slate-700">{item.batchNo || item.batchNumber || '-'}</td>
+                        <td className="text-center font-semibold">{lineInfo.soldQty}</td>
+                        <td className="text-center">
+                          <span
+                            className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                              lineInfo.remainingReturnableQty > 0
+                                ? 'bg-sky-50 text-sky-700'
+                                : 'bg-slate-100 text-slate-500'
+                            }`}
+                          >
+                            {lineInfo.remainingReturnableQty}
+                          </span>
+                        </td>
+                        <td className="text-right">Rs. {unitRate.toFixed(2)}</td>
+                        <td className="text-center">
                           <input
                             type="number"
                             min="0"
-                            max={qtySold}
+                            max={lineInfo.remainingReturnableQty}
+                            disabled={lineInfo.remainingReturnableQty <= 0}
                             value={returnedUnits[idx] || 0}
-                            onChange={(e) => handleUnitChange(idx, e.target.value, qtySold)}
-                            style={{ width: '65px', padding: '0.25rem', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '12px', fontWeight: 700 }}
+                            onChange={(e) =>
+                              handleUnitChange(idx, e.target.value, lineInfo.remainingReturnableQty)
+                            }
+                            className="w-[65px] rounded-md border border-slate-300 p-1 text-center text-xs font-bold text-slate-900 outline-none focus:border-red-500 disabled:bg-slate-100 disabled:text-slate-400"
                           />
                         </td>
                       </tr>
@@ -141,17 +295,50 @@ export const RetailSalesReturnModal = ({ isOpen, onClose }) => {
               </table>
             </div>
 
-            <div style={{ backgroundColor: '#fef2f2', padding: '0.75rem 1rem', borderRadius: '10px', border: '1px solid #fecaca', display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
-              <span style={{ fontSize: '12px', fontWeight: 700, color: '#991b1b' }}>Cash Refund to Customer:</span>
-              <span style={{ fontSize: '18px', fontWeight: 900, color: '#dc2626' }}>Rs. {totalRefund.toFixed(2)}</span>
+            <div className="mb-3.5 grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div>
+                <label className="mb-1 block text-[11px] font-bold text-slate-700">
+                  Return Reason *
+                </label>
+                <select
+                  value={reason}
+                  onChange={(e) => setReason(e.target.value)}
+                  className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs text-slate-900 outline-none focus:border-sky-600"
+                >
+                  {RETURN_REASONS.map((r) => (
+                    <option key={r} value={r}>
+                      {r}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="flex items-center justify-between rounded-[10px] border border-red-200 bg-red-50 px-4 py-2.5">
+                <div>
+                  <span className="block text-[10.5px] font-bold uppercase text-red-700">
+                    Cash Refund to Customer
+                  </span>
+                  <span className="text-[10px] text-red-600">{totalUnitsReturned} unit(s) to restock</span>
+                </div>
+                <span className="text-lg font-black text-red-600">Rs. {totalRefund.toFixed(2)}</span>
+              </div>
             </div>
 
-            <div style={{ display: 'flex', gap: '0.5rem' }}>
-              <button onClick={onClose} className="btn btn-outline" style={{ flex: 1, borderRadius: '10px' }}>
-                Cancel
+            <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={onClose}
+                className="btn btn-outline flex-1 cursor-pointer rounded-[10px]"
+              >
+                Cancel (Esc)
               </button>
-              <button onClick={handleProcessReturn} className="btn btn-primary" style={{ flex: 2, borderRadius: '10px', backgroundColor: '#dc2626' }}>
-                <RotateCcw size={14} /> Process Cash Refund & Restock
+              <button
+                type="button"
+                disabled={totalUnitsReturned <= 0 || returnSummary.returnStatus === 'FULL'}
+                onClick={handleProcessReturn}
+                className="btn btn-primary flex-[2] cursor-pointer rounded-[10px] bg-red-600 hover:bg-red-700 disabled:cursor-not-allowed disabled:bg-slate-300"
+              >
+                <CheckCircle2 size={14} /> Process Cash Refund &amp; Restock
               </button>
             </div>
           </div>

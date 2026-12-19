@@ -557,108 +557,51 @@ export const LoginPage = ({ onLoginSuccess }) => {
   };
 
   return (
-    <div style={{
-      minHeight: '100vh',
-      width: '100vw',
-      backgroundColor: '#f1f5f9',
-      display: 'flex',
-      alignItems: 'center',
-      justifyContent: 'center',
-      fontFamily: 'var(--font-sans)',
-      padding: '2rem 1rem'
-    }}>
-      <div className="card" style={{
-        width: '100%',
-        maxWidth: '420px',
-        padding: '2.5rem',
-        backgroundColor: '#ffffff',
-        borderRadius: '24px',
-        boxShadow: '0 20px 40px -15px rgba(15, 23, 42, 0.1)',
-        border: '1px solid #e2e8f0'
-      }}>
+    <div className="min-h-screen w-full bg-slate-100 flex items-center justify-center font-sans py-8 px-4">
+      <div className="w-full max-w-[420px] p-10 bg-white rounded-3xl shadow-[0_20px_40px_-15px_rgba(15,23,42,0.1)] border border-slate-200">
         {/* Brand Header */}
-        <div style={{ textAlign: 'center', marginBottom: '2rem' }}>
-          <div style={{
-            width: '56px',
-            height: '56px',
-            borderRadius: '16px',
-            backgroundColor: '#0284c7',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            margin: '0 auto 1rem',
-            boxShadow: '0 8px 16px rgba(2, 132, 199, 0.2)'
-          }}>
-            <Pill size={28} color="#ffffff" />
+        <div className="text-center mb-8">
+          <div className="w-14 h-14 rounded-2xl bg-sky-600 flex items-center justify-center mx-auto mb-4 shadow-lg shadow-sky-600/20">
+            <Pill size={28} className="text-white" />
           </div>
-          <h1 style={{
-            fontSize: '24px',
-            fontWeight: 800,
-            color: '#0f172a',
-            marginBottom: '0.35rem',
-            letterSpacing: '-0.02em'
-          }}>
+          <h1 className="text-2xl font-extrabold text-slate-900 mb-1.5 tracking-tight">
             PharmaLink ERP & POS
           </h1>
-          <p style={{
-            fontSize: '13px',
-            color: '#64748b',
-            margin: 0
-          }}>
+          <p className="text-[13px] text-slate-500 m-0">
             Retail Medical Store & Pharmacy POS Management System
           </p>
         </div>
 
         {/* Error Notification */}
         {errorMsg && (
-          <div style={{
-            backgroundColor: '#fef2f2',
-            border: '1px solid #fecaca',
-            color: '#b91c1c',
-            padding: '0.65rem 0.85rem',
-            borderRadius: '12px',
-            fontSize: '12px',
-            marginBottom: '1.25rem',
-            display: 'flex',
-            alignItems: 'center',
-            gap: '0.4rem',
-            fontWeight: 500
-          }}>
-            <AlertCircle size={15} /> {errorMsg}
+          <div className="bg-red-50 border border-red-200 text-red-700 px-3.5 py-2.5 rounded-xl text-xs mb-5 flex items-center gap-1.5 font-medium">
+            <AlertCircle size={15} className="shrink-0" /> {errorMsg}
           </div>
         )}
 
         {/* Login Form */}
-        <form onSubmit={handleLoginSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1.1rem' }}>
+        <form onSubmit={handleLoginSubmit} className="flex flex-col gap-4.5">
           <div>
-            <label className="subtext" style={{ fontWeight: 600, display: 'block', marginBottom: '0.35rem', color: '#334155', fontSize: '12px' }}>
+            <label className="font-semibold block mb-1.5 text-slate-700 text-xs">
               Username or Staff ID
             </label>
-            <div style={{ position: 'relative' }}>
+            <div className="relative">
               <input
                 type="text"
                 placeholder="your username"
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
-                style={{
-                  width: '100%',
-                  padding: '0.75rem 0.95rem 0.75rem 2.4rem',
-                  borderRadius: '12px',
-                  border: '1px solid #cbd5e1',
-                  fontSize: '13px',
-                  outline: 'none',
-                  backgroundColor: '#ffffff'
-                }}
+                className="w-full py-3 pr-4 pl-10 rounded-xl border border-slate-300 text-[13px] outline-none bg-white text-slate-900 placeholder:text-slate-400 focus:border-sky-600 focus:ring-2 focus:ring-sky-600/15 transition-all"
                 required
                 autoFocus
               />
-              <User size={16} color="#94a3b8" style={{ position: 'absolute', left: '0.85rem', top: '50%', transform: 'translateY(-50%)' }} />
+              <User size={16} className="text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
             </div>
           </div>
 
           <div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.35rem' }}>
-              <label className="subtext" style={{ fontWeight: 600, color: '#334155', fontSize: '12px' }}>
+            <div className="flex justify-between items-center mb-1.5">
+              <label className="font-semibold text-slate-700 text-xs">
                 Encrypted Password
               </label>
               <button
@@ -669,50 +612,25 @@ export const LoginPage = ({ onLoginSuccess }) => {
                   generateNewSecurityKey();
                   setIsForgotModalOpen(true);
                 }}
-                style={{
-                  background: 'none',
-                  border: 'none',
-                  color: '#0284c7',
-                  fontSize: '11px',
-                  fontWeight: 600,
-                  cursor: 'pointer',
-                  padding: 0
-                }}
+                className="bg-transparent border-none text-sky-600 hover:text-sky-700 hover:underline text-[11px] font-semibold cursor-pointer p-0 transition-colors"
               >
                 Forgot Password?
               </button>
             </div>
-            <div style={{ position: 'relative' }}>
+            <div className="relative">
               <input
                 type={showPassword ? 'text' : 'password'}
                 placeholder="your password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                style={{
-                  width: '100%',
-                  padding: '0.75rem 2.6rem 0.75rem 2.4rem',
-                  borderRadius: '12px',
-                  border: '1px solid #cbd5e1',
-                  fontSize: '13px',
-                  outline: 'none',
-                  backgroundColor: '#ffffff'
-                }}
+                className="w-full py-3 pr-10 pl-10 rounded-xl border border-slate-300 text-[13px] outline-none bg-white text-slate-900 placeholder:text-slate-400 focus:border-sky-600 focus:ring-2 focus:ring-sky-600/15 transition-all"
                 required
               />
-              <Lock size={16} color="#94a3b8" style={{ position: 'absolute', left: '0.85rem', top: '50%', transform: 'translateY(-50%)' }} />
+              <Lock size={16} className="text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
               <button
                 type="button"
                 onClick={() => setShowPassword(!showPassword)}
-                style={{
-                  position: 'absolute',
-                  right: '0.85rem',
-                  top: '50%',
-                  transform: 'translateY(-50%)',
-                  background: 'none',
-                  border: 'none',
-                  cursor: 'pointer',
-                  color: '#64748b'
-                }}
+                className="absolute right-3.5 top-1/2 -translate-y-1/2 bg-transparent border-none cursor-pointer text-slate-500 hover:text-slate-700 transition-colors"
               >
                 {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
               </button>
@@ -721,148 +639,64 @@ export const LoginPage = ({ onLoginSuccess }) => {
 
           <button
             type="submit"
-            className="btn btn-primary"
-            style={{
-              width: '100%',
-              padding: '0.85rem',
-              borderRadius: '12px',
-              fontSize: '13px',
-              fontWeight: 700,
-              marginTop: '0.4rem',
-              backgroundColor: '#0284c7',
-              color: '#ffffff',
-              border: 'none',
-              cursor: 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: '0.4rem',
-              boxShadow: '0 4px 12px rgba(2, 132, 199, 0.25)',
-              transition: 'all 0.15s ease'
-            }}
+            className="w-full py-3.5 px-4 rounded-xl text-[13px] font-bold mt-1.5 bg-sky-600 hover:bg-sky-700 text-white border-none cursor-pointer flex items-center justify-center gap-1.5 shadow-md shadow-sky-600/25 active:scale-[0.99] transition-all"
           >
             Sign In & Access System <ArrowRight size={16} />
           </button>
         </form>
 
-        <div style={{ marginTop: '1.5rem', textAlign: 'center', fontSize: '11px', color: '#94a3b8', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.35rem' }}>
-          <ShieldCheck size={14} color="#16a34a" /> SHA-256 Encrypted & Protected
+        <div className="mt-6 text-center text-[11px] text-slate-400 flex items-center justify-center gap-1.5">
+          <ShieldCheck size={14} className="text-green-600" /> SHA-256 Encrypted & Protected
         </div>
       </div>
 
       {/* FORGOT PASSWORD & SET NEW PASSWORD MODAL */}
       {isForgotModalOpen && (
-        <div style={{
-          position: 'fixed',
-          inset: 0,
-          backgroundColor: 'rgba(15, 23, 42, 0.55)',
-          backdropFilter: 'blur(4px)',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          zIndex: 2000,
-          padding: '1rem'
-        }}>
-          <div style={{
-            width: '100%',
-            maxWidth: '440px',
-            padding: '2rem',
-            backgroundColor: '#ffffff',
-            borderRadius: '20px',
-            boxShadow: '0 25px 50px -12px rgba(15, 23, 42, 0.25)',
-            border: '1px solid #e2e8f0',
-            position: 'relative'
-          }}>
+        <div className="fixed inset-0 bg-slate-900/55 backdrop-blur-xs flex items-center justify-center z-[2000] p-4">
+          <div className="w-full max-w-[440px] p-8 bg-white rounded-[20px] shadow-2xl border border-slate-200 relative">
             <button
               onClick={() => setIsForgotModalOpen(false)}
-              style={{
-                position: 'absolute',
-                right: '1.25rem',
-                top: '1.25rem',
-                background: 'none',
-                border: 'none',
-                cursor: 'pointer',
-                color: '#64748b'
-              }}
+              className="absolute right-5 top-5 bg-transparent border-none cursor-pointer text-slate-500 hover:text-slate-800 transition-colors"
             >
               <X size={18} />
             </button>
 
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', marginBottom: '1.25rem' }}>
-              <div style={{
-                width: '40px',
-                height: '40px',
-                borderRadius: '12px',
-                backgroundColor: '#e0f2fe',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center'
-              }}>
-                <KeyRound size={20} color="#0284c7" />
+            <div className="flex items-center gap-2.5 mb-5">
+              <div className="w-10 h-10 rounded-xl bg-sky-100 flex items-center justify-center shrink-0">
+                <KeyRound size={20} className="text-sky-600" />
               </div>
               <div>
-                <h3 style={{ fontSize: '16px', fontWeight: 800, margin: 0, color: '#0f172a' }}>
+                <h3 className="text-base font-extrabold m-0 text-slate-900">
                   Reset & Set New Password
                 </h3>
-                <p style={{ fontSize: '11px', color: '#64748b', margin: 0 }}>
+                <p className="text-[11px] text-slate-500 m-0">
                   Enter your username and security recovery PIN
                 </p>
               </div>
             </div>
 
             {forgotError && (
-              <div style={{
-                backgroundColor: '#fef2f2',
-                border: '1px solid #fecaca',
-                color: '#b91c1c',
-                padding: '0.6rem 0.8rem',
-                borderRadius: '10px',
-                fontSize: '11.5px',
-                marginBottom: '1rem',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '0.35rem'
-              }}>
-                <AlertCircle size={14} /> {forgotError}
+              <div className="bg-red-50 border border-red-200 text-red-700 px-3 py-2.5 rounded-[10px] text-[11.5px] mb-4 flex items-center gap-1.5">
+                <AlertCircle size={14} className="shrink-0" /> {forgotError}
               </div>
             )}
 
             {forgotSuccess && (
-              <div style={{
-                backgroundColor: '#f0fdf4',
-                border: '1px solid #bbf7d0',
-                color: '#16a34a',
-                padding: '0.6rem 0.8rem',
-                borderRadius: '10px',
-                fontSize: '11.5px',
-                marginBottom: '1rem',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '0.35rem'
-              }}>
-                <CheckCircle2 size={14} /> {forgotSuccess}
+              <div className="bg-green-50 border border-green-200 text-green-600 px-3 py-2.5 rounded-[10px] text-[11.5px] mb-4 flex items-center gap-1.5">
+                <CheckCircle2 size={14} className="shrink-0" /> {forgotSuccess}
               </div>
             )}
 
             {/* DYNAMIC RANDOM VERIFICATION KEY CARD */}
-            <div style={{
-              backgroundColor: '#f0fdf4',
-              border: '1px solid #bbf7d0',
-              padding: '0.85rem 1rem',
-              borderRadius: '12px',
-              marginBottom: '1.15rem',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between'
-            }}>
+            <div className="bg-green-50 border border-green-200 px-4 py-3.5 rounded-xl mb-4.5 flex items-center justify-between gap-3">
               <div>
-                <div style={{ fontSize: '10px', color: '#166534', fontWeight: 800, textTransform: 'uppercase' }}>
+                <div className="text-[10px] text-green-800 font-extrabold uppercase">
                   🔑 Generated Security Verification Key
                 </div>
-                <div style={{ fontSize: '22px', fontWeight: 900, fontFamily: 'var(--font-mono)', color: '#15803d', letterSpacing: '0.12em', margin: '0.15rem 0' }}>
+                <div className="text-[22px] font-black font-mono text-green-700 tracking-widest my-0.5">
                   {activeRandomKey}
                 </div>
-                <div style={{ fontSize: '10px', color: '#4b5563' }}>
+                <div className="text-[10px] text-gray-600">
                   Enter this random verification key below to authorize your password reset
                 </div>
               </div>
@@ -870,26 +704,16 @@ export const LoginPage = ({ onLoginSuccess }) => {
               <button
                 type="button"
                 onClick={generateNewSecurityKey}
-                className="btn btn-outline"
-                style={{
-                  fontSize: '11px',
-                  padding: '0.35rem 0.65rem',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '0.35rem',
-                  backgroundColor: '#ffffff',
-                  borderColor: '#86efac',
-                  color: '#166534'
-                }}
+                className="text-[11px] px-2.5 py-1.5 rounded-lg inline-flex items-center gap-1.5 bg-white border border-green-300 text-green-800 hover:bg-green-100 font-semibold cursor-pointer transition-colors shrink-0"
                 title="Generate another random key"
               >
                 <RefreshCw size={12} /> New Key
               </button>
             </div>
 
-            <form onSubmit={handleResetPasswordSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '0.9rem' }}>
+            <form onSubmit={handleResetPasswordSubmit} className="flex flex-col gap-3.5">
               <div>
-                <label style={{ fontSize: '11.5px', fontWeight: 700, color: '#334155', display: 'block', marginBottom: '0.25rem' }}>
+                <label className="text-[11.5px] font-bold text-slate-700 block mb-1">
                   Account Username or Email *
                 </label>
                 <input
@@ -897,78 +721,45 @@ export const LoginPage = ({ onLoginSuccess }) => {
                   placeholder="e.g. admin or cashier"
                   value={forgotUser}
                   onChange={(e) => setForgotUser(e.target.value)}
-                  style={{
-                    width: '100%',
-                    padding: '0.6rem 0.8rem',
-                    borderRadius: '8px',
-                    border: '1px solid #cbd5e1',
-                    fontSize: '12.5px',
-                    outline: 'none'
-                  }}
+                  className="w-full py-2.5 px-3 rounded-lg border border-slate-300 text-[12.5px] text-slate-900 outline-none focus:border-sky-600 focus:ring-2 focus:ring-sky-600/15 transition-all"
                   required
                 />
               </div>
 
               <div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.25rem' }}>
-                  <label style={{ fontSize: '11.5px', fontWeight: 700, color: '#334155' }}>
+                <div className="flex justify-between mb-1">
+                  <label className="text-[11.5px] font-bold text-slate-700">
                     Enter Security Verification Key *
                   </label>
-                  <span style={{ fontSize: '10px', color: '#15803d', fontWeight: 700 }}>Code: {activeRandomKey}</span>
+                  <span className="text-[10px] text-green-700 font-bold">Code: {activeRandomKey}</span>
                 </div>
                 <input
                   type="text"
                   placeholder={`Enter 6-digit key: ${activeRandomKey}`}
                   value={recoveryPin}
                   onChange={(e) => setRecoveryPin(e.target.value)}
-                  style={{
-                    width: '100%',
-                    padding: '0.6rem 0.8rem',
-                    borderRadius: '8px',
-                    border: '1px solid #cbd5e1',
-                    fontSize: '13px',
-                    fontFamily: 'var(--font-mono)',
-                    fontWeight: 700,
-                    letterSpacing: '0.08em',
-                    outline: 'none'
-                  }}
+                  className="w-full py-2.5 px-3 rounded-lg border border-slate-300 text-[13px] font-mono font-bold tracking-wider text-slate-900 outline-none focus:border-sky-600 focus:ring-2 focus:ring-sky-600/15 transition-all"
                   required
                 />
               </div>
 
               <div>
-                <label style={{ fontSize: '11.5px', fontWeight: 700, color: '#334155', display: 'block', marginBottom: '0.25rem' }}>
+                <label className="text-[11.5px] font-bold text-slate-700 block mb-1">
                   New Encrypted Password *
                 </label>
-                <div style={{ position: 'relative' }}>
+                <div className="relative">
                   <input
                     type={showNewPassword ? 'text' : 'password'}
                     placeholder="At least 6 characters"
                     value={newPassword}
                     onChange={(e) => setNewPassword(e.target.value)}
-                    style={{
-                      width: '100%',
-                      padding: '0.6rem 2.2rem 0.6rem 0.8rem',
-                      borderRadius: '8px',
-                      border: '1px solid #cbd5e1',
-                      fontSize: '12.5px',
-                      outline: 'none'
-                    }}
+                    className="w-full py-2.5 pr-9 pl-3 rounded-lg border border-slate-300 text-[12.5px] text-slate-900 outline-none focus:border-sky-600 focus:ring-2 focus:ring-sky-600/15 transition-all"
                     required
                   />
                   <button
                     type="button"
                     onClick={() => setShowNewPassword(!showNewPassword)}
-                    style={{
-                      position: 'absolute',
-                      right: '0.75rem',
-                      top: '50%',
-                      transform: 'translateY(-50%)',
-                      background: 'none',
-                      border: 'none',
-                      cursor: 'pointer',
-                      color: '#64748b'
-                    }}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 bg-transparent border-none cursor-pointer text-slate-500 hover:text-slate-700 transition-colors"
                   >
                     {showNewPassword ? <EyeOff size={15} /> : <Eye size={15} />}
                   </button>
@@ -976,7 +767,7 @@ export const LoginPage = ({ onLoginSuccess }) => {
               </div>
 
               <div>
-                <label style={{ fontSize: '11.5px', fontWeight: 700, color: '#334155', display: 'block', marginBottom: '0.25rem' }}>
+                <label className="text-[11.5px] font-bold text-slate-700 block mb-1">
                   Confirm New Password *
                 </label>
                 <input
@@ -984,50 +775,23 @@ export const LoginPage = ({ onLoginSuccess }) => {
                   placeholder="Re-enter new password"
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
-                  style={{
-                    width: '100%',
-                    padding: '0.6rem 0.8rem',
-                    borderRadius: '8px',
-                    border: '1px solid #cbd5e1',
-                    fontSize: '12.5px',
-                    outline: 'none'
-                  }}
+                  className="w-full py-2.5 px-3 rounded-lg border border-slate-300 text-[12.5px] text-slate-900 outline-none focus:border-sky-600 focus:ring-2 focus:ring-sky-600/15 transition-all"
                   required
                 />
               </div>
 
-              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.5rem', marginTop: '0.5rem' }}>
+              <div className="flex justify-end gap-2 mt-2">
                 <button
                   type="button"
                   onClick={() => setIsForgotModalOpen(false)}
-                  style={{
-                    padding: '0.55rem 1rem',
-                    borderRadius: '8px',
-                    border: '1px solid #cbd5e1',
-                    backgroundColor: '#ffffff',
-                    fontSize: '12px',
-                    cursor: 'pointer',
-                    color: '#475569'
-                  }}
+                  className="py-2 px-4 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold cursor-pointer text-slate-600 transition-colors"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={isSubmittingForgot}
-                  style={{
-                    padding: '0.55rem 1.25rem',
-                    borderRadius: '8px',
-                    border: 'none',
-                    backgroundColor: '#0284c7',
-                    color: '#ffffff',
-                    fontSize: '12px',
-                    fontWeight: 700,
-                    cursor: 'pointer',
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '0.35rem'
-                  }}
+                  className="py-2 px-5 rounded-lg border-none bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold cursor-pointer flex items-center gap-1.5 disabled:opacity-60 transition-colors"
                 >
                   <KeyRound size={14} /> {isSubmittingForgot ? 'Encrypting...' : 'Save New Password'}
                 </button>
@@ -1039,35 +803,35 @@ export const LoginPage = ({ onLoginSuccess }) => {
 
       {/* FIRST-TIME LOGIN: MANDATORY TEMPORARY PASSWORD CHANGE MODAL */}
       {isFirstLoginModalOpen && pendingUserSession && (
-        <div style={{ position: 'fixed', inset: 0, backgroundColor: 'rgba(15, 23, 42, 0.65)', backdropFilter: 'blur(4px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1100, fontFamily: 'var(--font-sans)', padding: '1rem' }}>
-          <div className="card" style={{ width: '100%', maxWidth: '440px', padding: '2rem', backgroundColor: '#ffffff', borderRadius: '16px', position: 'relative', boxShadow: '0 25px 50px -12px rgba(15, 23, 42, 0.35)', border: '1px solid #cbd5e1' }}>
-            <div style={{ textAlign: 'center', marginBottom: '1.25rem' }}>
-              <div style={{ width: '48px', height: '48px', borderRadius: '50%', backgroundColor: '#fef3c7', color: '#b45309', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 0.75rem' }}>
+        <div className="fixed inset-0 bg-slate-900/65 backdrop-blur-xs flex items-center justify-center z-[1100] font-sans p-4">
+          <div className="w-full max-w-[440px] p-8 bg-white rounded-2xl relative shadow-2xl border border-slate-300">
+            <div className="text-center mb-5">
+              <div className="w-12 h-12 rounded-full bg-amber-100 text-amber-700 flex items-center justify-center mx-auto mb-3">
                 <KeyRound size={24} />
               </div>
-              <h3 style={{ fontSize: '18px', fontWeight: 800, color: '#0f172a', margin: 0 }}>
+              <h3 className="text-lg font-extrabold text-slate-900 m-0">
                 Set Your Permanent Password
               </h3>
-              <p style={{ fontSize: '12px', color: '#64748b', marginTop: '0.35rem' }}>
+              <p className="text-xs text-slate-500 mt-1.5">
                 Welcome <strong>{pendingUserSession.staffRecord?.name || pendingUserSession.staffRecord?.username}</strong>! Your account was initialized with a temporary password by the Administrator. Please set your permanent password to continue.
               </p>
             </div>
 
             {firstLoginError && (
-              <div style={{ backgroundColor: '#fef2f2', border: '1px solid #fecaca', color: '#dc2626', padding: '0.6rem 0.8rem', borderRadius: '10px', fontSize: '11.5px', marginBottom: '1rem', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
-                <AlertCircle size={14} /> {firstLoginError}
+              <div className="bg-red-50 border border-red-200 text-red-600 px-3 py-2.5 rounded-[10px] text-[11.5px] mb-4 flex items-center gap-1.5">
+                <AlertCircle size={14} className="shrink-0" /> {firstLoginError}
               </div>
             )}
 
             {firstLoginSuccess && (
-              <div style={{ backgroundColor: '#f0fdf4', border: '1px solid #bbf7d0', color: '#16a34a', padding: '0.6rem 0.8rem', borderRadius: '10px', fontSize: '11.5px', marginBottom: '1rem', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
-                <CheckCircle2 size={14} /> {firstLoginSuccess}
+              <div className="bg-green-50 border border-green-200 text-green-600 px-3 py-2.5 rounded-[10px] text-[11.5px] mb-4 flex items-center gap-1.5">
+                <CheckCircle2 size={14} className="shrink-0" /> {firstLoginSuccess}
               </div>
             )}
 
-            <form onSubmit={handleFirstLoginPasswordSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '0.9rem' }}>
+            <form onSubmit={handleFirstLoginPasswordSubmit} className="flex flex-col gap-3.5">
               <div>
-                <label style={{ fontSize: '11.5px', fontWeight: 700, color: '#334155', display: 'block', marginBottom: '0.25rem' }}>
+                <label className="text-[11.5px] font-bold text-slate-700 block mb-1">
                   New Permanent Password *
                 </label>
                 <input
@@ -1075,14 +839,14 @@ export const LoginPage = ({ onLoginSuccess }) => {
                   placeholder="At least 6 characters"
                   value={firstLoginNewPass}
                   onChange={(e) => setFirstLoginNewPass(e.target.value)}
-                  style={{ width: '100%', padding: '0.6rem 0.8rem', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '12.5px', outline: 'none' }}
+                  className="w-full py-2.5 px-3 rounded-lg border border-slate-300 text-[12.5px] text-slate-900 outline-none focus:border-sky-600 focus:ring-2 focus:ring-sky-600/15 transition-all"
                   required
                   autoFocus
                 />
               </div>
 
               <div>
-                <label style={{ fontSize: '11.5px', fontWeight: 700, color: '#334155', display: 'block', marginBottom: '0.25rem' }}>
+                <label className="text-[11.5px] font-bold text-slate-700 block mb-1">
                   Confirm Permanent Password *
                 </label>
                 <input
@@ -1090,7 +854,7 @@ export const LoginPage = ({ onLoginSuccess }) => {
                   placeholder="Re-enter permanent password"
                   value={firstLoginConfirmPass}
                   onChange={(e) => setFirstLoginConfirmPass(e.target.value)}
-                  style={{ width: '100%', padding: '0.6rem 0.8rem', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '12.5px', outline: 'none' }}
+                  className="w-full py-2.5 px-3 rounded-lg border border-slate-300 text-[12.5px] text-slate-900 outline-none focus:border-sky-600 focus:ring-2 focus:ring-sky-600/15 transition-all"
                   required
                 />
               </div>
@@ -1098,22 +862,7 @@ export const LoginPage = ({ onLoginSuccess }) => {
               <button
                 type="submit"
                 disabled={isSubmittingFirstLogin}
-                style={{
-                  width: '100%',
-                  padding: '0.65rem',
-                  borderRadius: '10px',
-                  border: 'none',
-                  backgroundColor: '#0284c7',
-                  color: '#ffffff',
-                  fontSize: '13px',
-                  fontWeight: 700,
-                  cursor: 'pointer',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: '0.4rem',
-                  marginTop: '0.5rem'
-                }}
+                className="w-full py-2.5 px-4 rounded-[10px] border-none bg-sky-600 hover:bg-sky-700 text-white text-[13px] font-bold cursor-pointer flex items-center justify-center gap-1.5 mt-2 disabled:opacity-60 transition-colors"
               >
                 <KeyRound size={15} /> {isSubmittingFirstLogin ? 'Encrypting & Saving...' : 'Save Password & Enter System'}
               </button>

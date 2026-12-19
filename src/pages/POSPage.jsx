@@ -245,6 +245,26 @@ export const POSPage = ({ storeMode: propStoreMode }) => {
 
   const searchInputRef = useRef(null);
   const suggestionListRef = useRef(null);
+  const cashTenderedInputRef = useRef(null);
+  const [activeCartIndex, setActiveCartIndex] = useState(0);
+
+  // Clamp active cart index safely when cart items change
+  useEffect(() => {
+    if (cart.length === 0) {
+      setActiveCartIndex(0);
+    } else if (activeCartIndex >= cart.length) {
+      setActiveCartIndex(cart.length - 1);
+    }
+  }, [cart.length, activeCartIndex]);
+
+  // Listen to global Alt+S search focus command
+  useEffect(() => {
+    const onFocusSearch = () => {
+      if (searchInputRef.current) searchInputRef.current.focus();
+    };
+    window.addEventListener('pharmalink:focus-search', onFocusSearch);
+    return () => window.removeEventListener('pharmalink:focus-search', onFocusSearch);
+  }, []);
 
   // Multi-field instant search with DISPLAY_LIMIT = 40 windowing for 60fps counter speed under pressure
   const DISPLAY_LIMIT = 40;
@@ -294,20 +314,101 @@ export const POSPage = ({ storeMode: propStoreMode }) => {
     }
   }, [selectedHighlightIndex, searchResults]);
 
-  // Full Keyboard Navigation (Hotkeys F1-F9, Arrow Keys, Enter, Escape)
+  // Full Zero-Mouse Keyboard Navigation (F1-F9, Ctrl+Arrows, Alt+U/R/P/C/D/X, Search Arrows, Enter, Esc)
   useEffect(() => {
     const handleKeyDown = (e) => {
+      const lowerKey = String(e.key || '').toLowerCase();
+
       if (e.key === 'F1') {
         e.preventDefault();
         clearCart();
+        return;
       } else if (e.key === 'F2') {
         e.preventDefault();
         if (searchInputRef.current) {
           searchInputRef.current.focus();
         }
+        return;
       } else if (e.key === 'F9' && isRetail && cart.length > 0) {
         e.preventDefault();
         handleRetailCheckoutPrint();
+        return;
+      }
+
+      // Ctrl + Arrow keys: navigate cart rows & adjust quantities directly without mouse
+      if (e.ctrlKey && !e.altKey && !e.metaKey && cart.length > 0) {
+        if (e.key === 'ArrowDown') {
+          e.preventDefault();
+          setActiveCartIndex((prev) => (prev + 1) % cart.length);
+          return;
+        }
+        if (e.key === 'ArrowUp') {
+          e.preventDefault();
+          setActiveCartIndex((prev) => (prev - 1 + cart.length) % cart.length);
+          return;
+        }
+        if (e.key === 'ArrowRight') {
+          e.preventDefault();
+          const targetItem = cart[activeCartIndex] || cart[0];
+          if (targetItem) handleIncrementQty(targetItem);
+          return;
+        }
+        if (e.key === 'ArrowLeft') {
+          e.preventDefault();
+          const targetItem = cart[activeCartIndex] || cart[0];
+          if (targetItem) {
+            const curQ = Number(targetItem.qty || targetItem.quantity || 1);
+            if (curQ > 1) {
+              updateQty(targetItem.medicineId || targetItem.id, targetItem.batchNo, curQ - 1);
+            }
+          }
+          return;
+        }
+      }
+
+      // Alt + Action keys for zero-mouse POS billing
+      if (e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey) {
+        if (lowerKey === 'u' && isRetail && cart.length > 0) {
+          e.preventDefault();
+          const targetItem = cart[activeCartIndex] || cart[0];
+          if (targetItem) {
+            const unitCycle = ['Tablet', 'Strip', 'Box'];
+            const currentUnit = targetItem.unitSelection || 'Tablet';
+            const nextUnit = unitCycle[(unitCycle.indexOf(currentUnit) + 1) % unitCycle.length];
+            handleUnitToggle(targetItem, nextUnit);
+          }
+          return;
+        }
+        if (lowerKey === 'r') {
+          e.preventDefault();
+          if (!hasControlledOrRx) {
+            setIsCustomerRecordEnabled((prev) => !prev);
+          }
+          return;
+        }
+        if (lowerKey === 'p') {
+          e.preventDefault();
+          if (cashTenderedInputRef.current) {
+            cashTenderedInputRef.current.focus();
+            cashTenderedInputRef.current.select();
+          }
+          return;
+        }
+        if (lowerKey === 'c' && isRetail && cart.length > 0) {
+          e.preventDefault();
+          handleRetailCheckoutPrint();
+          return;
+        }
+        if (lowerKey === 'd' && cart.length > 0) {
+          e.preventDefault();
+          handleInitiateDebtCheckout();
+          return;
+        }
+        if (lowerKey === 'x' && cart.length > 0) {
+          e.preventDefault();
+          clearCart();
+          return;
+        }
       }
 
       if (e.key === 'Enter') {
@@ -336,7 +437,7 @@ export const POSPage = ({ storeMode: propStoreMode }) => {
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [searchResults, selectedHighlightIndex, isRetail, cart, isSearchFocused]);
+  }, [searchResults, selectedHighlightIndex, isRetail, cart, activeCartIndex, isSearchFocused, hasControlledOrRx]);
 
   /**
    * Distinguish between:
@@ -1015,37 +1116,19 @@ export const POSPage = ({ storeMode: propStoreMode }) => {
   };
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem', fontFamily: 'var(--font-sans)' }}>
+    <div className="flex flex-col gap-4 font-sans">
       {/* CLEAN RETAIL POS TOP BAR: CUSTOMER / RX RECORD TOGGLE + UTILITY ACTIONS */}
-      <div
-        className="card"
-        style={{
-          padding: '0.65rem 1rem',
-          backgroundColor: '#ffffff',
-          border: '1px solid #e2e8f0',
-          borderRadius: '12px',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          flexWrap: 'wrap',
-          gap: '0.75rem',
-        }}
-      >
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem', flexWrap: 'wrap' }}>
+      <div className="bg-white border border-slate-200 rounded-xl px-4 py-2.5 shadow-xs flex items-center justify-between flex-wrap gap-3">
+        <div className="flex items-center gap-3.5 flex-wrap">
           {/* Interactive Toggle Switch: Record Customer / Rx Details */}
           <label
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '0.6rem',
-              cursor: hasControlledOrRx ? 'not-allowed' : 'pointer',
-              userSelect: 'none',
-              padding: '0.35rem 0.75rem',
-              borderRadius: '10px',
-              backgroundColor: isCustomerRecordEnabled ? '#fffbeb' : '#f8fafc',
-              border: `1px solid ${isCustomerRecordEnabled ? '#fcd34d' : '#e2e8f0'}`,
-              transition: 'all 0.15s ease',
-            }}
+            className={`inline-flex items-center gap-2.5 select-none px-3 py-1.5 rounded-[10px] border transition-all duration-150 ${
+              hasControlledOrRx ? 'cursor-not-allowed' : 'cursor-pointer'
+            } ${
+              isCustomerRecordEnabled
+                ? 'bg-amber-50 border-amber-300'
+                : 'bg-slate-50 border-slate-200 hover:bg-slate-100'
+            }`}
             title="Enable when dispensing restricted / prescription items or when customer details must be recorded"
           >
             <input
@@ -1062,41 +1145,39 @@ export const POSPage = ({ storeMode: propStoreMode }) => {
                   if (typeof clearActivePatientForPOS === 'function') clearActivePatientForPOS();
                 }
               }}
-              style={{ width: '16px', height: '16px', accentColor: '#d97706', cursor: hasControlledOrRx ? 'not-allowed' : 'pointer' }}
+              className={`w-4 h-4 accent-amber-600 ${hasControlledOrRx ? 'cursor-not-allowed' : 'cursor-pointer'}`}
             />
-            <HeartPulse size={15} color={isCustomerRecordEnabled ? '#d97706' : '#64748b'} />
-            <span style={{ fontSize: '12px', fontWeight: 700, color: isCustomerRecordEnabled ? '#92400e' : '#334155' }}>
-              Record Customer / Rx Details
-            </span>
+            <HeartPulse size={15} className={isCustomerRecordEnabled ? 'text-amber-600' : 'text-slate-500'} />
+              <span className={`text-xs font-bold ${isCustomerRecordEnabled ? 'text-amber-800' : 'text-slate-700'}`}>
+                Record Customer / Rx Details <kbd className="ml-1 rounded border border-slate-300 bg-white px-1 py-0.2 font-mono text-[9.5px] text-slate-500">Alt+R</kbd>
+              </span>
             {hasControlledOrRx && (
-              <span style={{ fontSize: '10px', fontWeight: 800, backgroundColor: '#fef3c7', color: '#b45309', padding: '0.1rem 0.4rem', borderRadius: '6px', border: '1px solid #fde68a' }}>
+              <span className="text-[10px] font-extrabold bg-amber-100 text-amber-700 px-1.5 py-0.5 rounded-md border border-amber-200">
                 Required (Rx / Controlled)
               </span>
             )}
           </label>
 
           {isCustomerRecordEnabled && customerRecordForm.name.trim() && (
-            <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', fontSize: '11.5px', color: '#0369a1', backgroundColor: '#f0f9ff', padding: '0.3rem 0.65rem', borderRadius: '8px', border: '1px solid #bae6fd', fontWeight: 600 }}>
-              <UserCheck size={14} color="#0284c7" />
+            <div className="inline-flex items-center gap-1.5 text-[11.5px] text-sky-700 bg-sky-50 px-2.5 py-1 rounded-lg border border-sky-200 font-semibold">
+              <UserCheck size={14} className="text-sky-600" />
               <span>{customerRecordForm.name}</span>
-              {customerRecordForm.phone && <span style={{ color: '#64748b' }}>• {customerRecordForm.phone}</span>}
+              {customerRecordForm.phone && <span className="text-slate-500">• {customerRecordForm.phone}</span>}
             </div>
           )}
         </div>
 
-        <div style={{ display: 'flex', gap: '0.5rem' }}>
+        <div className="flex items-center gap-2">
           <button
             onClick={clearCart}
-            className="btn btn-outline"
-            style={{ borderRadius: '8px', fontSize: '11px', padding: '0.4rem 0.65rem' }}
+            className="inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 font-semibold text-[11px] rounded-lg border border-slate-200 bg-white text-slate-900 hover:bg-slate-50 transition-colors cursor-pointer select-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
             title="Hotkey: F1"
           >
             Clear Cart (F1)
           </button>
           <button
             onClick={() => setIsRetailReturnModalOpen(true)}
-            className="btn btn-outline"
-            style={{ borderRadius: '8px', fontSize: '11px', padding: '0.4rem 0.65rem', color: '#dc2626', borderColor: '#fca5a5' }}
+            className="inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 font-semibold text-[11px] rounded-lg border border-red-300 bg-white text-red-600 hover:bg-red-50 transition-colors cursor-pointer select-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600"
           >
             <RotateCcw size={13} /> Counter Return
           </button>
@@ -1106,18 +1187,15 @@ export const POSPage = ({ storeMode: propStoreMode }) => {
       {/* INLINE CUSTOMER / RX RECORD FORM (SHOWN ONLY WHEN TOGGLED ON OR RESTRICTED ITEM IN CART) */}
       {isCustomerRecordEnabled && (
         <div
-          className="card"
-          style={{
-            padding: '0.85rem 1rem',
-            backgroundColor: hasControlledOrRx ? '#fffbeb' : '#f8fafc',
-            border: `1px solid ${hasControlledOrRx ? '#fcd34d' : '#bae6fd'}`,
-            borderRadius: '12px',
-            position: 'relative',
-          }}
+          className={`relative rounded-xl px-4 py-3.5 border shadow-xs ${
+            hasControlledOrRx
+              ? 'bg-amber-50 border-amber-300'
+              : 'bg-slate-50 border-sky-200'
+          }`}
         >
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.65rem', flexWrap: 'wrap', gap: '0.5rem' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', fontSize: '12px', fontWeight: 800, color: hasControlledOrRx ? '#92400e' : '#0369a1' }}>
-              <ShieldAlert size={16} color={hasControlledOrRx ? '#b45309' : '#0284c7'} />
+          <div className="flex items-center justify-between mb-2.5 flex-wrap gap-2">
+            <div className={`flex items-center gap-2 text-xs font-extrabold ${hasControlledOrRx ? 'text-amber-800' : 'text-sky-700'}`}>
+              <ShieldAlert size={16} className={hasControlledOrRx ? 'text-amber-700' : 'text-sky-600'} />
               <span>
                 {hasControlledOrRx
                   ? 'Mandatory Customer & Prescription Record (Controlled / Schedule-H Drug in Cart)'
@@ -1132,17 +1210,17 @@ export const POSPage = ({ storeMode: propStoreMode }) => {
                   setCustomerRecordForm({ name: '', phone: '', cnic: '', doctorName: '', doctorRegNo: '' });
                   setShowPatientSuggestions(false);
                 }}
-                style={{ background: 'none', border: 'none', color: '#64748b', cursor: 'pointer', fontSize: '11px', fontWeight: 700 }}
+                className="bg-transparent border-0 text-slate-500 hover:text-slate-700 cursor-pointer text-[11px] font-bold transition-colors"
               >
                 ✕ Clear & Hide
               </button>
             )}
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: '0.6rem' }}>
+          <div className="grid grid-cols-[repeat(auto-fit,minmax(170px,1fr))] gap-2.5">
             {/* Customer / Patient Name with Instant Existing-Patient Suggestions */}
-            <div style={{ position: 'relative' }}>
-              <label style={{ fontSize: '10.5px', fontWeight: 700, color: '#334155', display: 'block', marginBottom: '0.2rem' }}>
+            <div className="relative">
+              <label className="text-[10.5px] font-bold text-slate-700 block mb-1">
                 Customer / Patient Name *
               </label>
               <input
@@ -1155,10 +1233,10 @@ export const POSPage = ({ storeMode: propStoreMode }) => {
                 }}
                 onFocus={() => setShowPatientSuggestions(true)}
                 onBlur={() => setTimeout(() => setShowPatientSuggestions(false), 180)}
-                style={{ width: '100%', padding: '0.45rem 0.65rem', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '12px', backgroundColor: '#ffffff', outline: 'none' }}
+                className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs bg-white text-slate-900 focus:border-sky-600 focus:outline-none transition-colors"
               />
               {showPatientSuggestions && matchingPatients.length > 0 && (
-                <div style={{ position: 'absolute', left: 0, right: 0, top: '100%', marginTop: '0.2rem', backgroundColor: '#ffffff', border: '1px solid #cbd5e1', borderRadius: '8px', boxShadow: '0 8px 20px rgba(0,0,0,0.12)', zIndex: 120, maxHeight: '160px', overflowY: 'auto' }}>
+                <div className="absolute left-0 right-0 top-full mt-1 bg-white border border-slate-300 rounded-lg shadow-xl z-[120] max-h-40 overflow-y-auto">
                   {matchingPatients.map((p) => (
                     <div
                       key={p.id}
@@ -1172,10 +1250,10 @@ export const POSPage = ({ storeMode: propStoreMode }) => {
                         });
                         setShowPatientSuggestions(false);
                       }}
-                      style={{ padding: '0.45rem 0.65rem', borderBottom: '1px solid #f1f5f9', cursor: 'pointer', fontSize: '11px' }}
+                      className="px-2.5 py-2 border-b border-slate-100 last:border-b-0 cursor-pointer text-[11px] hover:bg-sky-50 transition-colors"
                     >
-                      <div style={{ fontWeight: 700, color: '#0f172a' }}>{p.name}</div>
-                      <div style={{ fontSize: '10px', color: '#64748b' }}>{p.phone || '-'} {p.prescribingDoctor ? `• ${p.prescribingDoctor}` : ''}</div>
+                      <div className="font-bold text-slate-900">{p.name}</div>
+                      <div className="text-[10px] text-slate-500">{p.phone || '-'} {p.prescribingDoctor ? `• ${p.prescribingDoctor}` : ''}</div>
                     </div>
                   ))}
                 </div>
@@ -1183,7 +1261,7 @@ export const POSPage = ({ storeMode: propStoreMode }) => {
             </div>
 
             <div>
-              <label style={{ fontSize: '10.5px', fontWeight: 700, color: '#334155', display: 'block', marginBottom: '0.2rem' }}>
+              <label className="text-[10.5px] font-bold text-slate-700 block mb-1">
                 Phone Number *
               </label>
               <input
@@ -1191,12 +1269,12 @@ export const POSPage = ({ storeMode: propStoreMode }) => {
                 placeholder="03XX-XXXXXXX"
                 value={customerRecordForm.phone}
                 onChange={(e) => setCustomerRecordForm((prev) => ({ ...prev, phone: e.target.value }))}
-                style={{ width: '100%', padding: '0.45rem 0.65rem', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '12px', backgroundColor: '#ffffff', outline: 'none' }}
+                className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs bg-white text-slate-900 focus:border-sky-600 focus:outline-none transition-colors"
               />
             </div>
 
             <div>
-              <label style={{ fontSize: '10.5px', fontWeight: 700, color: '#334155', display: 'block', marginBottom: '0.2rem' }}>
+              <label className="text-[10.5px] font-bold text-slate-700 block mb-1">
                 CNIC (Optional / Controlled)
               </label>
               <input
@@ -1204,12 +1282,12 @@ export const POSPage = ({ storeMode: propStoreMode }) => {
                 placeholder="34201-XXXXXXX-X"
                 value={customerRecordForm.cnic}
                 onChange={(e) => setCustomerRecordForm((prev) => ({ ...prev, cnic: e.target.value }))}
-                style={{ width: '100%', padding: '0.45rem 0.65rem', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '12px', backgroundColor: '#ffffff', outline: 'none' }}
+                className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs bg-white text-slate-900 focus:border-sky-600 focus:outline-none transition-colors"
               />
             </div>
 
             <div>
-              <label style={{ fontSize: '10.5px', fontWeight: 700, color: '#334155', display: 'block', marginBottom: '0.2rem' }}>
+              <label className="text-[10.5px] font-bold text-slate-700 block mb-1">
                 Prescribing Doctor {hasControlledOrRx ? '*' : '(Optional)'}
               </label>
               <input
@@ -1217,12 +1295,12 @@ export const POSPage = ({ storeMode: propStoreMode }) => {
                 placeholder="e.g. Dr. Aamir Khan"
                 value={customerRecordForm.doctorName}
                 onChange={(e) => setCustomerRecordForm((prev) => ({ ...prev, doctorName: e.target.value }))}
-                style={{ width: '100%', padding: '0.45rem 0.65rem', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '12px', backgroundColor: '#ffffff', outline: 'none' }}
+                className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs bg-white text-slate-900 focus:border-sky-600 focus:outline-none transition-colors"
               />
             </div>
 
             <div>
-              <label style={{ fontSize: '10.5px', fontWeight: 700, color: '#334155', display: 'block', marginBottom: '0.2rem' }}>
+              <label className="text-[10.5px] font-bold text-slate-700 block mb-1">
                 PMC Reg # (Optional)
               </label>
               <input
@@ -1230,7 +1308,7 @@ export const POSPage = ({ storeMode: propStoreMode }) => {
                 placeholder="e.g. PMC-45812"
                 value={customerRecordForm.doctorRegNo}
                 onChange={(e) => setCustomerRecordForm((prev) => ({ ...prev, doctorRegNo: e.target.value }))}
-                style={{ width: '100%', padding: '0.45rem 0.65rem', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '12px', backgroundColor: '#ffffff', outline: 'none' }}
+                className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs bg-white text-slate-900 focus:border-sky-600 focus:outline-none transition-colors"
               />
             </div>
           </div>
@@ -1238,13 +1316,13 @@ export const POSPage = ({ storeMode: propStoreMode }) => {
       )}
 
       {/* 2-COLUMN MAIN POS LAYOUT */}
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 360px', gap: '1.25rem' }}>
+      <div className="grid grid-cols-1 lg:grid-cols-[1fr_360px] xl:grid-cols-[1fr_380px] gap-5">
         {/* LEFT COLUMN: SEARCH BAR & BILLING CART TABLE */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+        <div className="flex flex-col gap-4 min-w-0">
           {/* SEARCH BAR (ENTER ACTIVATES SUGGESTIONS) */}
-          <div className="card" style={{ padding: '0.85rem', backgroundColor: '#ffffff', border: '1px solid #e2e8f0', position: 'relative' }}>
-            <div style={{ position: 'relative' }}>
-              <Search size={18} style={{ position: 'absolute', left: '0.85rem', top: '50%', transform: 'translateY(-50%)', color: '#0284c7' }} />
+          <div className="relative bg-white border border-slate-200 rounded-2xl p-3.5 shadow-xs">
+            <div className="relative">
+              <Search size={18} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-sky-600 pointer-events-none" />
               <input
                 ref={searchInputRef}
                 type="text"
@@ -1255,37 +1333,24 @@ export const POSPage = ({ storeMode: propStoreMode }) => {
                   setIsSearchFocused(true);
                   setSelectedHighlightIndex(0);
                 }}
-                style={{ width: '100%', padding: '0.65rem 0.85rem 0.65rem 2.6rem', borderRadius: '12px', border: '2px solid #0284c7', fontSize: '13px', outline: 'none', fontWeight: 600 }}
+                className="w-full py-2.5 pr-3.5 pl-10 rounded-xl border-2 border-sky-600 text-[13px] font-semibold text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-sky-200 transition-all"
                 autoFocus
               />
             </div>
 
             {medicines.length === 0 && (
-              <div style={{ marginTop: '0.65rem', padding: '0.55rem 0.85rem', backgroundColor: '#f8fafc', border: '1px dashed #cbd5e1', borderRadius: '10px', fontSize: '11.5px', color: '#475569' }}>
+              <div className="mt-2.5 px-3.5 py-2 bg-slate-50 border border-dashed border-slate-300 rounded-[10px] text-[11.5px] text-slate-600">
                 Stock catalog is currently empty. Add medicines via <strong>Stock &amp; Inventory</strong> or load sample data in <strong>Settings → Data &amp; System</strong>.
               </div>
             )}
 
             {/* SEARCH DROPDOWN (AUTO-SCROLL ON ARROW DOWN / UP) */}
             {searchResults.length > 0 && isSearchFocused && (
-              <div 
+              <div
                 ref={suggestionListRef}
-                style={{ 
-                  position: 'absolute', 
-                  left: 0, 
-                  right: 0, 
-                  top: '100%', 
-                  marginTop: '0.35rem', 
-                  backgroundColor: '#ffffff', 
-                  border: '1px solid #cbd5e1', 
-                  borderRadius: '14px', 
-                  boxShadow: '0 12px 30px -5px rgba(0,0,0,0.18)', 
-                  zIndex: 100, 
-                  maxHeight: '340px', 
-                  overflowY: 'auto' 
-                }}
+                className="absolute left-0 right-0 top-full mt-1.5 bg-white border border-slate-300 rounded-[14px] shadow-2xl z-[100] max-h-[340px] overflow-y-auto"
               >
-                <div style={{ padding: '0.4rem 0.85rem', backgroundColor: '#f8fafc', borderBottom: '1px solid #e2e8f0', fontSize: '11px', color: '#64748b', fontWeight: 700, display: 'flex', justifyContent: 'space-between' }}>
+                <div className="px-3.5 py-1.5 bg-slate-50 border-b border-slate-200 text-[11px] text-slate-500 font-bold flex items-center justify-between gap-2">
                   <span>Showing {searchResults.length} Medicines (Use ↑ ↓ arrow keys to scroll, Enter to add)</span>
                   <span>Esc to close</span>
                 </div>
@@ -1302,74 +1367,91 @@ export const POSPage = ({ storeMode: propStoreMode }) => {
                   const isShortExpiry = stockInfo.status === 'SHORT_EXPIRY';
                   const wholesaleBatch = stockInfo.batch || (!isRetail ? getEarliestValidBatch(m.id || m.itemCode, false) : null);
 
-                  const highlightBg = isQuarantined ? '#dc2626' : (isShortExpiry ? '#ea580c' : (isOutOfStock ? '#d97706' : '#0284c7'));
+                  const selectedRowClass = isQuarantined
+                    ? 'bg-red-600 text-white'
+                    : isShortExpiry
+                    ? 'bg-orange-600 text-white'
+                    : isOutOfStock
+                    ? 'bg-amber-600 text-white'
+                    : 'bg-sky-600 text-white';
+
+                  const priceTextClass = isSelected
+                    ? 'text-white'
+                    : isQuarantined
+                    ? 'text-red-600'
+                    : isShortExpiry
+                    ? 'text-orange-600'
+                    : isOutOfStock
+                    ? 'text-amber-600'
+                    : 'text-green-600';
 
                   return (
                     <div
                       id={`search-result-item-${idx}`}
                       key={m.id || idx}
                       onClick={() => handleSelectMedicine(m)}
-                      style={{
-                        padding: '0.75rem 1rem',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'space-between',
-                        backgroundColor: isSelected ? highlightBg : '#ffffff',
-                        color: isSelected ? '#ffffff' : '#0f172a',
-                        cursor: 'pointer',
-                        borderBottom: '1px solid #f1f5f9'
-                      }}
+                      className={`px-4 py-3 flex items-center justify-between gap-3 cursor-pointer border-b border-slate-100 last:border-b-0 transition-colors ${
+                        isSelected ? selectedRowClass : 'bg-white text-slate-900 hover:bg-sky-50/50'
+                      }`}
                       onMouseEnter={() => setSelectedHighlightIndex(idx)}
                     >
                       <div>
-                        <div style={{ fontWeight: 700, fontSize: '13px', display: 'flex', alignItems: 'center', gap: '0.4rem', flexWrap: 'wrap' }}>
+                        <div className="font-bold text-[13px] flex items-center gap-1.5 flex-wrap">
                           <span>{m.name || m.brandName}</span>
-                          {isRetail && m.controlledType === 'Narcotic' && <span style={{ fontSize: '9px', backgroundColor: '#dc2626', color: '#fff', padding: '0.1rem 0.35rem', borderRadius: '4px', fontWeight: 800 }}>NARCOTIC</span>}
-                          {isRetail && m.requiresPrescription && m.controlledType !== 'Narcotic' && <span style={{ fontSize: '9px', backgroundColor: '#d97706', color: '#fff', padding: '0.1rem 0.35rem', borderRadius: '4px', fontWeight: 800 }}>Rx</span>}
+                          {isRetail && m.controlledType === 'Narcotic' && (
+                            <span className="text-[9px] bg-red-600 text-white px-1.5 py-0.5 rounded font-extrabold">NARCOTIC</span>
+                          )}
+                          {isRetail && m.requiresPrescription && m.controlledType !== 'Narcotic' && (
+                            <span className="text-[9px] bg-amber-600 text-white px-1.5 py-0.5 rounded font-extrabold">Rx</span>
+                          )}
                           {isQuarantined && (
-                            <span style={{ fontSize: '9px', backgroundColor: isSelected ? '#7f1d1d' : '#fee2e2', color: isSelected ? '#fecaca' : '#dc2626', border: '1px solid #f87171', padding: '0.1rem 0.35rem', borderRadius: '4px', fontWeight: 800 }}>
+                            <span className={`text-[9px] border border-red-400 px-1.5 py-0.5 rounded font-extrabold ${isSelected ? 'bg-red-900 text-red-200' : 'bg-red-100 text-red-600'}`}>
                               ⛔ QUARANTINED (RTV)
                             </span>
                           )}
                           {isShortExpiry && (
-                            <span style={{ fontSize: '9px', backgroundColor: isSelected ? '#7c2d12' : '#ffedd5', color: isSelected ? '#ffedd5' : '#ea580c', border: '1px solid #fdba74', padding: '0.1rem 0.35rem', borderRadius: '4px', fontWeight: 800 }}>
+                            <span className={`text-[9px] border border-orange-300 px-1.5 py-0.5 rounded font-extrabold ${isSelected ? 'bg-orange-900 text-orange-100' : 'bg-orange-100 text-orange-600'}`}>
                               ⏳ ≤6M EXPIRY (RTV)
                             </span>
                           )}
                           {isOutOfStock && (
-                            <span style={{ fontSize: '9px', backgroundColor: isSelected ? '#78350f' : '#fef3c7', color: isSelected ? '#fef3c7' : '#d97706', border: '1px solid #fde68a', padding: '0.1rem 0.35rem', borderRadius: '4px', fontWeight: 800 }}>
+                            <span className={`text-[9px] border border-amber-200 px-1.5 py-0.5 rounded font-extrabold ${isSelected ? 'bg-amber-900 text-amber-100' : 'bg-amber-100 text-amber-600'}`}>
                               ⚠️ OUT OF STOCK
                             </span>
                           )}
                         </div>
-                        <div style={{ fontSize: '11px', color: isSelected ? '#e0f2fe' : '#64748b', marginTop: '0.15rem' }}>
+                        <div className={`text-[11px] mt-0.5 ${isSelected ? 'text-sky-100' : 'text-slate-500'}`}>
                           Code: {m.itemCode || m.id} • Formula: {m.formula || m.genericFormula} • 📍 Shelf: {m.rackLocation || 'Rack A-01'}
-                          {isRetail && <span style={{ marginLeft: '0.5rem', color: '#16a34a', fontWeight: 700 }}>• Exp: {m.expiryDate || '10/2026'}</span>}
+                          {isRetail && (
+                            <span className={`ml-2 font-bold ${isSelected ? 'text-emerald-200' : 'text-green-600'}`}>
+                              • Exp: {m.expiryDate || '10/2026'}
+                            </span>
+                          )}
                           {((wholesaleBatch && (wholesaleBatch.batchNo || wholesaleBatch.batchNumber)) || m.batchNo || m.batchNumber) && (
-                            <span style={{ marginLeft: '0.5rem', color: isSelected ? '#ffffff' : '#0284c7', fontWeight: 700 }}>
+                            <span className={`ml-2 font-bold ${isSelected ? 'text-white' : 'text-sky-600'}`}>
                               • Batch: {(wholesaleBatch?.batchNumber || wholesaleBatch?.batchNo || m.batchNo || m.batchNumber)} ({wholesaleBatch?.expiryDate || m.expiryDate || '12-2028'})
                             </span>
                           )}
                         </div>
                       </div>
 
-                      <div style={{ textAlign: 'right' }}>
-                        <div style={{ fontSize: '13px', fontWeight: 800, color: isSelected ? '#ffffff' : (isQuarantined ? '#dc2626' : isShortExpiry ? '#ea580c' : isOutOfStock ? '#d97706' : '#16a34a') }}>
-                          {isQuarantined 
-                            ? '⛔ Quarantined' 
-                            : isShortExpiry 
-                            ? '⏳ ≤6M Expiry' 
-                            : isOutOfStock 
-                            ? '⚠️ Out of Stock' 
+                      <div className="text-right shrink-0">
+                        <div className={`text-[13px] font-extrabold ${priceTextClass}`}>
+                          {isQuarantined
+                            ? '⛔ Quarantined'
+                            : isShortExpiry
+                            ? '⏳ ≤6M Expiry'
+                            : isOutOfStock
+                            ? '⚠️ Out of Stock'
                             : (isRetail ? `Rs. ${tabPrice.toFixed(2)}/tab` : `Rs. ${price.toFixed(2)}/box (+ Taxes)`)}
                         </div>
-                        <div style={{ fontSize: '10px', color: isSelected ? '#e0f2fe' : '#64748b' }}>
-                          {isQuarantined 
-                            ? 'Regulatory Lock' 
-                            : isShortExpiry 
-                            ? 'RTV Return Only' 
-                            : isOutOfStock 
-                            ? '0 Boxes Available' 
+                        <div className={`text-[10px] ${isSelected ? 'text-sky-100' : 'text-slate-500'}`}>
+                          {isQuarantined
+                            ? 'Regulatory Lock'
+                            : isShortExpiry
+                            ? 'RTV Return Only'
+                            : isOutOfStock
+                            ? '0 Boxes Available'
                             : `Stock: ${m.boxStock !== undefined ? m.boxStock : (stockInfo.availableBoxes || 0)} Boxes`}
                         </div>
                       </div>
@@ -1381,39 +1463,47 @@ export const POSPage = ({ storeMode: propStoreMode }) => {
           </div>
 
           {/* BILLING CART TABLE */}
-          <div className="card" style={{ padding: '1rem', backgroundColor: '#ffffff', border: '1px solid #e2e8f0', minHeight: '380px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
+          <div className="bg-white border border-slate-200 rounded-2xl p-4 shadow-xs min-h-[380px] flex flex-col justify-between">
             <div>
-              <div className="flex-between" style={{ marginBottom: '0.65rem' }}>
-                <div style={{ fontSize: '13px', fontWeight: 800, color: '#0f172a', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
-                  <ShoppingCart size={16} color="#0284c7" /> {isRetail ? 'Retail Counter Billing' : 'Billing Cart Items'} ({cart.length} Items)
+              <div className="flex items-center justify-between flex-wrap gap-2 mb-2.5">
+                <div className="text-[13px] font-extrabold text-slate-900 flex items-center gap-1.5">
+                  <ShoppingCart size={16} className="text-sky-600" /> {isRetail ? 'Retail Counter Billing' : 'Billing Cart Items'} ({cart.length} Items)
                 </div>
-                <span style={{ fontSize: '11px', color: '#0284c7', fontStyle: 'italic', fontWeight: 600 }}>
+                <span className="text-[11px] text-sky-600 italic font-semibold">
                   {isRetail ? '⚡ Fast unit toggles (Tablet / Strip / Box) for loose sales' : '💡 Tip: Double-click any item row to edit discounts & tax rates'}
                 </span>
               </div>
 
-              <div className="table-container" style={{ maxHeight: '420px', overflowY: 'auto' }}>
-                <table className="table" style={{ fontSize: '11px' }}>
+              <div className="w-full overflow-x-auto max-h-[420px] overflow-y-auto border border-slate-200 rounded-2xl bg-white">
+                <table className="w-full border-collapse text-left text-[11px]">
                   <thead>
                     <tr>
-                      <th style={{ width: '25px' }}>Sr.</th>
-                      <th>Item Name</th>
-                      <th>{isRetail ? 'Shelf Expiry' : 'Batch No'}</th>
-                      {isRetail && <th>Unit Dispensing</th>}
-                      <th style={{ textAlign: 'center' }}>Qty</th>
-                      <th style={{ textAlign: 'right' }}>Rate</th>
-                      <th style={{ textAlign: 'right' }}>Gross</th>
-                      {!isRetail && <th style={{ textAlign: 'center' }}>Disc %</th>}
-                      {!isRetail && <th style={{ textAlign: 'right' }}>Sale Tax {isSalesTaxEnabled ? `${salesTaxRateConfig}%` : '(0%)'}</th>}
-                      {!isRetail && <th style={{ textAlign: 'right' }}>Adv Tax {isAdvTaxEnabled ? `${advTaxRateConfig}%` : '(0%)'}</th>}
-                      <th style={{ textAlign: 'right' }}>Net Amount</th>
-                      <th style={{ textAlign: 'center' }}>Del</th>
+                      <th className="sticky top-0 z-10 w-7 bg-slate-50 text-slate-600 font-bold px-3 py-2.5 border-b border-slate-200 text-[10.5px] uppercase tracking-wider">Sr.</th>
+                      <th className="sticky top-0 z-10 bg-slate-50 text-slate-600 font-bold px-3 py-2.5 border-b border-slate-200 text-[10.5px] uppercase tracking-wider">Item Name</th>
+                      <th className="sticky top-0 z-10 bg-slate-50 text-slate-600 font-bold px-3 py-2.5 border-b border-slate-200 text-[10.5px] uppercase tracking-wider">{isRetail ? 'Shelf Expiry' : 'Batch No'}</th>
+                      {isRetail && (
+                        <th className="sticky top-0 z-10 bg-slate-50 text-slate-600 font-bold px-3 py-2.5 border-b border-slate-200 text-[10.5px] uppercase tracking-wider">Unit Dispensing</th>
+                      )}
+                      <th className="sticky top-0 z-10 text-center bg-slate-50 text-slate-600 font-bold px-3 py-2.5 border-b border-slate-200 text-[10.5px] uppercase tracking-wider">Qty</th>
+                      <th className="sticky top-0 z-10 text-right bg-slate-50 text-slate-600 font-bold px-3 py-2.5 border-b border-slate-200 text-[10.5px] uppercase tracking-wider">Rate</th>
+                      <th className="sticky top-0 z-10 text-right bg-slate-50 text-slate-600 font-bold px-3 py-2.5 border-b border-slate-200 text-[10.5px] uppercase tracking-wider">Gross</th>
+                      {!isRetail && (
+                        <th className="sticky top-0 z-10 text-center bg-slate-50 text-slate-600 font-bold px-3 py-2.5 border-b border-slate-200 text-[10.5px] uppercase tracking-wider">Disc %</th>
+                      )}
+                      {!isRetail && (
+                        <th className="sticky top-0 z-10 text-right bg-slate-50 text-slate-600 font-bold px-3 py-2.5 border-b border-slate-200 text-[10.5px] uppercase tracking-wider">Sale Tax {isSalesTaxEnabled ? `${salesTaxRateConfig}%` : '(0%)'}</th>
+                      )}
+                      {!isRetail && (
+                        <th className="sticky top-0 z-10 text-right bg-slate-50 text-slate-600 font-bold px-3 py-2.5 border-b border-slate-200 text-[10.5px] uppercase tracking-wider">Adv Tax {isAdvTaxEnabled ? `${advTaxRateConfig}%` : '(0%)'}</th>
+                      )}
+                      <th className="sticky top-0 z-10 text-right bg-slate-50 text-slate-600 font-bold px-3 py-2.5 border-b border-slate-200 text-[10.5px] uppercase tracking-wider">Net Amount</th>
+                      <th className="sticky top-0 z-10 text-center bg-slate-50 text-slate-600 font-bold px-3 py-2.5 border-b border-slate-200 text-[10.5px] uppercase tracking-wider">Del</th>
                     </tr>
                   </thead>
                   <tbody>
                     {cart.length === 0 ? (
                       <tr>
-                        <td colSpan={isRetail ? 8 : 12} style={{ textAlign: 'center', padding: '3.5rem 1rem', color: '#94a3b8' }}>
+                        <td colSpan={isRetail ? 8 : 12} className="text-center py-14 px-4 text-slate-400">
                           Cart is empty. Type in search bar above and press Enter to add medicines to bill.
                         </td>
                       </tr>
@@ -1439,23 +1529,28 @@ export const POSPage = ({ storeMode: propStoreMode }) => {
                         return (
                           <tr
                             key={idx}
+                            onClick={() => setActiveCartIndex(idx)}
                             onDoubleClick={() => handleRowDoubleClick(item)}
-                            style={{ backgroundColor: '#fafafa' }}
+                            className={`transition-colors border-b border-slate-200 last:border-b-0 ${
+                              idx === activeCartIndex
+                                ? 'bg-sky-50/90 ring-2 ring-inset ring-sky-500'
+                                : 'bg-neutral-50 hover:bg-sky-50/40'
+                            }`}
                           >
-                            <td style={{ fontWeight: 700, fontFamily: 'var(--font-mono)' }}>{idx + 1}</td>
-                            <td style={{ fontWeight: 700 }}>
+                            <td className="px-3 py-3 text-slate-900 font-bold font-mono">{idx + 1}</td>
+                            <td className="px-3 py-3 text-slate-900 font-bold">
                               {item.name || item.brandName}
-                              <div style={{ fontSize: '10px', color: '#64748b', fontWeight: 400 }}>{item.formula || item.genericFormula}</div>
+                              <div className="text-[10px] text-slate-500 font-normal">{item.formula || item.genericFormula}</div>
                             </td>
-                            <td style={{ fontFamily: 'var(--font-mono)', color: isRetail ? '#16a34a' : '#0f172a', fontWeight: isRetail ? 700 : 400 }}>
+                            <td className={`px-3 py-3 font-mono ${isRetail ? 'text-green-600 font-bold' : 'text-slate-900 font-normal'}`}>
                               {isRetail ? (
                                 item.expiryDate ? `Exp: ${item.expiryDate}` : 'Exp: 10/2026'
                               ) : (
                                 <div>
-                                  <div style={{ fontWeight: 700, color: '#0284c7' }}>
+                                  <div className="font-bold text-sky-600">
                                     {item.batchNo || item.batchNumber || 'PO-BATCH'}
                                   </div>
-                                  <div style={{ fontSize: '9.5px', color: '#64748b' }}>
+                                  <div className="text-[9.5px] text-slate-500">
                                     Exp: {item.expiryDate || '12-2028'}
                                   </div>
                                 </div>
@@ -1464,53 +1559,38 @@ export const POSPage = ({ storeMode: propStoreMode }) => {
 
                             {/* RETAIL UNIT DISPENSING TOGGLE PILLS */}
                             {isRetail && (
-                              <td>
-                                <div style={{ display: 'flex', gap: '0.2rem' }}>
+                              <td className="px-3 py-3">
+                                <div className="flex items-center gap-1">
                                   <button
                                     type="button"
                                     onClick={() => handleUnitToggle(item, 'Tablet')}
-                                    style={{
-                                      padding: '0.2rem 0.45rem',
-                                      fontSize: '10px',
-                                      borderRadius: '6px',
-                                      border: '1px solid #cbd5e1',
-                                      backgroundColor: item.unitSelection === 'Tablet' ? '#0284c7' : '#ffffff',
-                                      color: item.unitSelection === 'Tablet' ? '#ffffff' : '#475569',
-                                      fontWeight: 700,
-                                      cursor: 'pointer'
-                                    }}
+                                    className={`px-2 py-0.5 text-[10px] rounded-md border font-bold cursor-pointer transition-colors ${
+                                      item.unitSelection === 'Tablet'
+                                        ? 'bg-sky-600 text-white border-sky-600'
+                                        : 'bg-white text-slate-600 border-slate-300 hover:bg-slate-50'
+                                    }`}
                                   >
                                     Tablet
                                   </button>
                                   <button
                                     type="button"
                                     onClick={() => handleUnitToggle(item, 'Strip')}
-                                    style={{
-                                      padding: '0.2rem 0.45rem',
-                                      fontSize: '10px',
-                                      borderRadius: '6px',
-                                      border: '1px solid #cbd5e1',
-                                      backgroundColor: item.unitSelection === 'Strip' ? '#0284c7' : '#ffffff',
-                                      color: item.unitSelection === 'Strip' ? '#ffffff' : '#475569',
-                                      fontWeight: 700,
-                                      cursor: 'pointer'
-                                    }}
+                                    className={`px-2 py-0.5 text-[10px] rounded-md border font-bold cursor-pointer transition-colors ${
+                                      item.unitSelection === 'Strip'
+                                        ? 'bg-sky-600 text-white border-sky-600'
+                                        : 'bg-white text-slate-600 border-slate-300 hover:bg-slate-50'
+                                    }`}
                                   >
                                     Strip
                                   </button>
                                   <button
                                     type="button"
                                     onClick={() => handleUnitToggle(item, 'Box')}
-                                    style={{
-                                      padding: '0.2rem 0.45rem',
-                                      fontSize: '10px',
-                                      borderRadius: '6px',
-                                      border: '1px solid #cbd5e1',
-                                      backgroundColor: item.unitSelection === 'Box' ? '#0284c7' : '#ffffff',
-                                      color: item.unitSelection === 'Box' ? '#ffffff' : '#475569',
-                                      fontWeight: 700,
-                                      cursor: 'pointer'
-                                    }}
+                                    className={`px-2 py-0.5 text-[10px] rounded-md border font-bold cursor-pointer transition-colors ${
+                                      item.unitSelection === 'Box'
+                                        ? 'bg-sky-600 text-white border-sky-600'
+                                        : 'bg-white text-slate-600 border-slate-300 hover:bg-slate-50'
+                                    }`}
                                   >
                                     Box
                                   </button>
@@ -1518,48 +1598,56 @@ export const POSPage = ({ storeMode: propStoreMode }) => {
                               </td>
                             )}
 
-                            <td style={{ textAlign: 'center', fontWeight: 700 }}>
-                              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.25rem' }}>
+                            <td className="px-3 py-3 text-center font-bold text-slate-900">
+                              <div className="flex items-center justify-center gap-1">
                                 <button
                                   onClick={(e) => { e.stopPropagation(); updateQty(item.medicineId || item.id, item.batchNo, itemQty - 1); }}
-                                  style={{ width: '18px', height: '18px', borderRadius: '4px', border: '1px solid #cbd5e1', backgroundColor: '#ffffff', cursor: 'pointer' }}
+                                  className="w-[18px] h-[18px] inline-flex items-center justify-center rounded border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 cursor-pointer transition-colors"
                                 >-</button>
                                 <span>{itemQty}</span>
                                 <button
                                   onClick={(e) => { e.stopPropagation(); handleIncrementQty(item); }}
-                                  style={{ width: '18px', height: '18px', borderRadius: '4px', border: '1px solid #cbd5e1', backgroundColor: '#ffffff', cursor: 'pointer' }}
+                                  className="w-[18px] h-[18px] inline-flex items-center justify-center rounded border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 cursor-pointer transition-colors"
                                   title="Increase Quantity"
                                 >+</button>
                               </div>
                             </td>
 
-                            <td style={{ textAlign: 'right' }}>{itemRate.toFixed(2)}</td>
-                            <td style={{ textAlign: 'right', fontWeight: 600 }}>{itemGross.toFixed(2)}</td>
+                            <td className="px-3 py-3 text-right text-slate-900">{itemRate.toFixed(2)}</td>
+                            <td className="px-3 py-3 text-right text-slate-900 font-semibold">{itemGross.toFixed(2)}</td>
 
-                            {!isRetail && <td style={{ textAlign: 'center', color: '#dc2626' }}>{itemDisc > 0 ? `${item.discountPercent || 0}%` : '-'}</td>}
                             {!isRetail && (
-                              <td style={{ textAlign: 'right', color: isSalesTaxEnabled ? '#0284c7' : '#64748b', whiteSpace: 'nowrap' }}>
-                                <span style={{
-                                  fontSize: '9.5px',
-                                  fontWeight: 800,
-                                  backgroundColor: !isSalesTaxEnabled ? '#f1f5f9' : ((Number(item.saleTaxPercent) === 19) ? '#fef3c7' : '#e0f2fe'),
-                                  color: !isSalesTaxEnabled ? '#64748b' : ((Number(item.saleTaxPercent) === 19) ? '#b45309' : '#0284c7'),
-                                  padding: '0.1rem 0.3rem',
-                                  borderRadius: '4px',
-                                  marginRight: '4px'
-                                }}>
+                              <td className="px-3 py-3 text-center text-red-600">
+                                {itemDisc > 0 ? `${item.discountPercent || 0}%` : '-'}
+                              </td>
+                            )}
+                            {!isRetail && (
+                              <td className={`px-3 py-3 text-right whitespace-nowrap ${isSalesTaxEnabled ? 'text-sky-600' : 'text-slate-500'}`}>
+                                <span
+                                  className={`text-[9.5px] font-extrabold px-1 py-0.5 rounded mr-1 ${
+                                    !isSalesTaxEnabled
+                                      ? 'bg-slate-100 text-slate-500'
+                                      : Number(item.saleTaxPercent) === 19
+                                      ? 'bg-amber-100 text-amber-700'
+                                      : 'bg-sky-100 text-sky-600'
+                                  }`}
+                                >
                                   {!isSalesTaxEnabled ? '0%' : `${item.saleTaxPercent !== undefined ? item.saleTaxPercent : salesTaxRateConfig}%`}
                                 </span>
                                 {itemST.toFixed(2)}
                               </td>
                             )}
-                            {!isRetail && <td style={{ textAlign: 'right', color: isAdvTaxEnabled ? '#16a34a' : '#64748b' }}>{itemAdv.toFixed(2)}</td>}
+                            {!isRetail && (
+                              <td className={`px-3 py-3 text-right ${isAdvTaxEnabled ? 'text-green-600' : 'text-slate-500'}`}>
+                                {itemAdv.toFixed(2)}
+                              </td>
+                            )}
 
-                            <td style={{ textAlign: 'right', fontWeight: 800 }}>{itemNet.toFixed(2)}</td>
-                            <td style={{ textAlign: 'center' }}>
+                            <td className="px-3 py-3 text-right font-extrabold text-slate-900">{itemNet.toFixed(2)}</td>
+                            <td className="px-3 py-3 text-center">
                               <button
                                 onClick={(e) => { e.stopPropagation(); removeFromCart(item.medicineId || item.id, item.batchNo); }}
-                                style={{ background: 'none', border: 'none', color: '#ef4444', cursor: 'pointer' }}
+                                className="bg-transparent border-0 text-red-500 hover:text-red-700 hover:bg-red-50 p-1 rounded cursor-pointer transition-colors"
                                 title="Remove Item"
                               >
                                 <Trash2 size={13} />
@@ -1577,63 +1665,63 @@ export const POSPage = ({ storeMode: propStoreMode }) => {
         </div>
 
         {/* RIGHT COLUMN: CASH COUNTER CARD */}
-        <div className="card" style={{ padding: '1.25rem', backgroundColor: '#ffffff', border: '1px solid #e2e8f0', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', height: 'fit-content' }}>
+        <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs flex flex-col justify-between h-fit">
           <div>
-            <div style={{ fontSize: '13px', fontWeight: 800, color: '#0f172a', marginBottom: '0.85rem', display: 'flex', alignItems: 'center', gap: '0.4rem', borderBottom: '1px solid #f1f5f9', paddingBottom: '0.5rem' }}>
-              <DollarSign size={16} color="#0284c7" /> {isRetail ? 'Retail POS Counter Checkout' : 'Commercial Cash Counter'}
+            <div className="text-[13px] font-extrabold text-slate-900 mb-3.5 flex items-center gap-1.5 border-b border-slate-100 pb-2">
+              <DollarSign size={16} className="text-sky-600" /> {isRetail ? 'Retail POS Counter Checkout' : 'Commercial Cash Counter'}
             </div>
 
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', marginBottom: '1rem', fontSize: '12px' }}>
-              <div className="flex-between">
-                <span className="subtext">Gross Subtotal:</span>
-                <span style={{ fontWeight: 700 }}>Rs. {grossSubtotal.toFixed(2)}</span>
+            <div className="flex flex-col gap-2 mb-4 text-xs">
+              <div className="flex items-center justify-between">
+                <span className="text-slate-500">Gross Subtotal:</span>
+                <span className="font-bold text-slate-900">Rs. {grossSubtotal.toFixed(2)}</span>
               </div>
 
               {!isRetail && (
                 <>
-                  <div className="flex-between" style={{ color: isSalesTaxEnabled ? '#0284c7' : '#64748b' }}>
-                    <span className="subtext">Sales Tax ({isSalesTaxEnabled ? `${salesTaxRateConfig}% Standard` : 'Disabled / 0%'}):</span>
-                    <span style={{ fontWeight: 700 }}>+ Rs. {totalSalesTax18.toFixed(2)}</span>
+                  <div className={`flex items-center justify-between ${isSalesTaxEnabled ? 'text-sky-600' : 'text-slate-500'}`}>
+                    <span className="text-slate-500">Sales Tax ({isSalesTaxEnabled ? `${salesTaxRateConfig}% Standard` : 'Disabled / 0%'}):</span>
+                    <span className="font-bold">+ Rs. {totalSalesTax18.toFixed(2)}</span>
                   </div>
 
                   {totalSalesTax19 > 0 && isSalesTaxEnabled && (
-                    <div className="flex-between" style={{ color: '#b45309' }}>
-                      <span className="subtext">Sales Tax (19% Special):</span>
-                      <span style={{ fontWeight: 700 }}>+ Rs. {totalSalesTax19.toFixed(2)}</span>
+                    <div className="flex items-center justify-between text-amber-700">
+                      <span className="text-slate-500">Sales Tax (19% Special):</span>
+                      <span className="font-bold">+ Rs. {totalSalesTax19.toFixed(2)}</span>
                     </div>
                   )}
 
                   {totalOtherSalesTax > 0 && isSalesTaxEnabled && (
-                    <div className="flex-between" style={{ color: '#0284c7' }}>
-                      <span className="subtext">Other Sales Tax:</span>
-                      <span style={{ fontWeight: 700 }}>+ Rs. {totalOtherSalesTax.toFixed(2)}</span>
+                    <div className="flex items-center justify-between text-sky-600">
+                      <span className="text-slate-500">Other Sales Tax:</span>
+                      <span className="font-bold">+ Rs. {totalOtherSalesTax.toFixed(2)}</span>
                     </div>
                   )}
 
-                  <div className="flex-between" style={{ color: isAdvTaxEnabled ? '#16a34a' : '#64748b' }}>
-                    <span className="subtext">Adv Tax ({isAdvTaxEnabled ? `${advTaxRateConfig}% (Sec 236G)` : 'Disabled / 0%'}):</span>
-                    <span style={{ fontWeight: 700 }}>+ Rs. {totalAdvTax05.toFixed(2)}</span>
+                  <div className={`flex items-center justify-between ${isAdvTaxEnabled ? 'text-green-600' : 'text-slate-500'}`}>
+                    <span className="text-slate-500">Adv Tax ({isAdvTaxEnabled ? `${advTaxRateConfig}% (Sec 236G)` : 'Disabled / 0%'}):</span>
+                    <span className="font-bold">+ Rs. {totalAdvTax05.toFixed(2)}</span>
                   </div>
 
-                  <div className="flex-between" style={{ borderTop: '1px dashed #cbd5e1', paddingTop: '0.35rem', fontWeight: 800 }}>
-                    <span style={{ color: '#0f172a' }}>Total Taxes Added:</span>
-                    <span style={{ color: isSalesTaxEnabled || isAdvTaxEnabled ? '#0284c7' : '#64748b' }}>+ Rs. {totalTaxes.toFixed(2)}</span>
+                  <div className="flex items-center justify-between border-t border-dashed border-slate-300 pt-1.5 font-extrabold">
+                    <span className="text-slate-900">Total Taxes Added:</span>
+                    <span className={isSalesTaxEnabled || isAdvTaxEnabled ? 'text-sky-600' : 'text-slate-500'}>+ Rs. {totalTaxes.toFixed(2)}</span>
                   </div>
                 </>
               )}
 
               {/* Line Discounts if any */}
               {totalLineDiscounts > 0 && (
-                <div className="flex-between" style={{ color: '#dc2626', fontSize: '11px' }}>
+                <div className="flex items-center justify-between text-red-600 text-[11px]">
                   <span>Item Discounts:</span>
-                  <span style={{ fontWeight: 700 }}>- Rs. {totalLineDiscounts.toFixed(2)}</span>
+                  <span className="font-bold">- Rs. {totalLineDiscounts.toFixed(2)}</span>
                 </div>
               )}
 
               {/* DISCOUNT IN PERCENTAGE % */}
-              <div className="flex-between">
-                <span className="subtext" style={{ fontWeight: 600 }}>Discount (%):</span>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
+              <div className="flex items-center justify-between">
+                <span className="text-slate-500 font-semibold">Discount (%):</span>
+                <div className="flex items-center gap-1.5">
                   <input
                     type="number"
                     min="0"
@@ -1641,52 +1729,55 @@ export const POSPage = ({ storeMode: propStoreMode }) => {
                     placeholder="0"
                     value={discountPercent}
                     onChange={(e) => setDiscountPercent(e.target.value)}
-                    style={{ width: '60px', padding: '0.25rem 0.45rem', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '12px', textAlign: 'right', fontWeight: 800 }}
+                    className="w-[60px] px-2 py-1 rounded-md border border-slate-300 text-xs text-right font-extrabold text-slate-900 focus:border-sky-600 focus:outline-none transition-colors"
                   />
-                  <span style={{ fontWeight: 700, color: '#64748b' }}>%</span>
+                  <span className="font-bold text-slate-500">%</span>
                 </div>
               </div>
 
               {Number(discountPercent) > 0 && (
-                <div className="flex-between" style={{ color: '#dc2626', fontSize: '11px' }}>
+                <div className="flex items-center justify-between text-red-600 text-[11px]">
                   <span>Discount Amount:</span>
-                  <span style={{ fontWeight: 700 }}>- Rs. {orderDiscountAmount.toFixed(2)}</span>
+                  <span className="font-bold">- Rs. {orderDiscountAmount.toFixed(2)}</span>
                 </div>
               )}
             </div>
 
             {/* LARGE BLUE FINAL BILL BOX */}
-            <div style={{ backgroundColor: '#0284c7', color: '#ffffff', padding: '1rem', borderRadius: '14px', marginBottom: '1rem', boxShadow: '0 4px 12px rgba(2, 132, 199, 0.25)' }}>
-              <div style={{ fontSize: '10px', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.04em', opacity: 0.9 }}>
+            <div className="bg-brand text-white p-4 rounded-[14px] mb-4 shadow-md shadow-sky-600/25">
+              <div className="text-[10px] font-extrabold uppercase tracking-wider opacity-90">
                 NET PAYABLE TOTAL:
               </div>
-              <div style={{ fontSize: '24px', fontWeight: 900, marginTop: '0.2rem' }}>
+              <div className="text-2xl font-black mt-0.5">
                 Rs. {finalBillAmount.toFixed(2)}
               </div>
             </div>
 
             {/* RETAIL COUNTER CASH CALCULATOR (TENDERED VS CHANGE DUE) */}
             {isRetail && (
-              <div style={{ backgroundColor: '#f8fafc', padding: '0.85rem', borderRadius: '12px', border: '1px solid #e2e8f0', marginBottom: '1rem' }}>
-                <div style={{ fontSize: '10px', fontWeight: 800, color: '#475569', textTransform: 'uppercase', marginBottom: '0.4rem' }}>
+              <div className="bg-slate-50 p-3.5 rounded-xl border border-slate-200 mb-4">
+                <div className="text-[10px] font-extrabold text-slate-600 uppercase mb-1.5">
                   💵 Counter Cash Calculator:
                 </div>
 
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.5rem', alignItems: 'center' }}>
+                <div className="grid grid-cols-2 gap-2 items-center">
                   <div>
-                    <label className="subtext" style={{ fontSize: '10px', fontWeight: 600, display: 'block', marginBottom: '0.15rem' }}>Tendered Cash (Rs.):</label>
+                    <label className="text-[10px] font-semibold text-slate-500 block mb-0.5">
+                      Tendered Cash (Rs.): <kbd className="rounded border border-slate-300 bg-white px-1 font-mono text-[9px]">Alt+P</kbd>
+                    </label>
                     <input
+                      ref={cashTenderedInputRef}
                       type="number"
                       placeholder="e.g. 500"
                       value={cashTendered}
                       onChange={(e) => setCashTendered(e.target.value)}
-                      style={{ width: '100%', padding: '0.45rem', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '13px', fontWeight: 800, outline: 'none' }}
+                      className="w-full p-2 rounded-lg border border-slate-300 bg-white text-[13px] font-extrabold text-slate-900 focus:border-sky-600 focus:outline-none transition-colors"
                     />
                   </div>
 
-                  <div style={{ textAlign: 'right' }}>
-                    <div style={{ fontSize: '10px', color: '#64748b', fontWeight: 600 }}>CHANGE DUE:</div>
-                    <div style={{ fontSize: '16px', fontWeight: 900, color: '#16a34a' }}>Rs. {changeDue.toFixed(2)}</div>
+                  <div className="text-right">
+                    <div className="text-[10px] text-slate-500 font-semibold">CHANGE DUE:</div>
+                    <div className="text-base font-black text-green-600">Rs. {changeDue.toFixed(2)}</div>
                   </div>
                 </div>
               </div>
@@ -1694,18 +1785,18 @@ export const POSPage = ({ storeMode: propStoreMode }) => {
 
             {/* WHOLESALE LEGAL WARRANTIES */}
             {!isRetail && (
-              <div style={{ backgroundColor: '#f8fafc', padding: '0.75rem', borderRadius: '10px', border: '1px solid #e2e8f0', marginBottom: '1.25rem' }}>
-                <div style={{ fontSize: '10px', fontWeight: 800, color: '#475569', textTransform: 'uppercase', marginBottom: '0.4rem' }}>
+              <div className="bg-slate-50 p-3 rounded-[10px] border border-slate-200 mb-5">
+                <div className="text-[10px] font-extrabold text-slate-600 uppercase mb-1.5">
                   Legal Warranty Inclusions for A4 Invoice:
                 </div>
 
-                <label style={{ display: 'flex', alignItems: 'flex-start', gap: '0.4rem', fontSize: '11px', color: '#334155', cursor: 'pointer', marginBottom: '0.35rem' }}>
-                  <input type="checkbox" checked={includeSection23Warranty} onChange={(e) => setIncludeSection23Warranty(e.target.checked)} style={{ marginTop: '0.15rem' }} />
+                <label className="flex items-start gap-1.5 text-[11px] text-slate-700 cursor-pointer mb-1.5">
+                  <input type="checkbox" checked={includeSection23Warranty} onChange={(e) => setIncludeSection23Warranty(e.target.checked)} className="mt-0.5 accent-sky-600" />
                   <span>Include Section 23 Drug Act 1976 Warranty (Form 2A)</span>
                 </label>
 
-                <label style={{ display: 'flex', alignItems: 'flex-start', gap: '0.4rem', fontSize: '11px', color: '#334155', cursor: 'pointer' }}>
-                  <input type="checkbox" checked={includeDrapWarranty} onChange={(e) => setIncludeDrapWarranty(e.target.checked)} style={{ marginTop: '0.15rem' }} />
+                <label className="flex items-start gap-1.5 text-[11px] text-slate-700 cursor-pointer">
+                  <input type="checkbox" checked={includeDrapWarranty} onChange={(e) => setIncludeDrapWarranty(e.target.checked)} className="mt-0.5 accent-sky-600" />
                   <span>Include DRAP 2014 Alternative Medicines Warranty</span>
                 </label>
               </div>
@@ -1714,78 +1805,71 @@ export const POSPage = ({ storeMode: propStoreMode }) => {
 
           {/* CHECKOUT ACTION BUTTONS */}
           {isRetail ? (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+            <div className="flex flex-col gap-2">
               <button
                 onClick={handleRetailCheckoutPrint}
                 disabled={isCheckingOut}
-                className="btn btn-primary"
-                style={{ width: '100%', borderRadius: '12px', padding: '0.65rem', backgroundColor: '#10b981', fontSize: '12px', fontWeight: 800, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.4rem', opacity: isCheckingOut ? 0.7 : 1, cursor: isCheckingOut ? 'not-allowed' : 'pointer' }}
+                className={`w-full rounded-xl py-2.5 px-4 bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-extrabold flex items-center justify-center gap-1.5 shadow-xs transition-colors select-none ${
+                  isCheckingOut ? 'opacity-70 cursor-not-allowed' : 'cursor-pointer'
+                }`}
               >
-                <Printer size={15} /> {isCheckingOut ? 'Processing Print...' : '[Print 80mm Receipt (F9)]'}
+                <Printer size={15} /> {isCheckingOut ? 'Processing Print...' : '[Print 80mm Receipt (F9 / Alt+C)]'}
               </button>
 
               <button
                 onClick={handleSaveOrderCash}
                 disabled={isCheckingOut}
-                className="btn btn-outline"
-                style={{ width: '100%', borderRadius: '12px', padding: '0.6rem', backgroundColor: '#ffffff', color: '#0f172a', borderColor: '#cbd5e1', fontSize: '12px', fontWeight: 800, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.4rem', opacity: isCheckingOut ? 0.7 : 1, cursor: isCheckingOut ? 'not-allowed' : 'pointer' }}
+                className={`w-full rounded-xl py-2.5 px-4 bg-white hover:bg-slate-50 text-slate-900 border border-slate-300 text-xs font-extrabold flex items-center justify-center gap-1.5 transition-colors select-none ${
+                  isCheckingOut ? 'opacity-70 cursor-not-allowed' : 'cursor-pointer'
+                }`}
               >
-                <Save size={15} color="#0284c7" /> {isCheckingOut ? 'Saving Order...' : 'Save Order & Cash Checkout'}
+                <Save size={15} className="text-sky-600" /> {isCheckingOut ? 'Saving Order...' : 'Save Order & Cash Checkout'}
               </button>
 
               {/* DEDICATED BUTTON: ADD TO CUSTOMER DEBT (KHATA / UDHAR) */}
               <button
                 onClick={handleInitiateDebtCheckout}
                 disabled={isCheckingOut}
-                className="btn btn-outline"
-                style={{ width: '100%', borderRadius: '12px', padding: '0.65rem', backgroundColor: '#eff6ff', color: '#1d4ed8', borderColor: '#93c5fd', fontSize: '12px', fontWeight: 800, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.4rem', opacity: isCheckingOut ? 0.7 : 1, cursor: isCheckingOut ? 'not-allowed' : 'pointer' }}
+                className={`w-full rounded-xl py-2.5 px-4 bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-300 text-xs font-extrabold flex items-center justify-center gap-1.5 transition-colors select-none ${
+                  isCheckingOut ? 'opacity-70 cursor-not-allowed' : 'cursor-pointer'
+                }`}
               >
-                <CreditCard size={15} color="#1d4ed8" /> [📒 Add to Customer Debt / Khata]
+                <CreditCard size={15} className="text-blue-700" /> [📒 Add to Customer Debt / Khata (Alt+D)]
               </button>
             </div>
           ) : (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
+            <div className="flex flex-col gap-2.5">
               {/* WHOLESALE PAYMENT & DISPATCH TERMS */}
-              <div style={{ backgroundColor: '#f0fdf4', padding: '0.75rem', borderRadius: '12px', border: '1px solid #bbf7d0' }}>
-                <div style={{ fontSize: '11px', fontWeight: 800, color: '#166534', textTransform: 'uppercase', marginBottom: '0.45rem', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
-                  <Truck size={14} color="#16a34a" /> Payment & Dispatch Terms:
+              <div className="bg-green-50 p-3 rounded-xl border border-green-200">
+                <div className="text-[11px] font-extrabold text-green-800 uppercase mb-2 flex items-center gap-1.5">
+                  <Truck size={14} className="text-green-600" /> Payment & Dispatch Terms:
                 </div>
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.4rem' }}>
+                <div className="grid grid-cols-2 gap-1.5">
                   <button
                     type="button"
                     onClick={() => setWholesalePaymentTerms('DUE')}
-                    style={{
-                      padding: '0.45rem 0.25rem',
-                      borderRadius: '8px',
-                      border: wholesalePaymentTerms === 'DUE' ? '2px solid #0284c7' : '1px solid #cbd5e1',
-                      backgroundColor: wholesalePaymentTerms === 'DUE' ? '#e0f2fe' : '#ffffff',
-                      color: wholesalePaymentTerms === 'DUE' ? '#0369a1' : '#475569',
-                      fontSize: '11px',
-                      fontWeight: 700,
-                      cursor: 'pointer'
-                    }}
+                    className={`py-2 px-1 rounded-lg text-[11px] font-bold cursor-pointer transition-colors ${
+                      wholesalePaymentTerms === 'DUE'
+                        ? 'border-2 border-sky-600 bg-sky-100 text-sky-700'
+                        : 'border border-slate-300 bg-white text-slate-600 hover:bg-slate-50'
+                    }`}
                   >
                     🚚 Delivery (Due)
                   </button>
                   <button
                     type="button"
                     onClick={() => setWholesalePaymentTerms('CASH')}
-                    style={{
-                      padding: '0.45rem 0.25rem',
-                      borderRadius: '8px',
-                      border: wholesalePaymentTerms === 'CASH' ? '2px solid #16a34a' : '1px solid #cbd5e1',
-                      backgroundColor: wholesalePaymentTerms === 'CASH' ? '#f0fdf4' : '#ffffff',
-                      color: wholesalePaymentTerms === 'CASH' ? '#15803d' : '#475569',
-                      fontSize: '11px',
-                      fontWeight: 700,
-                      cursor: 'pointer'
-                    }}
+                    className={`py-2 px-1 rounded-lg text-[11px] font-bold cursor-pointer transition-colors ${
+                      wholesalePaymentTerms === 'CASH'
+                        ? 'border-2 border-green-600 bg-green-50 text-green-700'
+                        : 'border border-slate-300 bg-white text-slate-600 hover:bg-slate-50'
+                    }`}
                   >
                     💵 Cash (Paid)
                   </button>
                 </div>
-                <div style={{ fontSize: '10px', color: '#64748b', marginTop: '0.35rem', lineHeight: '1.4' }}>
-                  {wholesalePaymentTerms === 'DUE' 
+                <div className="text-[10px] text-slate-500 mt-1.5 leading-snug">
+                  {wholesalePaymentTerms === 'DUE'
                     ? '✓ Invoice will appear in Territory Ledger under Pending Deliveries for rider cash collection.'
                     : '✓ Invoice marked fully settled at counter.'}
                 </div>
@@ -1794,14 +1878,15 @@ export const POSPage = ({ storeMode: propStoreMode }) => {
               <button
                 onClick={() => handleWholesaleCheckout()}
                 disabled={isCheckingOut}
-                className="btn btn-primary"
-                style={{ width: '100%', borderRadius: '12px', padding: '0.75rem', backgroundColor: '#0284c7', fontSize: '13px', fontWeight: 800, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.4rem', opacity: isCheckingOut ? 0.7 : 1, cursor: isCheckingOut ? 'not-allowed' : 'pointer' }}
+                className={`w-full rounded-xl p-3 bg-brand hover:bg-brand-hover text-white text-[13px] font-extrabold flex items-center justify-center gap-1.5 shadow-xs transition-colors select-none ${
+                  isCheckingOut ? 'opacity-70 cursor-not-allowed' : 'cursor-pointer'
+                }`}
               >
-                <CheckCircle size={16} /> 
-                {isCheckingOut 
-                  ? 'Generating Invoice...' 
-                  : wholesalePaymentTerms === 'DUE' 
-                    ? '[Generate A4 Invoice & Add to Territory Ledger]' 
+                <CheckCircle size={16} />
+                {isCheckingOut
+                  ? 'Generating Invoice...'
+                  : wholesalePaymentTerms === 'DUE'
+                    ? '[Generate A4 Invoice & Add to Territory Ledger]'
                     : '[Generate Paid A4 Tax Invoice]'}
               </button>
             </div>

@@ -46,30 +46,35 @@ export const RTVModal = ({ isOpen, onClose }) => {
   };
 
   return (
-    <div style={{ position: 'fixed', inset: 0, backgroundColor: 'rgba(15, 23, 42, 0.45)', backdropFilter: 'blur(3px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000, fontFamily: 'var(--font-sans)', padding: '1rem' }}>
-      <div className="card" style={{ width: '100%', maxWidth: '640px', padding: '1.75rem', backgroundColor: '#ffffff', borderRadius: '18px', position: 'relative', boxShadow: '0 20px 40px -15px rgba(15, 23, 42, 0.25)', border: '1px solid #e2e8f0', maxHeight: '90vh', overflowY: 'auto' }}>
-        <button onClick={onClose} style={{ position: 'absolute', right: '1.25rem', top: '1.25rem', background: 'none', border: 'none', cursor: 'pointer', padding: '0.2rem', borderRadius: '50%', backgroundColor: '#f8fafc' }}>
-          <X size={18} color="#64748B" />
+    <div className="modal-overlay fixed inset-0 z-[1000] flex items-center justify-center bg-slate-900/55 p-4 font-sans backdrop-blur-xs">
+      <div className="relative max-h-[90vh] w-full max-w-[640px] overflow-y-auto rounded-[18px] border border-slate-200 bg-white p-7 shadow-2xl">
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label="Close modal"
+          className="no-print absolute top-5 right-5 rounded-full bg-slate-50 p-1 text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-700"
+        >
+          <X size={18} />
         </button>
 
-        <div style={{ marginBottom: '1.25rem', borderBottom: '1px solid #f1f5f9', paddingBottom: '0.65rem' }}>
-          <h3 className="section-title" style={{ fontSize: '17px', display: 'flex', alignItems: 'center', gap: '0.4rem', color: '#dc2626' }}>
-            <RotateCcw size={18} color="#dc2626" /> Return Near-Expiry Stock to Distributor (RTV Debit Note)
+        <div className="mb-5 border-b border-slate-100 pb-2.5 pr-8">
+          <h3 className="flex items-center gap-1.5 text-[17px] font-bold text-red-600">
+            <RotateCcw size={18} className="text-red-600" /> Return Near-Expiry Stock to Distributor (RTV Debit Note)
           </h3>
-          <p className="subtext" style={{ marginTop: '0.15rem', color: '#64748b' }}>
+          <p className="mt-1 text-xs text-slate-500">
             Ref #: RTV-{Date.now().toString().slice(-4)} | Deducts inventory & credits supplier ledger balance
           </p>
         </div>
 
-        <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '0.9rem' }}>
+        <form onSubmit={handleSubmit} className="flex flex-col gap-3.5">
           <div>
-            <label className="subtext" style={{ fontWeight: 600, display: 'block', marginBottom: '0.2rem', color: '#334155' }}>
+            <label className="mb-1 block text-xs font-semibold text-slate-700">
               Select Pharmaceutical Distributor / Supplier *:
             </label>
             <select
               value={selectedSupplierName}
               onChange={(e) => setSelectedSupplierName(e.target.value)}
-              style={{ width: '100%', padding: '0.55rem 0.75rem', borderRadius: '10px', border: '1px solid #cbd5e1', fontSize: '12px', outline: 'none', cursor: 'pointer' }}
+              className="w-full cursor-pointer rounded-[10px] border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 outline-none focus:border-sky-600 focus:ring-2 focus:ring-sky-500/20"
               required
             >
               {suppliers.map((s, idx) => (
@@ -81,13 +86,13 @@ export const RTVModal = ({ isOpen, onClose }) => {
           </div>
 
           <div>
-            <label className="subtext" style={{ fontWeight: 600, display: 'block', marginBottom: '0.2rem', color: '#334155' }}>
+            <label className="mb-1 block text-xs font-semibold text-slate-700">
               Select Near-Expiry / Target Inventory Batch *:
             </label>
             <select
               value={selectedBatchNumber}
               onChange={(e) => setSelectedBatchNumber(e.target.value)}
-              style={{ width: '100%', padding: '0.55rem 0.75rem', borderRadius: '10px', border: '1px solid #cbd5e1', fontSize: '12px', outline: 'none', cursor: 'pointer' }}
+              className="w-full cursor-pointer rounded-[10px] border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 outline-none focus:border-sky-600 focus:ring-2 focus:ring-sky-500/20"
             >
               {batches.map((b, idx) => {
                 const med = medicines.find((m) => m.id === b.medicineId);
@@ -101,26 +106,26 @@ export const RTVModal = ({ isOpen, onClose }) => {
           </div>
 
           {/* 3 STATUS BADGES */}
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '0.5rem', backgroundColor: '#fff7ed', border: '1px solid #fed7aa', padding: '0.65rem 0.85rem', borderRadius: '10px' }}>
+          <div className="grid grid-cols-3 gap-2 rounded-[10px] border border-orange-200 bg-orange-50 px-3.5 py-2.5">
             <div>
-              <div style={{ fontSize: '10px', color: '#9a3412', fontWeight: 700 }}>SELECTED MEDICINE:</div>
-              <div style={{ fontSize: '12px', fontWeight: 700, color: '#431407' }}>{currentMed?.name || currentMed?.brandName || 'No Medicine'}</div>
+              <div className="text-[10px] font-bold text-orange-800">SELECTED MEDICINE:</div>
+              <div className="text-xs font-bold text-orange-950">{currentMed?.name || currentMed?.brandName || 'No Medicine'}</div>
             </div>
 
             <div>
-              <div style={{ fontSize: '10px', color: '#9a3412', fontWeight: 700 }}>BATCH & EXPIRY:</div>
-              <div style={{ fontSize: '12px', fontWeight: 700, color: '#431407' }}>{currentBatch ? `${currentBatch.batchNumber || currentBatch.batchNo} (${currentBatch.expiryDate})` : 'None'}</div>
+              <div className="text-[10px] font-bold text-orange-800">BATCH & EXPIRY:</div>
+              <div className="text-xs font-bold text-orange-950">{currentBatch ? `${currentBatch.batchNumber || currentBatch.batchNo} (${currentBatch.expiryDate})` : 'None'}</div>
             </div>
 
             <div>
-              <div style={{ fontSize: '10px', color: '#9a3412', fontWeight: 700 }}>STOCK AVAILABLE:</div>
-              <div style={{ fontSize: '12px', fontWeight: 700, color: '#431407' }}>{currentBatch?.boxStock !== undefined ? `${currentBatch.boxStock} Boxes` : '0 Boxes'}</div>
+              <div className="text-[10px] font-bold text-orange-800">STOCK AVAILABLE:</div>
+              <div className="text-xs font-bold text-orange-950">{currentBatch?.boxStock !== undefined ? `${currentBatch.boxStock} Boxes` : '0 Boxes'}</div>
             </div>
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
+          <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="subtext" style={{ fontWeight: 600, display: 'block', marginBottom: '0.2rem', color: '#334155' }}>
+              <label className="mb-1 block text-xs font-semibold text-slate-700">
                 Returned Boxes Quantity *:
               </label>
               <input
@@ -130,13 +135,13 @@ export const RTVModal = ({ isOpen, onClose }) => {
                 max={currentBatch?.boxStock || 100}
                 value={returnedBoxes}
                 onChange={(e) => setReturnedBoxes(e.target.value)}
-                style={{ width: '100%', padding: '0.5rem 0.75rem', borderRadius: '10px', border: '1px solid #cbd5e1', fontSize: '12px', fontWeight: 700, outline: 'none' }}
+                className="w-full rounded-[10px] border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-slate-900 outline-none focus:border-sky-600 focus:ring-2 focus:ring-sky-500/20"
                 required
               />
             </div>
 
             <div>
-              <label className="subtext" style={{ fontWeight: 600, display: 'block', marginBottom: '0.2rem', color: '#334155' }}>
+              <label className="mb-1 block text-xs font-semibold text-slate-700">
                 Agreed Refund / Credit Amount (Rs.) *:
               </label>
               <input
@@ -145,14 +150,14 @@ export const RTVModal = ({ isOpen, onClose }) => {
                 placeholder="e.g. 2400"
                 value={agreedRefund}
                 onChange={(e) => setAgreedRefund(e.target.value)}
-                style={{ width: '100%', padding: '0.5rem 0.75rem', borderRadius: '10px', border: '1px solid #cbd5e1', fontSize: '12px', fontWeight: 700, outline: 'none' }}
+                className="w-full rounded-[10px] border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-slate-900 outline-none focus:border-sky-600 focus:ring-2 focus:ring-sky-500/20"
                 required
               />
             </div>
           </div>
 
           <div>
-            <label className="subtext" style={{ fontWeight: 600, display: 'block', marginBottom: '0.2rem', color: '#334155' }}>
+            <label className="mb-1 block text-xs font-semibold text-slate-700">
               Reason for Return / Debit Note Notes:
             </label>
             <input
@@ -160,21 +165,28 @@ export const RTVModal = ({ isOpen, onClose }) => {
               placeholder="e.g. Near Expiry Stock Return to Distributor"
               value={reason}
               onChange={(e) => setReason(e.target.value)}
-              style={{ width: '100%', padding: '0.5rem 0.75rem', borderRadius: '10px', border: '1px solid #cbd5e1', fontSize: '12px', outline: 'none' }}
+              className="w-full rounded-[10px] border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 outline-none focus:border-sky-600 focus:ring-2 focus:ring-sky-500/20"
             />
           </div>
 
           {/* TOTAL CREDIT VALUE PINK BOX */}
-          <div style={{ backgroundColor: '#fff1f2', border: '1px solid #fecdd3', padding: '0.85rem 1.25rem', borderRadius: '12px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '0.25rem' }}>
-            <span style={{ fontSize: '12px', fontWeight: 800, color: '#9f1239' }}>TOTAL RTV DEBIT NOTE CREDIT VALUE:</span>
-            <span style={{ fontSize: '18px', fontWeight: 800, color: '#e11d48' }}>Rs. {totalCreditVal.toFixed(2)}</span>
+          <div className="mt-1 flex items-center justify-between rounded-xl border border-rose-200 bg-rose-50 px-5 py-3.5">
+            <span className="text-xs font-extrabold text-rose-800">TOTAL RTV DEBIT NOTE CREDIT VALUE:</span>
+            <span className="text-lg font-extrabold text-rose-600">Rs. {totalCreditVal.toFixed(2)}</span>
           </div>
 
-          <div style={{ display: 'flex', gap: '0.75rem', marginTop: '0.5rem' }}>
-            <button type="button" onClick={onClose} className="btn btn-outline" style={{ flex: 1, borderRadius: '10px' }}>
+          <div className="no-print mt-2 flex gap-3">
+            <button
+              type="button"
+              onClick={onClose}
+              className="inline-flex flex-1 items-center justify-center rounded-[10px] border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-900 transition-colors hover:bg-slate-50"
+            >
               Cancel
             </button>
-            <button type="submit" className="btn btn-primary" style={{ flex: 2, borderRadius: '10px', backgroundColor: '#e11d48' }}>
+            <button
+              type="submit"
+              className="inline-flex flex-2 items-center justify-center gap-1.5 rounded-[10px] bg-rose-600 px-4 py-2 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-rose-700"
+            >
               <CheckCircle size={15} /> [Process RTV & Print Debit Note PDF]
             </button>
           </div>
